@@ -171,7 +171,7 @@ flutter test --update-goldens screenshots/
 
 Workflow-ul `Desktop` creează, la fiecare push pe `main` (sau manual din fila Actions):
 
-- **Linux**: un snap (`money-converter-ecb`, bază `core24`, extensia GNOME);
+- **Linux**: un snap (`money-converter`, bază `core24`, extensia GNOME);
 - **Windows**: un pachet MSIX pentru Microsoft Store.
 
 Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urmează aceeași logică precum Play Store:
@@ -184,11 +184,11 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 
 ### Snap Store (o singură dată)
 
-1. Se creează un cont pe [snapcraft.io](https://snapcraft.io) și se rezervă numele: `snapcraft register money-converter-ecb`. Dacă numele este ocupat, se alege altul și se schimbă în `snap/snapcraft.yaml` (câmpul `name`, numele aplicației și numele fișierului `.desktop` din `snap/gui/`).
+1. Se creează un cont pe [snapcraft.io](https://snapcraft.io) și se rezervă numele: `snapcraft register money-converter`. Dacă numele este ocupat, se alege altul și se schimbă în `snap/snapcraft.yaml` (câmpul `name`, numele aplicației și numele fișierului `.desktop` din `snap/gui/`).
 2. Se generează date de autentificare pentru CI:
 
    ```sh
-   snapcraft export-login --snaps=money-converter-ecb --acls=package_access,package_push,package_update,package_release -
+   snapcraft export-login --snaps=money-converter --acls=package_access,package_push,package_update,package_release -
    ```
 
 3. Rezultatul se pune în secretul `SNAPCRAFT_STORE_CREDENTIALS`.

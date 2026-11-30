@@ -171,7 +171,7 @@ flutter test --update-goldens screenshots/
 
 Darbo eiga `Desktop` kiekvienam `main` pakeitimui (arba rankiniu būdu skirtuke „Actions“) sukuria:
 
-- **Linux**: snap paketą (`money-converter-ecb`, bazė `core24`, GNOME plėtinys);
+- **Linux**: snap paketą (`money-converter`, bazė `core24`, GNOME plėtinys);
 - **Windows**: MSIX paketą „Microsoft Store“.
 
 Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal tą pačią logiką kaip „Play Store“:
@@ -184,11 +184,11 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 
 ### Snap Store (vieną kartą)
 
-1. Susikurti paskyrą [snapcraft.io](https://snapcraft.io) ir užregistruoti pavadinimą: `snapcraft register money-converter-ecb`. Jei pavadinimas užimtas, pasirinkti kitą ir pakeisti jį `snap/snapcraft.yaml` (laukas `name`, programos pavadinimas ir `.desktop` failo pavadinimas `snap/gui/` aplanke).
+1. Susikurti paskyrą [snapcraft.io](https://snapcraft.io) ir užregistruoti pavadinimą: `snapcraft register money-converter`. Jei pavadinimas užimtas, pasirinkti kitą ir pakeisti jį `snap/snapcraft.yaml` (laukas `name`, programos pavadinimas ir `.desktop` failo pavadinimas `snap/gui/` aplanke).
 2. Sugeneruoti prisijungimo duomenis CI:
 
    ```sh
-   snapcraft export-login --snaps=money-converter-ecb --acls=package_access,package_push,package_update,package_release -
+   snapcraft export-login --snaps=money-converter --acls=package_access,package_push,package_update,package_release -
    ```
 
 3. Rezultatą įrašyti į slaptąją reikšmę `SNAPCRAFT_STORE_CREDENTIALS`.
