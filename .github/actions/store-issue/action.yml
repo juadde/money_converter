@@ -1,0 +1,53 @@
+name: Store issue
+description: >-
+  Keeps one GitHub issue per store for publications that need the owner
+  (an upload skipped or waiting in the store console), so they get an
+  email without a failed run. "open" creates the issue, or comments on
+  the one already open; "close" closes it once a publication went through.
+inputs:
+  store:
+    description: Short key of the store (label store:<key>)
+    required: true
+  action:
+    description: open or close
+    required: true
+  title:
+    description: Issue title (open)
+    default: ''
+  body:
+    description: What happened and what to do (open)
+    default: ''
+  token:
+    description: Token with issues write
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        STORE: ${{ inputs.store }}
+        ACTION: ${{ inputs.action }}
+        TITLE: ${{ inputs.title }}
+        BODY: ${{ inputs.body }}
+        OWNER: ${{ github.repository_owner }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        BUILD: ${{ github.run_number }}
+      run: |
+        label="store:$STORE"
+        number=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+        if [ "$ACTION" = open ]; then
+          text=$(printf '@%s %s\n\nBuild %s, run: %s' "$OWNER" "$BODY" "$BUILD" "$RUN_URL")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$text"
+            echo "Commented on issue #$number"
+          else
+            gh label create "$label" --color FBCA04 \
+              --description "Store publication that needs the owner" --force >/dev/null
+            gh issue create --title "$TITLE" --label "$label" --body "$text"
+          fi
+        elif [ -n "$number" ]; then
+          gh issue close "$number" --comment "Build $BUILD published: $RUN_URL"
+          echo "Closed issue #$number"
+        fi

@@ -33,7 +33,7 @@ In scope:
 Out of scope:
 
 - the European Central Bank feed itself, GitHub, the app stores and other third-party services: report to them directly;
-- vulnerabilities in dependencies with no impact on this app. Those are tracked automatically (Dependabot and the Security workflow, see the README).
+- vulnerabilities in dependencies with no impact on this app. Those are tracked automatically (Dependabot and the vulnerability scan of the pipeline, see the README).
 
 ## What the app handles
 

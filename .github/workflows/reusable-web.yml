@@ -1,0 +1,47 @@
+name: Web build
+
+# Builds the web app with the privacy policy, the ECB rates as JSON (the
+# fallback data source) and its SBOM, as the GitHub Pages artifact. Used by
+# the pipeline (ci.yml) and by the daily rates update (scheduled.yml); the
+# callers deploy it.
+
+on:
+  workflow_call:
+    inputs:
+      build-number:
+        description: Build number (empty for the scheduled rebuilds)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build
+        env:
+          BUILD_NUMBER: ${{ inputs.build-number }}
+        run: |
+          args=(--release --base-href "/${{ github.event.repository.name }}/")
+          if [ -n "$BUILD_NUMBER" ]; then args+=(--build-number "$BUILD_NUMBER"); fi
+          flutter build web "${args[@]}"
+      - name: Add the privacy policy
+        run: cp site/privacy.html build/web/privacy.html
+      - name: Add the ECB rates as JSON
+        run: python3 tool/ecb_to_json.py --output build/web/rates.json
+      # Published with the site: https://juadde.github.io/money_converter/sbom.spdx.json
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: build/web/sbom.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web

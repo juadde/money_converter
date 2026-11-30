@@ -1,0 +1,49 @@
+name: Scheduled
+
+# - every working day after the ECB publication (around 16:00 CET): the web
+#   app is rebuilt and redeployed with a fresh rates.json, the fallback data
+#   source of the apps;
+# - every Monday: vulnerability scan of the dependencies, results in the
+#   Security tab (new vulnerabilities can appear without any code change);
+# - manual run (Actions tab): both.
+
+on:
+  schedule:
+    - cron: '25 15 * * 1-5'
+    - cron: '25 17 * * 1-5'
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    if: github.event.schedule != '17 5 * * 1'
+    uses: ./.github/workflows/reusable-web.yml
+
+  pages:
+    name: GitHub Pages
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  security:
+    name: Security
+    if: github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+      security-events: write
+    uses: ./.github/workflows/reusable-security.yml

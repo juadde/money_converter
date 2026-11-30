@@ -17,4 +17,8 @@
   others), with a language bar at the top: change them all together.
 - Play locales: en-US, fr-FR, de-DE, es-ES, it-IT, pl-PL, ro, lt.
 - Every build job publishes an SBOM (`anchore/sbom-action`); a new build or platform gets one too.
-  Dependabot (`.github/dependabot.yml`) and the Security workflow cover the dependencies.
+  Dependabot (`.github/dependabot.yml`) and the security scan cover the dependencies.
+- CI/CD: one pipeline, `.github/workflows/ci.yml` (keep this file name: its run number is the build
+  number of every platform and must keep increasing for the stores), plus `scheduled.yml` and the
+  reusable `reusable-web.yml` / `reusable-security.yml`; shared steps live in `.github/actions/`.
+  Build each platform once in its job; publishing jobs only download artifacts.

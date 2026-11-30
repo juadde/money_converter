@@ -23,7 +23,7 @@ Informativa sulla privacy (richiesta dagli store): `site/privacy.html`, pubblica
 ## Da dove vengono i tassi
 
 1. **BCE, direttamente**: `eurofxref-hist-90d.xml` (90 giorni, quindi i tassi del giorno e lo storico in una sola richiesta).
-2. **Riserva**: `rates.json`, una copia JSON dello stesso file, rigenerata dal workflow `Deploy` e servita da GitHub Pages accanto all'app web.
+2. **Riserva**: `rates.json`, una copia JSON dello stesso file, rigenerata dal workflow `Scheduled` e servita da GitHub Pages accanto all'app web.
 3. **Cache locale**: l'ultima risposta, riutilizzata per un'ora e poi come ultima risorsa se la rete non è disponibile.
 
 Il server della BCE non invia l'intestazione CORS, quindi un browser non può leggerne l'XML. La versione web legge perciò direttamente `rates.json` (stessa origine).
@@ -79,20 +79,16 @@ dart run flutter_launcher_icons
 
 ## Integrazione e distribuzione continue
 
-- **CI** (`.github/workflows/ci.yml`), a ogni PR e a ogni push su `main`: analisi, test, controllo della scheda dello store, build web e verifica che i pacchetti Dart (`flutter pub outdated`) e le GitHub Actions siano all'ultima versione. La build dell'APK è disattivata per ora (`if: false`).
-- **Desktop** (`.github/workflows/desktop.yml`): snap Linux e pacchetto MSIX Windows a ogni push su `main`, pubblicati su Snap Store e Microsoft Store una volta attivati (vedi «Windows e Linux»).
-- **Play Store** (`.github/workflows/play-store.yml`): bundle Android firmato e scheda dello store, inviati a Google Play a ogni push su `main` una volta attivato (vedi «Play Store»).
-- **Deploy** (`.github/workflows/deploy.yml`):
-  - a ogni push su `main`: app web e informativa sulla privacy su GitHub Pages. La build iOS è disattivata per ora (`if: false`);
-  - ogni giorno lavorativo dopo la pubblicazione della BCE: nuova distribuzione web con un `rates.json` aggiornato.
-- **Release** (`.github/workflows/release.yml`), a ogni push su `main`: una release GitHub `v<versione>-<esecuzione>` con l'APK Android firmato, uno zip per Windows e il tar.gz e lo snap per Linux.
-- **Security** (`.github/workflows/security.yml`), a ogni PR, a ogni push su `main` e ogni lunedì: analisi delle vulnerabilità delle dipendenze (vedi «Sicurezza e SBOM»).
+- **Pipeline** (`.github/workflows/ci.yml`), a ogni PR, a ogni push su `main` e a mano dalla scheda Actions (scegliendo cosa pubblicare). In parallelo: controlli (analisi, test, scheda dello store, pacchetti Dart e GitHub Actions aggiornati), analisi delle vulnerabilità e ogni build una sola volta: APK e App Bundle Android, zip e MSIX Windows, tar.gz e snap Linux, app web, screenshot degli store. Poi, tranne che nelle pull request e solo se tutto è passato: la release GitHub `v<versione>-<build>`, l'app web su GitHub Pages e ogni store una volta attivato (vedi «Play Store» e «Windows e Linux»). Un solo numero di build per tutte le piattaforme: il numero di esecuzione di questo workflow.
+- **Scheduled** (`.github/workflows/scheduled.yml`): ogni giorno lavorativo dopo la pubblicazione della BCE, nuova distribuzione web con un `rates.json` aggiornato; ogni lunedì, analisi delle vulnerabilità.
+- Parti condivise: `.github/actions/` (installazione di Flutter, chiave di caricamento Android, issue degli store) e i workflow riutilizzabili `reusable-web.yml` e `reusable-security.yml`.
+- Un caricamento su uno store che richiede un intervento (invio al Microsoft Store ancora in sospeso, modifiche Google Play da inviare in revisione) non fa fallire l'esecuzione: apre una issue GitHub con l'etichetta `store:<store>`, che invia un'e-mail al proprietario del repository, e la pubblicazione successiva su quello store la chiude.
 
 ### Impostazioni una tantum su GitHub
 
 - **Pages**: Settings → Pages → Source: «GitHub Actions». Su un repository privato, Pages richiede un piano a pagamento; altrimenti il repository deve essere pubblico.
 - **Android**: l'APK delle release GitHub è firmato con la chiave di caricamento, quindi non può aggiornare una versione installata da Google Play (disinstallarla prima). Le build del Play Store sono firmate con la chiave di caricamento (vedi sotto).
-- **iOS**: la build non è firmata. Una pubblicazione su TestFlight o App Store richiede un account Apple Developer e i relativi certificati come secret.
+- **iOS**: per ora nessuna build. Una pubblicazione su TestFlight o App Store richiederebbe un account Apple Developer e i relativi certificati come secret.
 
 ## Sicurezza e SBOM
 
@@ -100,20 +96,22 @@ Per segnalare una vulnerabilità, vedi [SECURITY.md](SECURITY.md) (segnalazione 
 
 - **SBOM**: ogni build ha la sua distinta base del software in formato SPDX, prodotta con [Syft](https://github.com/anchore/syft) (pacchetti Dart e Flutter da `pubspec.lock` e componenti trovati nella build). Le release GitHub ne hanno una per file (`<file>.spdx.json`); l'app web pubblica la sua su [sbom.spdx.json](https://juadde.github.io/money_converter/sbom.spdx.json); le build per gli store la conservano come artefatto dell'esecuzione.
 - **Attestazioni**: i file delle release hanno un'attestazione di provenienza della build e una della SBOM, firmate con Sigstore. Per verificare un file: `gh attestation verify money-converter-android.apk -R juadde/money_converter`.
-- **Analisi delle vulnerabilità**: il workflow Security analizza la SBOM con [Grype](https://github.com/anchore/grype). Una pull request fallisce in caso di vulnerabilità alta o critica con una correzione disponibile. Su `main` e ogni lunedì, tutti i risultati vanno nella scheda Security (Code scanning) e le dipendenze nel grafo delle dipendenze.
+- **Analisi delle vulnerabilità**: il job `Security` della pipeline analizza la SBOM con [Grype](https://github.com/anchore/grype). Una pull request fallisce in caso di vulnerabilità alta o critica con una correzione disponibile. Su `main` e ogni lunedì, tutti i risultati vanno nella scheda Security (Code scanning) e le dipendenze nel grafo delle dipendenze.
 - **Dependabot** (`.github/dependabot.yml`): ogni lunedì, una pull request per i pacchetti Dart e una per le GitHub Actions; gli aggiornamenti di sicurezza subito.
 
 Impostazione una tantum: Settings → Code security → attivare «Private vulnerability reporting», «Dependabot alerts» e «Dependabot security updates».
 
 ## Play Store
 
-Il workflow `Play Store` crea un Android App Bundle (`.aab`) firmato con la chiave di caricamento e lo pubblica su Google Play con [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), insieme alla scheda completa: testi, novità, icona, grafica in primo piano e screenshot. Il `versionCode` è il numero di esecuzione del workflow, quindi aumenta a ogni caricamento. L'ID dell'app è `com.juadde.moneyconverter`; non può più cambiare una volta creata l'app su Google Play.
+La pipeline crea un Android App Bundle (`.aab`) firmato con la chiave di caricamento e lo pubblica su Google Play con [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), insieme alla scheda completa: testi, novità, icona, grafica in primo piano e screenshot. Il `versionCode` è il numero di esecuzione del workflow, quindi aumenta a ogni caricamento. L'ID dell'app è `com.juadde.moneyconverter`; non può più cambiare una volta creata l'app su Google Play.
 
 | Attivazione | Cosa succede |
 | --- | --- |
 | Push su `main` | Niente finché la variabile `PLAY_STORE_ENABLED` non vale `true`; poi caricamento sul canale `PLAY_TRACK` (`internal` per impostazione predefinita) |
 | Avvio manuale (scheda Actions) | Build e caricamento sul canale scelto; senza account di servizio il bundle è disponibile solo come artefatto dell'esecuzione |
-| PR che modifica il workflow, lo script o la scheda | Prova con una chiave usa e getta, non viene caricato nulla |
+| Pull request | Build firmata con una chiave usa e getta, non viene caricato nulla |
+
+Se Google Play non accetta di inviare automaticamente le modifiche in revisione (app soggetta a revisione, pubblicazione gestita, modifiche in sospeso in Play Console), la versione viene caricata senza essere inviata in revisione e una issue chiede di selezionare «Invia per la revisione» in Play Console (`tool/play_publish.sh`).
 
 ### Scheda del Play Store
 
@@ -152,7 +150,7 @@ flutter test --update-goldens screenshots/
 
 3. **App in Play Console**: creare l'app, compilare la scheda e i questionari (contenuti, privacy…), poi attivare la firma delle app di Google Play.
 
-4. **Primo caricamento a mano** (richiesto da Google): avviare il workflow `Play Store` dalla scheda Actions, scaricare l'artefatto `moneyconverter-aab-…` e caricarlo in Play Console sul canale «Test interno».
+4. **Primo caricamento a mano** (richiesto da Google): avviare il workflow `Pipeline` dalla scheda Actions, scaricare l'artefatto `android` (`money-converter-android.aab`) e caricarlo in Play Console sul canale «Test interno».
 
 5. **Account di servizio** per i caricamenti automatici: in Google Cloud, creare un account di servizio e una chiave JSON, attivare l'API Google Play Android Developer, poi invitare l'indirizzo dell'account di servizio in Play Console (Utenti e autorizzazioni) con il permesso di pubblicare sui canali di test. Inserire il contenuto del JSON nel secret `PLAY_SERVICE_ACCOUNT_JSON`.
 
@@ -165,11 +163,10 @@ flutter test --update-goldens screenshots/
 
 - Su un account sviluppatore personale creato dopo il 13 novembre 2023, Google richiede un test chiuso con almeno 12 tester iscritti per 14 giorni consecutivi prima di aprire la produzione. I test interni non contano: usa il canale `alpha` per questo test chiuso.
 - **«Firmato con la chiave sbagliata» in Play Console**: confrontare le impronte del tuo keystore, mostrate sul tuo computer da `keytool -list -v -keystore upload-keystore.jks -alias upload` (i log delle esecuzioni sono pubblici e non le mostrano mai), con Play Console → Test e release → Integrità dell'app → Certificato della chiave di caricamento. Caricare solo gli artefatti `moneyconverter-aab-…`: i `dry-run-do-not-upload-aab-…` provengono dalle pull request e sono firmati con una chiave usa e getta. Se la chiave registrata presso Google non è la tua, richiedi lì il ripristino della chiave di caricamento con il certificato esportato da `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
-- Le build Android di `ci.yml` e `deploy.yml` restano disattivate; questo workflow è indipendente.
 
 ## Windows e Linux
 
-Il workflow `Desktop` crea, a ogni push su `main` (o a mano dalla scheda Actions):
+Il workflow `Pipeline` crea, a ogni push su `main` (o a mano dalla scheda Actions):
 
 - **Linux**: uno snap (`money-converter`, base `core24`, estensione GNOME);
 - **Windows**: un pacchetto MSIX per il Microsoft Store.
@@ -180,7 +177,7 @@ Entrambi i pacchetti sono sempre disponibili come artefatti dell'esecuzione. La 
 | --- | --- | --- |
 | Push su `main` | Se la variabile `SNAP_STORE_ENABLED` vale `true` | Se la variabile `MSSTORE_ENABLED` vale `true` |
 | Avvio manuale (scheda Actions) | Se le credenziali sono impostate | Se le credenziali sono impostate |
-| PR che riguarda il pacchetto | Mai (solo build) | Mai (solo build) |
+| Pull request | Mai (solo build) | Mai (solo build) |
 
 ### Snap Store (una sola volta)
 
@@ -203,11 +200,11 @@ Entrambi i pacchetti sono sempre disponibili come artefatti dell'esecuzione. La 
    - `MSSTORE_PUBLISHER` (Package/Identity/Publisher, nella forma `CN=…`)
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 caratteri)
-3. Fare il **primo invio a mano** (richiesto da Microsoft): avviare il workflow `Desktop`, scaricare l'artefatto `moneyconverter-msix-…` e caricarlo in un invio di Partner Center, con la scheda, gli screenshot e la classificazione per età. L'artefatto `windows-store-listing-…` della stessa esecuzione contiene l'intera scheda per le 8 lingue (testi, screenshot desktop 1920 × 1080, loghi): estrarlo e importare la cartella `msstore-listing` in Schede dello Store → Importa scheda. È generato da `tool/msstore_listing.py` a partire dai testi di Google Play e da `store/windows/listing_template.csv` (il modello esportato da Partner Center).
+3. Fare il **primo invio a mano** (richiesto da Microsoft): avviare il workflow `Pipeline`, scaricare l'artefatto `windows` (`money-converter-windows-x64.msix`) e caricarlo in un invio di Partner Center, con la scheda, gli screenshot e la classificazione per età. L'artefatto `windows-store-listing-…` della stessa esecuzione contiene l'intera scheda per le 8 lingue (testi, screenshot desktop 1920 × 1080, loghi): estrarlo e importare la cartella `msstore-listing` in Schede dello Store → Importa scheda. È generato da `tool/msstore_listing.py` a partire dai testi di Google Play e da `store/windows/listing_template.csv` (il modello esportato da Partner Center).
 4. Associare una directory Microsoft Entra ID (Azure AD) all'account Partner Center, crearvi un'applicazione con il ruolo «Manager» e poi inserire nei **secret** di GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Attivare la pubblicazione automatica: variabile `MSSTORE_ENABLED` = `true`.
 
-Da quel momento, ogni push su `main` crea e invia un nuovo invio (versione `2.0.<numero di esecuzione>.0`). Se un invio è ancora in certificazione o in pubblicazione, il caricamento viene saltato con un avviso (`tool/msstore_pending.py`): lo Store accetta un solo invio in sospeso.
+Da quel momento, ogni push su `main` crea e invia un nuovo invio (versione `2.0.<numero di esecuzione>.0`). Se un invio è ancora in certificazione o in pubblicazione, il caricamento viene saltato e viene aperta una issue (`tool/msstore_pending.py`): lo Store accetta un solo invio in sospeso.
 
 ## Licenza
 
