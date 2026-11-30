@@ -1,7 +1,7 @@
 # Snap package for Linux. The app is built beforehand with
 # `flutter build linux --release` (see the "Desktop" workflow); this file only
 # packages build/linux/x64/release/bundle with the GNOME runtime.
-name: money-converter-ecb
+name: money-converter
 title: Money Converter
 summary: Currency converter based on the ECB reference rates
 description: |
@@ -18,7 +18,7 @@ platforms:
   amd64:
 
 apps:
-  money-converter-ecb:
+  money-converter:
     command: moneyconverter
     extensions: [gnome]
     plugs:

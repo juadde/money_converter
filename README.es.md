@@ -171,7 +171,7 @@ flutter test --update-goldens screenshots/
 
 El workflow `Desktop` genera, en cada push a `main` (o a mano desde la pestaña Actions):
 
-- **Linux**: un snap (`money-converter-ecb`, base `core24`, extensión GNOME);
+- **Linux**: un snap (`money-converter`, base `core24`, extensión GNOME);
 - **Windows**: un paquete MSIX para Microsoft Store.
 
 Ambos paquetes están siempre disponibles como artefactos de la ejecución. La publicación sigue la misma lógica que en el Play Store:
@@ -184,11 +184,11 @@ Ambos paquetes están siempre disponibles como artefactos de la ejecución. La p
 
 ### Snap Store (una sola vez)
 
-1. Crear una cuenta en [snapcraft.io](https://snapcraft.io) y registrar el nombre: `snapcraft register money-converter-ecb`. Si el nombre está ocupado, elegir otro y cambiarlo en `snap/snapcraft.yaml` (campo `name`, nombre de la app y nombre del archivo `.desktop` en `snap/gui/`).
+1. Crear una cuenta en [snapcraft.io](https://snapcraft.io) y registrar el nombre: `snapcraft register money-converter`. Si el nombre está ocupado, elegir otro y cambiarlo en `snap/snapcraft.yaml` (campo `name`, nombre de la app y nombre del archivo `.desktop` en `snap/gui/`).
 2. Generar credenciales para la CI:
 
    ```sh
-   snapcraft export-login --snaps=money-converter-ecb --acls=package_access,package_push,package_update,package_release -
+   snapcraft export-login --snaps=money-converter --acls=package_access,package_push,package_update,package_release -
    ```
 
 3. Guardar la salida en el secreto `SNAPCRAFT_STORE_CREDENTIALS`.
