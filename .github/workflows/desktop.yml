@@ -152,12 +152,24 @@ jobs:
           path: ${{ env.MSIX }}
           retention-days: 30
 
-      - name: Install the Microsoft Store CLI
+      # Only one submission can be pending: while one is in certification or
+      # being published, skip the upload with a warning instead of failing.
+      - name: Pending Microsoft Store submission?
+        id: pending
         if: env.PUBLISH == 'true'
+        env:
+          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: python tool/msstore_pending.py
+
+      - name: Install the Microsoft Store CLI
+        if: env.PUBLISH == 'true' && steps.pending.outputs.skip != 'true'
         uses: microsoft/microsoft-store-apppublisher@v1
 
       - name: Publish to the Microsoft Store
-        if: env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true' && steps.pending.outputs.skip != 'true'
         env:
           TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
           SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}

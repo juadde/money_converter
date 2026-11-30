@@ -207,7 +207,7 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
 4. Powiązać katalog Microsoft Entra ID (Azure AD) z kontem Partner Center, utworzyć w nim aplikację z rolą „Manager”, a następnie zapisać w **sekretach** GitHuba: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Włączyć automatyczną publikację: zmienna `MSSTORE_ENABLED` = `true`.
 
-Od tej pory każdy push na `main` tworzy i wysyła nowe zgłoszenie (wersja `2.0.<numer uruchomienia>.0`).
+Od tej pory każdy push na `main` tworzy i wysyła nowe zgłoszenie (wersja `2.0.<numer uruchomienia>.0`). Jeśli zgłoszenie jest jeszcze w certyfikacji lub publikacji, wysyłanie jest pomijane z ostrzeżeniem (`tool/msstore_pending.py`): sklep przyjmuje tylko jedno oczekujące zgłoszenie.
 
 ## Licencja
 

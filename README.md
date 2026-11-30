@@ -207,7 +207,7 @@ Both packages are always available as run artifacts. Publishing follows the same
 4. Associate a Microsoft Entra ID (Azure AD) directory with the Partner Center account, create an application with the "Manager" role there, then put into GitHub **secrets**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Enable automatic publishing: variable `MSSTORE_ENABLED` = `true`.
 
-From then on, every push on `main` creates and sends a new submission (version `2.0.<run number>.0`).
+From then on, every push on `main` creates and sends a new submission (version `2.0.<run number>.0`). If a submission is still in certification or being published, the upload is skipped with a warning (`tool/msstore_pending.py`): the Store accepts only one pending submission.
 
 ## License
 

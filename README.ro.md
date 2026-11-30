@@ -207,7 +207,7 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 4. Se asociază un director Microsoft Entra ID (Azure AD) cu contul Partner Center, se creează în el o aplicație cu rolul „Manager”, apoi se pun în **secretele** GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Se activează publicarea automată: variabila `MSSTORE_ENABLED` = `true`.
 
-De atunci, fiecare push pe `main` creează și trimite o nouă trimitere (versiunea `2.0.<număr de rulare>.0`).
+De atunci, fiecare push pe `main` creează și trimite o nouă trimitere (versiunea `2.0.<număr de rulare>.0`). Dacă o trimitere este încă în certificare sau în curs de publicare, încărcarea este omisă cu un avertisment (`tool/msstore_pending.py`): magazinul acceptă o singură trimitere în așteptare.
 
 ## Licență
 

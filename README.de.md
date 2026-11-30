@@ -207,7 +207,7 @@ Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung 
 4. Ein Microsoft-Entra-ID-Verzeichnis (Azure AD) mit dem Partner-Center-Konto verknüpfen, dort eine Anwendung mit der Rolle „Manager“ erstellen und dann in GitHub-**Secrets** speichern: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Automatische Veröffentlichung aktivieren: Variable `MSSTORE_ENABLED` = `true`.
 
-Danach erstellt und sendet jeder Push auf `main` eine neue Einreichung (Version `2.0.<Laufnummer>.0`).
+Danach erstellt und sendet jeder Push auf `main` eine neue Einreichung (Version `2.0.<Laufnummer>.0`). Ist noch eine Einreichung in der Zertifizierung oder Veröffentlichung, wird das Hochladen mit einer Warnung übersprungen (`tool/msstore_pending.py`): Der Store akzeptiert nur eine ausstehende Einreichung.
 
 ## Lizenz
 
