@@ -38,3 +38,6 @@ coverage/
 /fastlane/metadata/android/*/images/phoneScreenshots/
 /screenshots/failures/
 /store/windows/*/screenshots/
+
+# Python
+__pycache__/
