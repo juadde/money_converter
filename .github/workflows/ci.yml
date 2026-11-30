@@ -290,7 +290,7 @@ jobs:
         run: |
           sed -i "s/^version: .*/version: '${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}'/" snap/snapcraft.yaml
           grep '^version:' snap/snapcraft.yaml
-      - uses: snapcore/action-build@v1
+      - uses: canonical/action-build@v1
         id: snap
       - name: Collect the files
         run: |
@@ -575,7 +575,7 @@ jobs:
         with:
           name: linux
           path: dist
-      - uses: snapcore/action-publish@v1
+      - uses: canonical/action-publish@v1
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
