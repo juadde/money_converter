@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Continuous integration and deployment
 
 - **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub release `v<version>-<build>`, the web app on GitHub Pages, and each store once enabled (see "Play Store" and "Windows and Linux"). One build number for every platform: the run number of this workflow.
-- **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, web redeployment with an up-to-date `rates.json`; every Monday, vulnerability scan.
-- Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflows `reusable-web.yml` and `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, web redeployment with an up-to-date `rates.json`.
+- **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
+- Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-web.yml`.
 - A store upload that needs you (Microsoft Store submission still pending, Google Play changes to send for review) does not fail the run: it opens a GitHub issue labelled `store:<store>`, so you get an email, and the next publication on that store closes it.
 
 ### One-time GitHub settings

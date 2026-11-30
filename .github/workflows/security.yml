@@ -1,7 +1,6 @@
-name: Security scan
+name: Security
 
-# Vulnerability scan of the app's dependencies, used by the pipeline
-# (ci.yml) and weekly by scheduled.yml:
+# Vulnerability scan of the app's dependencies:
 # - an SBOM of the project (Dart and Flutter packages, from pubspec.lock)
 #   is scanned with Grype against the known vulnerabilities;
 # - the job fails on a high or critical vulnerability that has a fix;
@@ -9,10 +8,15 @@ name: Security scan
 #   scanning) and the dependencies to the dependency graph, which lets
 #   Dependabot raise alerts and security updates.
 #
-# The caller grants contents: write and security-events: write.
+# Runs every Monday (new vulnerabilities appear without any code change)
+# and by hand, and is called by the pipeline (ci.yml) on every pull request
+# and push on main, before anything is published.
 
 on:
   workflow_call:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read

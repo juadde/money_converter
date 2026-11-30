@@ -167,7 +167,7 @@ jobs:
     permissions:
       contents: write
       security-events: write
-    uses: ./.github/workflows/reusable-security.yml
+    uses: ./.github/workflows/security.yml
 
   android:
     name: Android

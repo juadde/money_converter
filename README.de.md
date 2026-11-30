@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Kontinuierliche Integration und Bereitstellung
 
 - **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Release `v<Version>-<Build>`, die Web-App auf GitHub Pages und jeder Store nach Aktivierung (siehe „Play Store“ und „Windows und Linux“). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
-- **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung erneute Web-Bereitstellung mit aktueller `rates.json`; jeden Montag Schwachstellenprüfung.
-- Gemeinsame Bausteine: `.github/actions/` (Flutter-Einrichtung, Android-Upload-Schlüssel, Store-Issues) und die wiederverwendbaren Workflows `reusable-web.yml` und `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung erneute Web-Bereitstellung mit aktueller `rates.json`.
+- **Security** (`.github/workflows/security.yml`): Schwachstellenprüfung jeden Montag und manuell; die Pipeline führt sie außerdem bei jedem PR und Push aus.
+- Gemeinsame Bausteine: `.github/actions/` (Flutter-Einrichtung, Android-Upload-Schlüssel, Store-Issues) und der wiederverwendbare Workflow `reusable-web.yml`.
 - Ein Store-Upload, der Ihr Eingreifen erfordert (Microsoft-Store-Einreichung noch ausstehend, Google-Play-Änderungen zur Prüfung zu senden), lässt den Lauf nicht fehlschlagen: Er eröffnet ein GitHub-Issue mit dem Label `store:<Store>`, sodass Sie eine E-Mail erhalten; die nächste Veröffentlichung in diesem Store schließt es.
 
 ### Einmalige Einstellungen auf GitHub

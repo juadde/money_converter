@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Integrare și livrare continuă
 
 - **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz și snap Linux, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: release-ul GitHub `v<versiune>-<build>`, aplicația web pe GitHub Pages și fiecare magazin după activare (vezi „Play Store” și „Windows și Linux”). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
-- **Scheduled** (`.github/workflows/scheduled.yml`): în fiecare zi lucrătoare după publicarea BCE, redistribuirea web cu un `rates.json` la zi; în fiecare luni, scanarea vulnerabilităților.
-- Componente comune: `.github/actions/` (instalarea Flutter, cheia de încărcare Android, issue-urile magazinelor) și workflow-urile reutilizabile `reusable-web.yml` și `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): în fiecare zi lucrătoare după publicarea BCE, redistribuirea web cu un `rates.json` la zi.
+- **Security** (`.github/workflows/security.yml`): scanarea vulnerabilităților în fiecare luni și manual; pipeline-ul o rulează și la fiecare PR și push.
+- Componente comune: `.github/actions/` (instalarea Flutter, cheia de încărcare Android, issue-urile magazinelor) și workflow-ul reutilizabil `reusable-web.yml`.
 - O încărcare într-un magazin care cere o intervenție (trimitere Microsoft Store încă în așteptare, modificări Google Play de trimis la examinare) nu face rularea să eșueze: deschide un issue GitHub cu eticheta `store:<magazin>`, care trimite un e-mail proprietarului depozitului, iar următoarea publicare în acel magazin îl închide.
 
 ### Setări unice pe GitHub

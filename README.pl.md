@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Ciągła integracja i wdrażanie
 
 - **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz i snap dla Linuksa, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: wydanie GitHub `v<wersja>-<build>`, aplikacja web na GitHub Pages i każdy sklep po włączeniu (zob. „Play Store” i „Windows i Linux”). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
-- **Scheduled** (`.github/workflows/scheduled.yml`): w każdy dzień roboczy po publikacji EBC ponowne wdrożenie web z aktualnym `rates.json`; w każdy poniedziałek skanowanie podatności.
-- Wspólne elementy: `.github/actions/` (instalacja Fluttera, klucz przesyłania Androida, zgłoszenia sklepów) oraz workflow wielokrotnego użytku `reusable-web.yml` i `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): w każdy dzień roboczy po publikacji EBC ponowne wdrożenie web z aktualnym `rates.json`.
+- **Security** (`.github/workflows/security.yml`): skanowanie podatności w każdy poniedziałek i ręcznie; pipeline uruchamia je też przy każdym PR i pushu.
+- Wspólne elementy: `.github/actions/` (instalacja Fluttera, klucz przesyłania Androida, zgłoszenia sklepów) oraz workflow wielokrotnego użytku `reusable-web.yml`.
 - Przesłanie do sklepu, które wymaga działania (zgłoszenie w Microsoft Store wciąż oczekuje, zmiany w Google Play do wysłania do weryfikacji), nie kończy uruchomienia błędem: otwiera zgłoszenie GitHub (issue) z etykietą `store:<sklep>`, co wysyła e-mail do właściciela repozytorium, a następna publikacja w tym sklepie je zamyka.
 
 ### Jednorazowe ustawienia w GitHubie

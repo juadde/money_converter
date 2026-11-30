@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Intégration et déploiement continus
 
 - **Pipeline** (`.github/workflows/ci.yml`), à chaque PR, à chaque push sur `main`, et à la main depuis l'onglet Actions (en choisissant quoi publier). En parallèle : vérifications (analyse, tests, fiche du store, paquets Dart et GitHub Actions à jour), analyse des vulnérabilités, et chaque build une seule fois : APK et App Bundle Android, zip et MSIX Windows, tar.gz et snap Linux, appli web, captures des stores. Ensuite, hors pull requests et seulement si tout est passé : la release GitHub `v<version>-<build>`, l'appli web sur GitHub Pages, et chaque store une fois activé (voir « Play Store » et « Windows et Linux »). Un seul numéro de build pour toutes les plateformes : le numéro de run de ce workflow.
-- **Scheduled** (`.github/workflows/scheduled.yml`) : chaque jour ouvré après la publication de la BCE, redéploiement web avec un `rates.json` à jour ; chaque lundi, analyse des vulnérabilités.
-- Éléments partagés : `.github/actions/` (installation de Flutter, clé d'importation Android, tickets des stores) et les workflows réutilisables `reusable-web.yml` et `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`) : chaque jour ouvré après la publication de la BCE, redéploiement web avec un `rates.json` à jour.
+- **Security** (`.github/workflows/security.yml`) : analyse des vulnérabilités, chaque lundi et à la main ; le pipeline la lance aussi à chaque PR et push.
+- Éléments partagés : `.github/actions/` (installation de Flutter, clé d'importation Android, tickets des stores) et le workflow réutilisable `reusable-web.yml`.
 - Un envoi à un store qui demande une intervention (soumission Microsoft Store encore en attente, changements Google Play à envoyer en examen) ne fait pas échouer le run : il ouvre un ticket GitHub avec l'étiquette `store:<store>`, ce qui envoie un e-mail au propriétaire du dépôt, et la publication suivante sur ce store le ferme.
 
 ### Réglages à faire une fois sur GitHub

@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Integración y despliegue continuos
 
 - **Pipeline** (`.github/workflows/ci.yml`), en cada PR, cada push a `main` y a mano desde la pestaña Actions (eligiendo qué publicar). En paralelo: comprobaciones (análisis, pruebas, ficha de la tienda, paquetes Dart y GitHub Actions al día), análisis de vulnerabilidades y cada build una sola vez: APK y App Bundle de Android, zip y MSIX de Windows, tar.gz y snap de Linux, app web, capturas de las tiendas. Después, salvo en pull requests y solo si todo ha pasado: la release de GitHub `v<versión>-<build>`, la app web en GitHub Pages y cada tienda una vez activada (ver «Play Store» y «Windows y Linux»). Un único número de build para todas las plataformas: el número de ejecución de este workflow.
-- **Scheduled** (`.github/workflows/scheduled.yml`): cada día laborable tras la publicación del BCE, redespliegue web con un `rates.json` actualizado; cada lunes, análisis de vulnerabilidades.
-- Piezas compartidas: `.github/actions/` (instalación de Flutter, clave de subida de Android, issues de las tiendas) y los workflows reutilizables `reusable-web.yml` y `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): cada día laborable tras la publicación del BCE, redespliegue web con un `rates.json` actualizado.
+- **Security** (`.github/workflows/security.yml`): análisis de vulnerabilidades cada lunes y a mano; el pipeline también lo ejecuta en cada PR y push.
+- Piezas compartidas: `.github/actions/` (instalación de Flutter, clave de subida de Android, issues de las tiendas) y el workflow reutilizable `reusable-web.yml`.
 - Una subida a una tienda que requiere intervención (envío a Microsoft Store aún pendiente, cambios de Google Play por enviar a revisión) no hace fallar la ejecución: abre un issue de GitHub con la etiqueta `store:<tienda>`, que envía un correo al propietario del repositorio, y la siguiente publicación en esa tienda lo cierra.
 
 ### Ajustes únicos en GitHub

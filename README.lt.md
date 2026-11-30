@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Nuolatinė integracija ir diegimas
 
 - **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ ir kiekviena parduotuvė, kai įjungta (žr. „Play Store“ ir „Windows ir Linux“). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
-- **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo žiniatinklio programa iš naujo išdiegiama su atnaujintu `rates.json`; kiekvieną pirmadienį – pažeidžiamumų patikra.
-- Bendros dalys: `.github/actions/` („Flutter“ diegimas, „Android“ įkėlimo raktas, parduotuvių „issue“) ir pakartotinai naudojamos darbo eigos `reusable-web.yml` bei `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo žiniatinklio programa iš naujo išdiegiama su atnaujintu `rates.json`.
+- **Security** (`.github/workflows/security.yml`): pažeidžiamumų patikra kiekvieną pirmadienį ir rankiniu būdu; pipeline ją taip pat paleidžia kiekvienam PR ir pakeitimui.
+- Bendros dalys: `.github/actions/` („Flutter“ diegimas, „Android“ įkėlimo raktas, parduotuvių „issue“) ir pakartotinai naudojama darbo eiga `reusable-web.yml`.
 - Įkėlimas į parduotuvę, kuriam reikia jūsų veiksmų („Microsoft Store“ pateikimas dar laukia, „Google Play“ pakeitimus reikia išsiųsti peržiūrai), nesukelia paleidimo klaidos: atidaromas „GitHub“ „issue“ su žyma `store:<parduotuvė>`, todėl gaunate el. laišką, o kitas paskelbimas toje parduotuvėje jį uždaro.
 
 ### Vienkartiniai „GitHub“ nustatymai

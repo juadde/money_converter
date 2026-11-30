@@ -80,8 +80,9 @@ dart run flutter_launcher_icons
 ## Integrazione e distribuzione continue
 
 - **Pipeline** (`.github/workflows/ci.yml`), a ogni PR, a ogni push su `main` e a mano dalla scheda Actions (scegliendo cosa pubblicare). In parallelo: controlli (analisi, test, scheda dello store, pacchetti Dart e GitHub Actions aggiornati), analisi delle vulnerabilità e ogni build una sola volta: APK e App Bundle Android, zip e MSIX Windows, tar.gz e snap Linux, app web, screenshot degli store. Poi, tranne che nelle pull request e solo se tutto è passato: la release GitHub `v<versione>-<build>`, l'app web su GitHub Pages e ogni store una volta attivato (vedi «Play Store» e «Windows e Linux»). Un solo numero di build per tutte le piattaforme: il numero di esecuzione di questo workflow.
-- **Scheduled** (`.github/workflows/scheduled.yml`): ogni giorno lavorativo dopo la pubblicazione della BCE, nuova distribuzione web con un `rates.json` aggiornato; ogni lunedì, analisi delle vulnerabilità.
-- Parti condivise: `.github/actions/` (installazione di Flutter, chiave di caricamento Android, issue degli store) e i workflow riutilizzabili `reusable-web.yml` e `reusable-security.yml`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): ogni giorno lavorativo dopo la pubblicazione della BCE, nuova distribuzione web con un `rates.json` aggiornato.
+- **Security** (`.github/workflows/security.yml`): analisi delle vulnerabilità ogni lunedì e a mano; la pipeline la esegue anche a ogni PR e push.
+- Parti condivise: `.github/actions/` (installazione di Flutter, chiave di caricamento Android, issue degli store) e il workflow riutilizzabile `reusable-web.yml`.
 - Un caricamento su uno store che richiede un intervento (invio al Microsoft Store ancora in sospeso, modifiche Google Play da inviare in revisione) non fa fallire l'esecuzione: apre una issue GitHub con l'etichetta `store:<store>`, che invia un'e-mail al proprietario del repository, e la pubblicazione successiva su quello store la chiude.
 
 ### Impostazioni una tantum su GitHub
