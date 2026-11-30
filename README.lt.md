@@ -207,7 +207,7 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 4. Susieti „Microsoft Entra ID“ („Azure AD“) katalogą su „Partner Center“ paskyra, jame sukurti programą su vaidmeniu „Manager“, tada įrašyti į „GitHub“ **slaptąsias reikšmes**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Įjungti automatinį skelbimą: kintamasis `MSSTORE_ENABLED` = `true`.
 
-Nuo tada kiekvienas `main` pakeitimas sukuria ir išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`).
+Nuo tada kiekvienas `main` pakeitimas sukuria ir išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`). Jei pateikimas dar sertifikuojamas ar skelbiamas, įkėlimas praleidžiamas su įspėjimu (`tool/msstore_pending.py`): parduotuvė priima tik vieną laukiantį pateikimą.
 
 ## Licencija
 

@@ -207,7 +207,7 @@ Entrambi i pacchetti sono sempre disponibili come artefatti dell'esecuzione. La 
 4. Associare una directory Microsoft Entra ID (Azure AD) all'account Partner Center, crearvi un'applicazione con il ruolo «Manager» e poi inserire nei **secret** di GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Attivare la pubblicazione automatica: variabile `MSSTORE_ENABLED` = `true`.
 
-Da quel momento, ogni push su `main` crea e invia un nuovo invio (versione `2.0.<numero di esecuzione>.0`).
+Da quel momento, ogni push su `main` crea e invia un nuovo invio (versione `2.0.<numero di esecuzione>.0`). Se un invio è ancora in certificazione o in pubblicazione, il caricamento viene saltato con un avviso (`tool/msstore_pending.py`): lo Store accetta un solo invio in sospeso.
 
 ## Licenza
 
