@@ -4,7 +4,7 @@ description: >-
   the Linux desktop build tools on request. Run actions/checkout first.
 inputs:
   java:
-    description: Install Java 17 (Android builds)
+    description: Install Java 25 (Android builds)
     default: 'false'
   linux:
     description: Install the Linux desktop build dependencies
@@ -19,7 +19,7 @@ runs:
       uses: actions/setup-java@v6
       with:
         distribution: temurin
-        java-version: '17'
+        java-version: '25'
     - if: inputs.linux == 'true'
       name: Linux build dependencies
       shell: bash
