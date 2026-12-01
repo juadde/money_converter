@@ -192,6 +192,7 @@ Les deux paquets sont toujours disponibles en artefacts du run. La publication s
 3. Mettre la sortie dans le secret `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Activer les publications automatiques : variable `SNAP_STORE_ENABLED` = `true`.
 5. Facultatif : la variable `SNAP_CHANNEL` choisit le canal (`edge` par défaut, puis `beta`, `candidate` ou `stable`).
+6. Fiche : le pipeline met dans chaque snap les textes anglais (résumé et description de la fiche Google Play), l'icône, la licence et les liens (`tool/snap_metadata.py`), et le store les applique à la publication : vérifier que « Update metadata on release » est activé sur la page de fiche du snap. Le Snap Store n'a pas d'API pour les captures : quand elles changent, importer à la main celles de l'artefact `snap-listing-…` (captures et bannière 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (une seule fois)
 
@@ -202,10 +203,10 @@ Les deux paquets sont toujours disponibles en artefacts du run. La publication s
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 caractères)
 3. Faire la **première soumission à la main** (exigé par Microsoft) : lancer le workflow `Pipeline`, télécharger l'artefact `windows` (`money-converter-windows-x64.msix`) et l'importer dans une soumission Partner Center, avec la fiche, les captures et la classification d'âge. L'artefact `windows-store-listing-…` du même run contient toute la fiche pour les 8 langues (textes, captures 1920 × 1080, logos) : le dézipper et importer le dossier `msstore-listing` dans Fiches du Store → Importer la fiche. Il est produit par `tool/msstore_listing.py` à partir des textes de Google Play et de `store/windows/listing_template.csv` (le modèle exporté depuis Partner Center).
-4. Associer un annuaire Microsoft Entra ID (Azure AD) au compte Partner Center, y créer une application avec le rôle « Manager », puis mettre dans les **secrets** GitHub : `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
+4. Associer un annuaire Microsoft Entra ID (Azure AD) au compte Partner Center, y créer une application avec le rôle « Manager », puis mettre dans les **secrets** GitHub : `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Activer les publications automatiques : variable `MSSTORE_ENABLED` = `true`.
 
-Ensuite, chaque push sur `main` crée et envoie une nouvelle soumission (version `2.0.<numéro de run>.0`). Si une soumission est encore en certification ou en cours de publication, l'envoi est sauté et un ticket est ouvert (`tool/msstore_pending.py`) : le Store n'accepte qu'une soumission en attente.
+Ensuite, chaque push sur `main` envoie une nouvelle soumission (version `2.0.<numéro de run>.0`) avec toute la fiche des 8 langues : textes, nouveautés, fonctionnalités, termes de recherche, captures du jour et logos (`tool/msstore_submit.py`, API de soumission du Microsoft Store). Si une soumission est encore en attente (en certification, en cours de publication, ou brouillon ouvert dans Partner Center), rien n'est envoyé et un ticket est ouvert : le Store n'accepte qu'une soumission en attente.
 
 ## Licence
 

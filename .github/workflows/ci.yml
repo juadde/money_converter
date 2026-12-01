@@ -24,6 +24,12 @@ name: Pipeline
 # file keeps the name ci.yml so that it carries on from the numbers already
 # used by the stores). Version names come from pubspec.yaml.
 #
+# Store listings are sent with each version: Google Play (fastlane) and the
+# Microsoft Store (submission API) get the texts, release notes and
+# screenshots of the 8 languages; the snap carries its English texts, icon
+# and links (the Snap Store has no API for screenshots: snap-listing-<build>
+# artifact to upload by hand).
+#
 # A store upload that needs the owner (Microsoft Store submission already
 # pending, Google Play changes to send for review) does not fail the run: it
 # opens a GitHub issue (label store:<key>), closed by the next publication.
@@ -287,10 +293,18 @@ jobs:
         with:
           linux: 'true'
       - run: flutter build linux --release --build-number ${{ needs.version.outputs.build }}
-      - name: Snap version
+      - name: Snap version and store texts
+        run: python3 tool/snap_metadata.py --version "${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}"
+      # The Snap Store sometimes drops downloads from the runners: install
+      # the snap tools with retries first (the next action then finds them).
+      - name: Snap tools (with retries)
         run: |
-          sed -i "s/^version: .*/version: '${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}'/" snap/snapcraft.yaml
-          grep '^version:' snap/snapcraft.yaml
+          for attempt in 1 2 3 4 5; do
+            if sudo snap install lxd && sudo snap install snapcraft --classic; then exit 0; fi
+            echo "::warning::Snap Store download failed (attempt $attempt of 5), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
       - uses: canonical/craft-actions/snapcraft/pack@v1
         id: snap
         with:
@@ -397,17 +411,32 @@ jobs:
           flutter test --update-goldens screenshots/
           ls fastlane/metadata/android/*/images/phoneScreenshots/
       - name: Microsoft Store listing folder (texts, screenshots, logos)
-        run: python3 tool/msstore_listing.py --out build/msstore
+        run: |
+          python3 tool/msstore_listing.py --out build/msstore
+          python3 tool/msstore_submit.py --listing build/msstore/msstore-listing --dry-run
+      # The Snap Store has no API for screenshots: upload these by hand in
+      # the snap's listing page (the banner is store/snap/banner.png).
+      - name: Snap Store media
+        run: |
+          mkdir -p build/snap-listing
+          cp store/windows/en-US/screenshots/*.png store/snap/banner.png build/snap-listing/
+          ls -l build/snap-listing
       - uses: actions/upload-artifact@v7
         with:
           name: play-store-listing
           path: fastlane/metadata/android
           retention-days: 30
-      # Unzipped, it gives the msstore-listing folder to import as is.
+      # Used by the Microsoft Store job; unzipped, it also gives the
+      # msstore-listing folder to import as is in Partner Center.
       - uses: actions/upload-artifact@v7
         with:
           name: windows-store-listing-${{ needs.version.outputs.build }}
           path: build/msstore
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snap-listing-${{ needs.version.outputs.build }}
+          path: build/snap-listing
           retention-days: 30
 
   release:
@@ -583,60 +612,52 @@ jobs:
 
   msstore:
     name: Microsoft Store
-    needs: [version, checks, security, windows]
+    needs: [version, checks, security, windows, screenshots]
     if: needs.version.outputs.msstore == 'true'
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
     concurrency:
       group: msstore
       cancel-in-progress: false
-    defaults:
-      run:
-        shell: bash
-    env:
-      TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
-      CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
-      CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
-      PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: windows
           path: dist
-      # Only one submission can be pending: while one is in certification or
-      # being published, skip the upload and open an issue instead of failing.
-      - name: Pending Microsoft Store submission?
-        id: pending
-        run: python tool/msstore_pending.py
-      - if: steps.pending.outputs.skip == 'true'
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-store-listing-${{ needs.version.outputs.build }}
+          path: build/msstore
+      # The package and the whole listing of the 8 languages (texts, release
+      # notes, screenshots, logos), through the Microsoft Store submission
+      # API. Only one submission can be pending: if one is, nothing is sent
+      # and an issue is opened instead of failing.
+      - name: Submit the package and the store listing
+        id: submit
+        env:
+          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: >-
+          python3 tool/msstore_submit.py
+          --package dist/money-converter-windows-x64.msix
+          --listing build/msstore/msstore-listing
+      - if: steps.submit.outputs.result == 'skipped'
         uses: ./.github/actions/store-issue
         with:
           store: msstore
           action: open
-          title: 'Microsoft Store: upload skipped'
+          title: 'Microsoft Store: version not sent'
           body: >-
             Version ${{ needs.version.outputs.name }} (build
             ${{ needs.version.outputs.build }}) was not sent to the Microsoft
-            Store: ${{ steps.pending.outputs.reason }}
+            Store. ${{ steps.submit.outputs.reason }}
           token: ${{ github.token }}
-      - if: steps.pending.outputs.skip != 'true'
-        uses: microsoft/microsoft-store-apppublisher@v1
-      - name: Publish
-        if: steps.pending.outputs.skip != 'true'
-        env:
-          SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
-        run: |
-          if [ -z "$PRODUCT_ID" ]; then
-            echo "::error::Set the MSSTORE_PRODUCT_ID variable (see README)."
-            exit 1
-          fi
-          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" \
-            --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
-          msstore publish dist/money-converter-windows-x64.msix -id "$PRODUCT_ID" -v
-      - if: steps.pending.outputs.skip != 'true'
+      - if: steps.submit.outputs.result == 'published'
         uses: ./.github/actions/store-issue
         with:
           store: msstore
@@ -656,6 +677,16 @@ jobs:
         with:
           name: linux
           path: dist
+      # The Snap Store sometimes drops downloads from the runners: install
+      # the snap tools with retries first (the next action then finds them).
+      - name: Snap tools (with retries)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if sudo snap install snapcraft --classic; then exit 0; fi
+            echo "::warning::Snap Store download failed (attempt $attempt of 5), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
       - uses: canonical/craft-actions/snapcraft/setup@v1
       - name: Publish
         env:

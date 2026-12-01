@@ -192,6 +192,7 @@ Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung 
 3. Die Ausgabe im Secret `SNAPCRAFT_STORE_CREDENTIALS` speichern.
 4. Automatische Veröffentlichung aktivieren: Variable `SNAP_STORE_ENABLED` = `true`.
 5. Optional: Die Variable `SNAP_CHANNEL` wählt den Kanal (standardmäßig `edge`, dann `beta`, `candidate` oder `stable`).
+6. Store-Eintrag: Die Pipeline legt die englischen Texte (Kurzbeschreibung und Beschreibung des Google-Play-Eintrags), das Symbol, die Lizenz und die Links in jeden Snap (`tool/snap_metadata.py`), und der Store übernimmt sie bei der Veröffentlichung: Prüfen, dass „Update metadata on release“ auf der Eintragsseite des Snaps aktiviert ist. Der Snap Store hat keine API für Screenshots: Wenn sie sich ändern, die aus dem Artefakt `snap-listing-…` von Hand hochladen (Screenshots und das Banner 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (einmalig)
 
@@ -202,10 +203,10 @@ Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung 
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store-ID, 12 Zeichen)
 3. Die **erste Einreichung von Hand** vornehmen (von Microsoft verlangt): den Workflow `Pipeline` starten, das Artefakt `windows` (`money-converter-windows-x64.msix`) herunterladen und in einer Partner-Center-Einreichung hochladen, mit Eintrag, Screenshots und Altersfreigabe. Das Artefakt `windows-store-listing-…` desselben Laufs enthält den gesamten Eintrag für die 8 Sprachen (Texte, Desktop-Screenshots 1920 × 1080, Logos): entpacken und den Ordner `msstore-listing` unter Store-Einträge → Eintrag importieren einlesen. Es wird von `tool/msstore_listing.py` aus den Google-Play-Texten und `store/windows/listing_template.csv` (der aus dem Partner Center exportierten Vorlage) erzeugt.
-4. Ein Microsoft-Entra-ID-Verzeichnis (Azure AD) mit dem Partner-Center-Konto verknüpfen, dort eine Anwendung mit der Rolle „Manager“ erstellen und dann in GitHub-**Secrets** speichern: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
+4. Ein Microsoft-Entra-ID-Verzeichnis (Azure AD) mit dem Partner-Center-Konto verknüpfen, dort eine Anwendung mit der Rolle „Manager“ erstellen und dann in GitHub-**Secrets** speichern: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Automatische Veröffentlichung aktivieren: Variable `MSSTORE_ENABLED` = `true`.
 
-Danach erstellt und sendet jeder Push auf `main` eine neue Einreichung (Version `2.0.<Laufnummer>.0`). Ist noch eine Einreichung in der Zertifizierung oder Veröffentlichung, wird das Hochladen übersprungen und ein Issue eröffnet (`tool/msstore_pending.py`): Der Store akzeptiert nur eine ausstehende Einreichung.
+Danach sendet jeder Push auf `main` eine neue Einreichung (Version `2.0.<Laufnummer>.0`) mit dem gesamten Eintrag der 8 Sprachen: Texte, Neuerungen, Funktionen, Suchbegriffe, Screenshots des Tages und Logos (`tool/msstore_submit.py`, Microsoft-Store-Übermittlungs-API). Ist noch eine Einreichung ausstehend (in der Zertifizierung, in der Veröffentlichung oder als in Partner Center geöffneter Entwurf), wird nichts gesendet und ein Issue eröffnet: Der Store akzeptiert nur eine ausstehende Einreichung.
 
 ## Lizenz
 

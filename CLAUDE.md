@@ -13,6 +13,10 @@
   - the Microsoft Store listing (`tool/msstore_listing.py`) reuses those texts; update its
     features, captions and search terms when a feature changes;
   - run `python3 tool/check_store_metadata.py`.
+  - the listings are sent with every version: Google Play (fastlane, all fields and screenshots),
+    Microsoft Store (`tool/msstore_submit.py`, all fields and screenshots), Snap Store (English
+    texts, icon and links in the snap via `tool/snap_metadata.py`; its screenshots and banner
+    `store/snap/banner.png` are uploaded by hand from the `snap-listing-<build>` artifact).
 - The README exists in the 8 languages (`README.md` in English, `README.<lang>.md` for the
   others), with a language bar at the top: change them all together.
 - Play locales: en-US, fr-FR, de-DE, es-ES, it-IT, pl-PL, ro, lt.

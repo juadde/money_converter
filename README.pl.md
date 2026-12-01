@@ -192,6 +192,7 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
 3. Zapisać wynik w sekrecie `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Włączyć automatyczną publikację: zmienna `SNAP_STORE_ENABLED` = `true`.
 5. Opcjonalnie: zmienna `SNAP_CHANNEL` wybiera kanał (domyślnie `edge`, dalej `beta`, `candidate` lub `stable`).
+6. Strona w sklepie: pipeline umieszcza w każdym snapie teksty angielskie (podsumowanie i opis ze strony Google Play), ikonę, licencję i linki (`tool/snap_metadata.py`), a sklep stosuje je przy publikacji: sprawdzić, czy „Update metadata on release” jest włączone na stronie snapa. Snap Store nie ma API do zrzutów ekranu: gdy się zmienią, przesłać ręcznie te z artefaktu `snap-listing-…` (zrzuty i baner 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (jednorazowo)
 
@@ -202,10 +203,10 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 znaków)
 3. Wykonać **pierwsze zgłoszenie ręcznie** (wymagane przez Microsoft): uruchomić workflow `Pipeline`, pobrać artefakt `windows` (`money-converter-windows-x64.msix`) i przesłać go w zgłoszeniu w Partner Center, razem ze stroną, zrzutami ekranu i klasyfikacją wiekową. Artefakt `windows-store-listing-…` z tego samego uruchomienia zawiera całą stronę dla 8 języków (teksty, zrzuty ekranu 1920 × 1080, logotypy): rozpakować go i zaimportować folder `msstore-listing` w Strony w sklepie → Importuj stronę. Tworzy go `tool/msstore_listing.py` z tekstów Google Play i z `store/windows/listing_template.csv` (szablonu wyeksportowanego z Partner Center).
-4. Powiązać katalog Microsoft Entra ID (Azure AD) z kontem Partner Center, utworzyć w nim aplikację z rolą „Manager”, a następnie zapisać w **sekretach** GitHuba: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
+4. Powiązać katalog Microsoft Entra ID (Azure AD) z kontem Partner Center, utworzyć w nim aplikację z rolą „Manager”, a następnie zapisać w **sekretach** GitHuba: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Włączyć automatyczną publikację: zmienna `MSSTORE_ENABLED` = `true`.
 
-Od tej pory każdy push na `main` tworzy i wysyła nowe zgłoszenie (wersja `2.0.<numer uruchomienia>.0`). Jeśli zgłoszenie jest jeszcze w certyfikacji lub publikacji, wysyłanie jest pomijane i otwierane jest zgłoszenie (issue) (`tool/msstore_pending.py`): sklep przyjmuje tylko jedno oczekujące zgłoszenie.
+Od tej pory każdy push na `main` wysyła nowe zgłoszenie (wersja `2.0.<numer uruchomienia>.0`) z całą stroną w 8 językach: teksty, nowości, funkcje, hasła wyszukiwania, zrzuty ekranu z danego dnia i logo (`tool/msstore_submit.py`, API zgłoszeń Microsoft Store). Jeśli zgłoszenie jeszcze oczekuje (w certyfikacji, w publikacji lub jako wersja robocza otwarta w Partner Center), nic nie jest wysyłane i otwierane jest zgłoszenie (issue): sklep przyjmuje tylko jedno oczekujące zgłoszenie.
 
 ## Licencja
 

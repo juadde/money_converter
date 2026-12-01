@@ -1,16 +1,45 @@
 # Snap package for Linux. The app is built beforehand with
-# `flutter build linux --release` (see the "Desktop" workflow); this file only
+# `flutter build linux --release` (see the pipeline, ci.yml); this file only
 # packages build/linux/x64/release/bundle with the GNOME runtime.
 name: money-converter
 title: Money Converter
-summary: Currency converter based on the ECB reference rates
+summary: 'Convert currencies with the official ECB reference rates, even offline.'
 description: |
-  Convert amounts between all the currencies published by the European
-  Central Bank, with live conversion while typing and a chart of past
-  values. Works offline with the last saved rates.
-# Replaced by the workflow with the pubspec version and the run number.
+  Convert any amount between 38 currencies with the official reference rates of the European Central Bank (ECB).
+
+  LIVE CONVERSION
+  The result appears as you type. Pick both currencies from a searchable list, by code or by name, and swap them in one tap.
+
+  ECB RATES
+  The ECB publishes its reference rates every working day around 16:00 CET. The app fetches them straight from the source, with a backup copy if the ECB website does not answer.
+
+  HISTORY CHART
+  See how the selected pair moved over 1 week, 1 month or 3 months. Touch the chart to read the value of a given day.
+
+  CURRENCIES PEGGED TO THE EURO
+  On top of the ECB currencies: Cape Verdean escudo, CFA francs (WAEMU and CEMAC), Comorian franc, CFP franc, Bosnia-Herzegovina convertible mark and São Tomé and Príncipe dobra, computed from their official parity with the euro.
+
+  WORKS OFFLINE
+  The last downloaded rates stay available without a connection.
+
+  SIMPLE AND RESPECTFUL
+  • No ads, no account, no trackers
+  • No personal data collected
+  • 8 languages: English, French, German, Spanish, Italian, Polish, Romanian, Lithuanian
+  • Light and dark theme
+  • Open source on GitHub
+
+  ECB rates are reference rates, for information only. They may differ from the rates applied by your bank or an exchange office.
+# Replaced by tool/snap_metadata.py with the pubspec version and the build number.
 version: '0.0.0'
 license: GPL-3.0-or-later
+# Shown on the Snap Store listing, with the title, summary, description and
+# icon (snap/gui/icon.png). Summary and description are filled from the
+# Google Play texts by tool/snap_metadata.py when the pipeline builds.
+website: https://juadde.github.io/money_converter/
+source-code: https://github.com/juadde/money_converter
+issues: https://github.com/juadde/money_converter/issues
+contact: https://github.com/juadde/money_converter/issues
 base: core24
 grade: stable
 confinement: strict

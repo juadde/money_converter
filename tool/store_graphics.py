@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Draws the Google Play feature graphic (1024 x 500) for every listing
-language, and copies the 512 px icon next to it.
+language and copies the 512 px icon next to it, the Microsoft Store logos
+and poster art, and the Snap Store banner (1920 x 640).
 
 Needs Pillow, rsvg-convert and the Inter font (or pass --font-dir).
 Usage: python3 tool/store_graphics.py [--font-dir DIR]
@@ -26,13 +27,10 @@ SUBTITLES = {
 }
 
 
-def feature_graphic(lines, bold, medium, out):
-    width, height = 1024, 500
+def feature_graphic(lines, bold, medium, out, width=1024, height=500, scale=0.42, gap=56):
     image = Image.new("RGB", (width, height), GREEN)
     draw = ImageDraw.Draw(image)
-    scale = 0.42
     bill_w, bill_h = 720 * scale, 400 * scale
-    gap = 56
     text_w = max([draw.textlength("Money Converter", font=bold)]
                  + [draw.textlength(line, font=medium) for line in lines])
     x0 = (width - (bill_w + gap + text_w)) / 2
@@ -50,11 +48,11 @@ def feature_graphic(lines, bold, medium, out):
         dot = 26 * scale
         draw.ellipse((cx + dx - dot, mid - dot, cx + dx + dot, mid + dot), fill=GREEN)
     tx = x0 + bill_w + gap
-    draw.text((tx, mid - 18), "Money Converter", font=bold, fill="white", anchor="ls")
-    y = mid + 8
+    draw.text((tx, mid - bold.size * 0.28), "Money Converter", font=bold, fill="white", anchor="ls")
+    y = mid + medium.size * 0.25
     for line in lines:
         draw.text((tx, y), line, font=medium, fill=PALE, anchor="lt")
-        y += 44
+        y += medium.size * 1.375
     image.save(out)
 
 
@@ -107,7 +105,17 @@ def main():
                         str(root / "assets/icon/bill.svg"),
                         "-o", str(windows / f"logo_{size}.png")], check=True)
     poster(bold, windows / "poster_art_1440x2160.png", root)
-    print(f"Graphics written for {len(SUBTITLES)} languages and the Microsoft Store")
+
+    # Snap Store banner (3:1, 1920 x 640 recommended), English only.
+    snap = root / "store/snap"
+    snap.mkdir(parents=True, exist_ok=True)
+    snap_banner(SUBTITLES["en-US"], bold, medium, snap / "banner.png")
+    print(f"Graphics written for {len(SUBTITLES)} languages, the Microsoft Store and the Snap Store")
+
+
+def snap_banner(lines, bold, medium, out):
+    feature_graphic(lines, bold.font_variant(size=120), medium.font_variant(size=60), out,
+                    width=1920, height=640, scale=0.8, gap=110)
 
 
 if __name__ == "__main__":
