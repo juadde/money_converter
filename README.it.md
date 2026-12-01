@@ -6,7 +6,7 @@ Convertitore di valute basato sui
 [tassi di cambio di riferimento dell'euro della Banca centrale europea](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.it.html),
 pubblicati come open data ogni giorno lavorativo verso le 16:00 (CET).
 
-App Flutter: Android, iOS, web, Windows e Linux con un unico codice sorgente.
+App Flutter: Android, iOS, macOS, web, Windows e Linux con un unico codice sorgente.
 
 ## Funzionalità
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Sviluppo
 
-Le cartelle `android/`, `ios/`, `web/`, `windows/` e `linux/` non sono versionate: uno script le genera con `flutter create` e applica le impostazioni necessarie all'app (permesso Internet, nome dell'app, icone).
+Le cartelle `android/`, `ios/`, `macos/`, `web/`, `windows/` e `linux/` non sono versionate: uno script le genera con `flutter create` e applica le impostazioni necessarie all'app (permesso Internet, nome dell'app, icone).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Integrazione e distribuzione continue
 
-- **Pipeline** (`.github/workflows/ci.yml`), a ogni PR, a ogni push su `main` e a mano dalla scheda Actions (scegliendo cosa pubblicare). In parallelo: controlli (analisi, test, scheda dello store, pacchetti Dart e GitHub Actions aggiornati), analisi delle vulnerabilità e ogni build una sola volta: APK e App Bundle Android, zip e MSIX Windows, tar.gz e snap Linux, app web, screenshot degli store. Poi, tranne che nelle pull request e solo se tutto è passato: la release GitHub `v<versione>-<build>`, l'app web su GitHub Pages e ogni store una volta attivato (vedi «Play Store» e «Windows e Linux»). Un solo numero di build per tutte le piattaforme: il numero di esecuzione di questo workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), a ogni PR, a ogni push su `main` e a mano dalla scheda Actions (scegliendo cosa pubblicare). In parallelo: controlli (analisi, test, scheda dello store, pacchetti Dart e GitHub Actions aggiornati), analisi delle vulnerabilità e ogni build una sola volta: APK e App Bundle Android, zip e MSIX Windows, tar.gz e snap Linux, zip macOS, `.ipa` iOS non firmato, app web, screenshot degli store. Poi, tranne che nelle pull request e solo se tutto è passato: la release GitHub `v<versione>-<build>`, l'app web su GitHub Pages e ogni store una volta attivato (vedi «Play Store» e «Windows e Linux»). Un solo numero di build per tutte le piattaforme: il numero di esecuzione di questo workflow.
 - **Scheduled** (`.github/workflows/scheduled.yml`): ogni giorno lavorativo dopo la pubblicazione della BCE, nuova distribuzione web con un `rates.json` aggiornato.
 - **Security** (`.github/workflows/security.yml`): analisi delle vulnerabilità ogni lunedì e a mano; la pipeline la esegue anche a ogni PR e push.
 - Parti condivise: `.github/actions/` (installazione di Flutter, chiave di caricamento Android, issue degli store) e il workflow riutilizzabile `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages**: Settings → Pages → Source: «GitHub Actions». Su un repository privato, Pages richiede un piano a pagamento; altrimenti il repository deve essere pubblico.
 - **Android**: l'APK delle release GitHub è firmato con la chiave di caricamento, quindi non può aggiornare una versione installata da Google Play (disinstallarla prima). Le build del Play Store sono firmate con la chiave di caricamento (vedi sotto).
-- **iOS**: per ora nessuna build. Una pubblicazione su TestFlight o App Store richiederebbe un account Apple Developer e i relativi certificati come secret.
+- **macOS e iOS**: le release GitHub contengono un'app macOS (firmata ad hoc ma non notarizzata: macOS chiede una conferma la prima volta) e un `.ipa` iOS non firmato, installabile solo con uno strumento di sideloading che lo firmi con il proprio account Apple. App Store, TestFlight o un'app macOS notarizzata richiederebbero un account Apple Developer e i relativi certificati come secret.
 
 ## Sicurezza e SBOM
 

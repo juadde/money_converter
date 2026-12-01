@@ -6,7 +6,7 @@ Währungsrechner auf Grundlage der
 [Euro-Referenzkurse der Europäischen Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html),
 die an jedem Arbeitstag gegen 16:00 Uhr MEZ als Open Data veröffentlicht werden.
 
-Flutter-App: Android, iOS, Web, Windows und Linux aus einer einzigen Codebasis.
+Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Codebasis.
 
 ## Funktionen
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Entwicklung
 
-Die Ordner `android/`, `ios/`, `web/`, `windows/` und `linux/` sind nicht versioniert: Ein Skript erzeugt sie mit `flutter create` und wendet die nötigen Einstellungen an (Internet-Berechtigung, App-Name, Symbole).
+Die Ordner `android/`, `ios/`, `macos/`, `web/`, `windows/` und `linux/` sind nicht versioniert: Ein Skript erzeugt sie mit `flutter create` und wendet die nötigen Einstellungen an (Internet-Berechtigung, App-Name, Symbole).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Kontinuierliche Integration und Bereitstellung
 
-- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Release `v<Version>-<Build>`, die Web-App auf GitHub Pages und jeder Store nach Aktivierung (siehe „Play Store“ und „Windows und Linux“). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
+- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Release `v<Version>-<Build>`, die Web-App auf GitHub Pages und jeder Store nach Aktivierung (siehe „Play Store“ und „Windows und Linux“). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
 - **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung erneute Web-Bereitstellung mit aktueller `rates.json`.
 - **Security** (`.github/workflows/security.yml`): Schwachstellenprüfung jeden Montag und manuell; die Pipeline führt sie außerdem bei jedem PR und Push aus.
 - Gemeinsame Bausteine: `.github/actions/` (Flutter-Einrichtung, Android-Upload-Schlüssel, Store-Issues) und der wiederverwendbare Workflow `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages**: Settings → Pages → Source: „GitHub Actions“. Bei einem privaten Repository erfordert Pages ein kostenpflichtiges Abo; sonst muss das Repository öffentlich sein.
 - **Android**: Das APK der GitHub-Releases ist mit dem Upload-Schlüssel signiert und kann daher keine aus Google Play installierte Version aktualisieren (diese zuerst deinstallieren). Die Play-Store-Builds werden mit dem Upload-Schlüssel signiert (siehe unten).
-- **iOS**: Derzeit kein Build. Eine Veröffentlichung über TestFlight oder den App Store würde ein Apple-Developer-Konto und dessen Zertifikate als Secrets erfordern.
+- **macOS und iOS**: Die GitHub-Releases enthalten eine macOS-App (ad hoc signiert, aber nicht notarisiert: macOS fragt beim ersten Start nach einer Bestätigung) und eine unsignierte iOS-`.ipa`, die nur mit einem Sideloading-Werkzeug installierbar ist, das sie mit dem eigenen Apple-Konto signiert. App Store, TestFlight oder eine notarisierte macOS-App würden ein Apple-Developer-Konto und dessen Zertifikate als Secrets erfordern.
 
 ## Sicherheit und SBOM
 

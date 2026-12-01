@@ -6,7 +6,7 @@ Conversor de divisas basado en los
 [tipos de cambio de referencia del euro del Banco Central Europeo](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.es.html),
 publicados como datos abiertos cada día hábil hacia las 16:00 (CET).
 
-Aplicación Flutter: Android, iOS, web, Windows y Linux con una única base de código.
+Aplicación Flutter: Android, iOS, macOS, web, Windows y Linux con una única base de código.
 
 ## Funciones
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Desarrollo
 
-Las carpetas `android/`, `ios/`, `web/`, `windows/` y `linux/` no están versionadas: un script las genera con `flutter create` y aplica los ajustes que necesita la app (permiso de Internet, nombre de la app, iconos).
+Las carpetas `android/`, `ios/`, `macos/`, `web/`, `windows/` y `linux/` no están versionadas: un script las genera con `flutter create` y aplica los ajustes que necesita la app (permiso de Internet, nombre de la app, iconos).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Integración y despliegue continuos
 
-- **Pipeline** (`.github/workflows/ci.yml`), en cada PR, cada push a `main` y a mano desde la pestaña Actions (eligiendo qué publicar). En paralelo: comprobaciones (análisis, pruebas, ficha de la tienda, paquetes Dart y GitHub Actions al día), análisis de vulnerabilidades y cada build una sola vez: APK y App Bundle de Android, zip y MSIX de Windows, tar.gz y snap de Linux, app web, capturas de las tiendas. Después, salvo en pull requests y solo si todo ha pasado: la release de GitHub `v<versión>-<build>`, la app web en GitHub Pages y cada tienda una vez activada (ver «Play Store» y «Windows y Linux»). Un único número de build para todas las plataformas: el número de ejecución de este workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), en cada PR, cada push a `main` y a mano desde la pestaña Actions (eligiendo qué publicar). En paralelo: comprobaciones (análisis, pruebas, ficha de la tienda, paquetes Dart y GitHub Actions al día), análisis de vulnerabilidades y cada build una sola vez: APK y App Bundle de Android, zip y MSIX de Windows, tar.gz y snap de Linux, zip de macOS, `.ipa` de iOS sin firmar, app web, capturas de las tiendas. Después, salvo en pull requests y solo si todo ha pasado: la release de GitHub `v<versión>-<build>`, la app web en GitHub Pages y cada tienda una vez activada (ver «Play Store» y «Windows y Linux»). Un único número de build para todas las plataformas: el número de ejecución de este workflow.
 - **Scheduled** (`.github/workflows/scheduled.yml`): cada día laborable tras la publicación del BCE, redespliegue web con un `rates.json` actualizado.
 - **Security** (`.github/workflows/security.yml`): análisis de vulnerabilidades cada lunes y a mano; el pipeline también lo ejecuta en cada PR y push.
 - Piezas compartidas: `.github/actions/` (instalación de Flutter, clave de subida de Android, issues de las tiendas) y el workflow reutilizable `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages**: Settings → Pages → Source: «GitHub Actions». En un repositorio privado, Pages requiere un plan de pago; si no, el repositorio debe ser público.
 - **Android**: el APK de las releases de GitHub está firmado con la clave de subida, así que no puede actualizar una versión instalada desde Google Play (desinstalarla antes). Los builds del Play Store se firman con la clave de subida (ver más abajo).
-- **iOS**: por ahora no se genera. Publicar en TestFlight o en el App Store requeriría una cuenta de Apple Developer y sus certificados como secretos.
+- **macOS e iOS**: las releases de GitHub incluyen una app de macOS (firmada ad hoc pero no notarizada: macOS pide confirmación la primera vez) y un `.ipa` de iOS sin firmar, que solo se instala con una herramienta de sideloading que lo firme con la propia cuenta de Apple. El App Store, TestFlight o una app de macOS notarizada requerirían una cuenta de Apple Developer y sus certificados como secretos.
 
 ## Seguridad y SBOM
 

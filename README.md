@@ -6,7 +6,7 @@ Currency converter based on the
 [euro foreign exchange reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html),
 published as open data every working day around 16:00 CET.
 
-Flutter app: Android, iOS, web, Windows and Linux from a single code base.
+Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base.
 
 ## Features
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Development
 
-The `android/`, `ios/`, `web/`, `windows/` and `linux/` folders are not versioned: a script generates them with `flutter create` and applies the settings the app needs (Internet permission, app name, icons).
+The `android/`, `ios/`, `macos/`, `web/`, `windows/` and `linux/` folders are not versioned: a script generates them with `flutter create` and applies the settings the app needs (Internet permission, app name, icons).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Continuous integration and deployment
 
-- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub release `v<version>-<build>`, the web app on GitHub Pages, and each store once enabled (see "Play Store" and "Windows and Linux"). One build number for every platform: the run number of this workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub release `v<version>-<build>`, the web app on GitHub Pages, and each store once enabled (see "Play Store" and "Windows and Linux"). One build number for every platform: the run number of this workflow.
 - **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, web redeployment with an up-to-date `rates.json`.
 - **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
 - Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages**: Settings → Pages → Source: "GitHub Actions". On a private repository, Pages needs a paid plan; otherwise the repository must be public.
 - **Android**: the APK of the GitHub releases is signed with the upload key, so it cannot update a version installed from Google Play (uninstall it first). Play Store builds are signed with the upload key too (see below).
-- **iOS**: not built for now. A TestFlight or App Store release would need an Apple Developer account and its certificates as secrets.
+- **macOS and iOS**: the GitHub releases have a macOS app (signed ad hoc but not notarized: macOS asks for confirmation the first time) and an unsigned iOS `.ipa`, installable only with a sideloading tool that signs it with your own Apple account. The App Store, TestFlight or a notarized macOS app would need an Apple Developer account and its certificates as secrets.
 
 ## Security and SBOM
 

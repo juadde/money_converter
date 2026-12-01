@@ -6,7 +6,7 @@ Przelicznik walut oparty na
 [referencyjnych kursach walut euro Europejskiego Banku Centralnego](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.pl.html),
 publikowanych jako otwarte dane w każdy dzień roboczy około 16:00 CET.
 
-Aplikacja Flutter: Android, iOS, web, Windows i Linux z jednego kodu źródłowego.
+Aplikacja Flutter: Android, iOS, macOS, web, Windows i Linux z jednego kodu źródłowego.
 
 ## Funkcje
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Rozwój
 
-Foldery `android/`, `ios/`, `web/`, `windows/` i `linux/` nie są wersjonowane: skrypt tworzy je za pomocą `flutter create` i stosuje ustawienia potrzebne aplikacji (uprawnienie do Internetu, nazwa aplikacji, ikony).
+Foldery `android/`, `ios/`, `macos/`, `web/`, `windows/` i `linux/` nie są wersjonowane: skrypt tworzy je za pomocą `flutter create` i stosuje ustawienia potrzebne aplikacji (uprawnienie do Internetu, nazwa aplikacji, ikony).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Ciągła integracja i wdrażanie
 
-- **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz i snap dla Linuksa, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: wydanie GitHub `v<wersja>-<build>`, aplikacja web na GitHub Pages i każdy sklep po włączeniu (zob. „Play Store” i „Windows i Linux”). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz i snap dla Linuksa, zip dla macOS, niepodpisany `.ipa` dla iOS, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: wydanie GitHub `v<wersja>-<build>`, aplikacja web na GitHub Pages i każdy sklep po włączeniu (zob. „Play Store” i „Windows i Linux”). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
 - **Scheduled** (`.github/workflows/scheduled.yml`): w każdy dzień roboczy po publikacji EBC ponowne wdrożenie web z aktualnym `rates.json`.
 - **Security** (`.github/workflows/security.yml`): skanowanie podatności w każdy poniedziałek i ręcznie; pipeline uruchamia je też przy każdym PR i pushu.
 - Wspólne elementy: `.github/actions/` (instalacja Fluttera, klucz przesyłania Androida, zgłoszenia sklepów) oraz workflow wielokrotnego użytku `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages**: Settings → Pages → Source: „GitHub Actions”. W prywatnym repozytorium Pages wymaga płatnego planu; w przeciwnym razie repozytorium musi być publiczne.
 - **Android**: APK z wydań GitHub jest podpisany kluczem przesyłania, więc nie może zaktualizować wersji zainstalowanej z Google Play (najpierw ją odinstaluj). Buildy dla Play Store są podpisywane kluczem przesyłania (zob. niżej).
-- **iOS**: na razie bez kompilacji. Publikacja w TestFlight lub App Store wymagałaby konta Apple Developer i jego certyfikatów jako sekretów.
+- **macOS i iOS**: wydania GitHub zawierają aplikację macOS (podpisaną ad hoc, ale bez notaryzacji: przy pierwszym uruchomieniu macOS prosi o potwierdzenie) oraz niepodpisany plik `.ipa` dla iOS, który można zainstalować tylko narzędziem do sideloadingu podpisującym go własnym kontem Apple. App Store, TestFlight lub aplikacja macOS z notaryzacją wymagałyby konta Apple Developer i jego certyfikatów jako sekretów.
 
 ## Bezpieczeństwo i SBOM
 

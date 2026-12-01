@@ -6,7 +6,7 @@ Convertor valutar bazat pe
 [cursurile de schimb de referință ale euro publicate de Banca Centrală Europeană](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.ro.html),
 puse la dispoziție ca date deschise în fiecare zi lucrătoare în jurul orei 16:00 CET.
 
-Aplicație Flutter: Android, iOS, web, Windows și Linux dintr-o singură bază de cod.
+Aplicație Flutter: Android, iOS, macOS, web, Windows și Linux dintr-o singură bază de cod.
 
 ## Funcționalități
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Dezvoltare
 
-Folderele `android/`, `ios/`, `web/`, `windows/` și `linux/` nu sunt versionate: un script le generează cu `flutter create` și aplică setările necesare aplicației (permisiunea Internet, numele aplicației, pictogramele).
+Folderele `android/`, `ios/`, `macos/`, `web/`, `windows/` și `linux/` nu sunt versionate: un script le generează cu `flutter create` și aplică setările necesare aplicației (permisiunea Internet, numele aplicației, pictogramele).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Integrare și livrare continuă
 
-- **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz și snap Linux, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: release-ul GitHub `v<versiune>-<build>`, aplicația web pe GitHub Pages și fiecare magazin după activare (vezi „Play Store” și „Windows și Linux”). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz și snap Linux, zip macOS, `.ipa` iOS nesemnat, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: release-ul GitHub `v<versiune>-<build>`, aplicația web pe GitHub Pages și fiecare magazin după activare (vezi „Play Store” și „Windows și Linux”). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
 - **Scheduled** (`.github/workflows/scheduled.yml`): în fiecare zi lucrătoare după publicarea BCE, redistribuirea web cu un `rates.json` la zi.
 - **Security** (`.github/workflows/security.yml`): scanarea vulnerabilităților în fiecare luni și manual; pipeline-ul o rulează și la fiecare PR și push.
 - Componente comune: `.github/actions/` (instalarea Flutter, cheia de încărcare Android, issue-urile magazinelor) și workflow-ul reutilizabil `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages**: Settings → Pages → Source: „GitHub Actions”. Pentru un depozit privat, Pages cere un abonament plătit; altfel depozitul trebuie să fie public.
 - **Android**: APK-ul din release-urile GitHub este semnat cu cheia de încărcare, deci nu poate actualiza o versiune instalată din Google Play (dezinstaleaz-o mai întâi). Build-urile pentru Play Store sunt semnate cu cheia de încărcare (vezi mai jos).
-- **iOS**: deocamdată fără build. O publicare în TestFlight sau App Store ar cere un cont Apple Developer și certificatele lui ca secrete.
+- **macOS și iOS**: release-urile GitHub conțin o aplicație macOS (semnată ad hoc, dar nenotarizată: macOS cere o confirmare prima dată) și un `.ipa` iOS nesemnat, care se poate instala doar cu un instrument de sideloading ce îl semnează cu propriul cont Apple. App Store, TestFlight sau o aplicație macOS notarizată ar cere un cont Apple Developer și certificatele lui ca secrete.
 
 ## Securitate și SBOM
 

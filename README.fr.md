@@ -6,7 +6,7 @@ Convertisseur de devises basé sur les
 [taux de référence de l'euro de la Banque centrale européenne](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.fr.html),
 publiés en open data chaque jour ouvré vers 16 h (CET).
 
-Application Flutter : Android, iOS, web, Windows et Linux avec une seule base de code.
+Application Flutter : Android, iOS, macOS, web, Windows et Linux avec une seule base de code.
 
 ## Fonctionnalités
 
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://exemple.org/rates.json
 
 ## Développement
 
-Les dossiers `android/`, `ios/`, `web/`, `windows/` et `linux/` ne sont pas versionnés : un script les génère avec `flutter create` et y applique les réglages nécessaires (permission Internet, nom de l'appli, icônes).
+Les dossiers `android/`, `ios/`, `macos/`, `web/`, `windows/` et `linux/` ne sont pas versionnés : un script les génère avec `flutter create` et y applique les réglages nécessaires (permission Internet, nom de l'appli, icônes).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,7 +79,7 @@ dart run flutter_launcher_icons
 
 ## Intégration et déploiement continus
 
-- **Pipeline** (`.github/workflows/ci.yml`), à chaque PR, à chaque push sur `main`, et à la main depuis l'onglet Actions (en choisissant quoi publier). En parallèle : vérifications (analyse, tests, fiche du store, paquets Dart et GitHub Actions à jour), analyse des vulnérabilités, et chaque build une seule fois : APK et App Bundle Android, zip et MSIX Windows, tar.gz et snap Linux, appli web, captures des stores. Ensuite, hors pull requests et seulement si tout est passé : la release GitHub `v<version>-<build>`, l'appli web sur GitHub Pages, et chaque store une fois activé (voir « Play Store » et « Windows et Linux »). Un seul numéro de build pour toutes les plateformes : le numéro de run de ce workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), à chaque PR, à chaque push sur `main`, et à la main depuis l'onglet Actions (en choisissant quoi publier). En parallèle : vérifications (analyse, tests, fiche du store, paquets Dart et GitHub Actions à jour), analyse des vulnérabilités, et chaque build une seule fois : APK et App Bundle Android, zip et MSIX Windows, tar.gz et snap Linux, zip macOS, `.ipa` iOS non signé, appli web, captures des stores. Ensuite, hors pull requests et seulement si tout est passé : la release GitHub `v<version>-<build>`, l'appli web sur GitHub Pages, et chaque store une fois activé (voir « Play Store » et « Windows et Linux »). Un seul numéro de build pour toutes les plateformes : le numéro de run de ce workflow.
 - **Scheduled** (`.github/workflows/scheduled.yml`) : chaque jour ouvré après la publication de la BCE, redéploiement web avec un `rates.json` à jour.
 - **Security** (`.github/workflows/security.yml`) : analyse des vulnérabilités, chaque lundi et à la main ; le pipeline la lance aussi à chaque PR et push.
 - Éléments partagés : `.github/actions/` (installation de Flutter, clé d'importation Android, tickets des stores) et le workflow réutilisable `reusable-web.yml`.
@@ -89,7 +89,7 @@ dart run flutter_launcher_icons
 
 - **Pages** : Settings → Pages → Source : « GitHub Actions ». Sur un dépôt privé, Pages demande une offre payante ; sinon il faut rendre le dépôt public.
 - **Android** : l'APK des releases GitHub est signé avec la clé d'importation ; il ne peut donc pas mettre à jour une version installée depuis Google Play (la désinstaller d'abord). Les builds du Play Store sont signés avec la clé d'importation (voir ci-dessous).
-- **iOS** : pas de build pour l'instant. Une publication TestFlight ou App Store demanderait un compte Apple Developer et ses certificats en secrets.
+- **macOS et iOS** : les releases GitHub contiennent une appli macOS (signée ad hoc mais non notariée : macOS demande une confirmation la première fois) et un `.ipa` iOS non signé, installable seulement avec un outil de sideloading qui le signe avec son propre compte Apple. L'App Store, TestFlight ou une appli macOS notariée demanderaient un compte Apple Developer et ses certificats en secrets.
 
 ## Sécurité et SBOM
 

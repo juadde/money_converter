@@ -25,6 +25,8 @@ echo "| \`money-converter-android.apk\` | Android 5.0+ | Open the file on the ph
 echo "| \`money-converter-windows-x64.zip\` | Windows 10/11 (x64) | Unzip and run \`moneyconverter.exe\`. Not signed: Windows SmartScreen may ask for confirmation. |"
 echo "| \`money-converter-linux-x64.tar.gz\` | Linux (x64, GTK 3) | Extract and run \`./moneyconverter\`. |"
 echo "| \`money-converter-linux-amd64.snap\` | Linux (snapd) | \`sudo snap install --dangerous money-converter-linux-amd64.snap\` |"
+echo "| \`money-converter-macos.zip\` | macOS 10.15+ (Apple silicon and Intel) | Unzip and move \`Money Converter.app\` to Applications. Not notarized by Apple: the first time, macOS blocks it; open System Settings → Privacy & Security and select \"Open Anyway\". |"
+echo "| \`money-converter-ios-unsigned.ipa\` | iOS 13+ | Not signed: only for sideloading tools that sign the app with your own Apple account. |"
 echo ""
 echo "Web version: https://juadde.github.io/money_converter/"
 echo ""

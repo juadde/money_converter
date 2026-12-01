@@ -7,9 +7,10 @@ name: Pipeline
 #            ├─ android (APK + AAB)  ─┐
 #            ├─ windows (zip + MSIX)  ├─ release (GitHub release, attestations)
 #            ├─ linux (tar.gz + snap) ├─ pages (web app)
-#            ├─ web                   ├─ play (Google Play)
-#            └─ screenshots           ├─ msstore (Microsoft Store)
-#                                     └─ snap (Snap Store)
+#            ├─ macos (zip)           ├─ play (Google Play)
+#            ├─ ios (unsigned .ipa)   ├─ msstore (Microsoft Store)
+#            ├─ web                   └─ snap (Snap Store)
+#            └─ screenshots
 #
 # - pull request: checks and every build (Android signed with a throwaway
 #   key), nothing is published;
@@ -315,6 +316,64 @@ jobs:
           path: dist
           retention-days: 30
 
+  # macOS app, universal (Apple silicon and Intel). Signed ad hoc only: not
+  # notarized by Apple (that needs an Apple Developer account).
+  macos:
+    name: macOS
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: flutter build macos --release --build-number ${{ needs.version.outputs.build }}
+      - name: Zip
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "build/macos/Build/Products/Release/Money Converter.app" \
+            dist/money-converter-macos.zip
+          ls -l dist
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-macos.zip.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist
+          retention-days: 30
+
+  # iOS app, not signed (no Apple Developer account): an .ipa for sideloading
+  # tools that sign it with the user's own Apple account.
+  ios:
+    name: iOS
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: flutter build ios --release --no-codesign --build-number ${{ needs.version.outputs.build }}
+      - name: Unsigned .ipa
+        run: |
+          mkdir -p dist ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app ipa/Payload/
+          (cd ipa && zip -qry ../dist/money-converter-ios-unsigned.ipa Payload)
+          ls -l dist
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-ios-unsigned.ipa.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: dist
+          retention-days: 30
+
   web:
     name: Web
     needs: version
@@ -353,7 +412,7 @@ jobs:
 
   release:
     name: GitHub release
-    needs: [version, checks, security, android, windows, linux]
+    needs: [version, checks, security, android, windows, linux, macos, ios]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -374,11 +433,20 @@ jobs:
         with:
           name: linux
           path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios
+          path: all
       - name: Release files
         run: |
           mkdir dist
           for f in money-converter-android.apk money-converter-windows-x64.zip \
-                   money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap; do
+                   money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap \
+                   money-converter-macos.zip money-converter-ios-unsigned.ipa; do
             cp "all/$f" "all/$f.spdx.json" dist/
           done
           ls -l dist
@@ -393,6 +461,7 @@ jobs:
             dist/*.zip
             dist/*.tar.gz
             dist/*.snap
+            dist/*.ipa
       - name: SBOM attestation (apk)
         uses: actions/attest@v4
         with:
@@ -413,6 +482,16 @@ jobs:
         with:
           subject-path: dist/money-converter-linux-amd64.snap
           sbom-path: dist/money-converter-linux-amd64.snap.spdx.json
+      - name: SBOM attestation (macOS)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-macos.zip
+          sbom-path: dist/money-converter-macos.zip.spdx.json
+      - name: SBOM attestation (iOS)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-ios-unsigned.ipa
+          sbom-path: dist/money-converter-ios-unsigned.ipa.spdx.json
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}

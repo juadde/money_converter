@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Generates the android/, ios/, web/, windows/ and linux/ folders with `flutter create`, then
+# Generates the android/, ios/, macos/, web/, windows/ and linux/ folders with `flutter create`, then
 # applies the few changes the app needs. Safe to run several times.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 flutter create \
-  --platforms=android,ios,web,windows,linux \
+  --platforms=android,ios,macos,web,windows,linux \
   --org com.juadde \
   --project-name moneyconverter \
   .
@@ -30,6 +30,22 @@ if [ -f windows/runner/main.cpp ]; then
   perl -pi -e 's|L"moneyconverter"|L"Money Converter"|g' windows/runner/main.cpp
 fi
 
-# App icon for Android, iOS and web (config in pubspec.yaml).
+# App name on iOS (home screen) and macOS (the .app and its menu).
+if [ -f ios/Runner/Info.plist ]; then
+  perl -0pi -e 's|(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)|$1Money Converter$2|' ios/Runner/Info.plist
+fi
+if [ -f macos/Runner/Configs/AppInfo.xcconfig ]; then
+  perl -pi -e 's|^PRODUCT_NAME = .*|PRODUCT_NAME = Money Converter|' macos/Runner/Configs/AppInfo.xcconfig
+fi
+
+# The macOS app runs in the App Sandbox, which blocks outgoing connections
+# unless the entitlement is there (needed to download the rates).
+for entitlements in macos/Runner/Release.entitlements macos/Runner/DebugProfile.entitlements; do
+  if [ -f "$entitlements" ] && ! grep -q 'com.apple.security.network.client' "$entitlements"; then
+    perl -0pi -e 's|</dict>|\t<key>com.apple.security.network.client</key>\n\t<true/>\n</dict>|' "$entitlements"
+  fi
+done
+
+# App icons (config in pubspec.yaml).
 flutter pub get
 dart run flutter_launcher_icons
