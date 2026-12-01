@@ -6,7 +6,7 @@ Valiutų keitiklis, pagrįstas
 [Europos Centrinio Banko euro orientaciniais valiutų kursais](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.lt.html),
 kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 
-„Flutter“ programa: „Android“, „iOS“, žiniatinklis, „Windows“ ir „Linux“ iš vieno kodo.
+„Flutter“ programa: „Android“, „iOS“, „macOS“, žiniatinklis, „Windows“ ir „Linux“ iš vieno kodo.
 
 ## Funkcijos
 
@@ -23,7 +23,7 @@ Privatumo politika (reikalaujama parduotuvių): `site/privacy.html`, paskelbta a
 ## Iš kur gaunami kursai
 
 1. **Tiesiogiai iš ECB**: `eurofxref-hist-90d.xml` (90 dienų, t. y. dienos kursai ir istorija viena užklausa).
-2. **Atsarginė kopija**: `rates.json`, to paties failo JSON kopija, kurią atnaujina `Deploy` darbo eiga ir kurią „GitHub Pages“ pateikia šalia žiniatinklio programos.
+2. **Atsarginė kopija**: `rates.json`, to paties failo JSON kopija, kurią atnaujina `Scheduled` darbo eiga ir kurią „GitHub Pages“ pateikia šalia žiniatinklio programos.
 3. **Vietinė talpykla**: paskutinis atsakymas, naudojamas valandą, o vėliau kaip paskutinė išeitis, kai nėra ryšio.
 
 ECB serveris nesiunčia CORS antraštės, todėl naršyklė negali perskaityti jo XML. Dėl to žiniatinklio versija tiesiogiai skaito `rates.json` (ta pati kilmė).
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Kūrimas
 
-Aplankai `android/`, `ios/`, `web/`, `windows/` ir `linux/` nėra versijuojami: scenarijus juos sukuria su `flutter create` ir pritaiko programai reikalingus nustatymus (interneto leidimą, programos pavadinimą, piktogramas).
+Aplankai `android/`, `ios/`, `macos/`, `web/`, `windows/` ir `linux/` nėra versijuojami: scenarijus juos sukuria su `flutter create` ir pritaiko programai reikalingus nustatymus (interneto leidimą, programos pavadinimą, piktogramas).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,20 +79,17 @@ dart run flutter_launcher_icons
 
 ## Nuolatinė integracija ir diegimas
 
-- **CI** (`.github/workflows/ci.yml`), kiekvienam PR ir kiekvienam `main` pakeitimui: analizė, testai, parduotuvės aprašo patikra, žiniatinklio kompiliavimas ir patikra, ar „Dart“ paketai (`flutter pub outdated`) ir „GitHub Actions“ yra naujausių versijų. APK kompiliavimas kol kas išjungtas (`if: false`).
-- **Desktop** (`.github/workflows/desktop.yml`): „Linux“ snap ir „Windows“ MSIX paketas kiekvienam `main` pakeitimui, įjungus skelbiami „Snap Store“ ir „Microsoft Store“ (žr. „Windows ir Linux“).
-- **Play Store** (`.github/workflows/play-store.yml`): pasirašytas „Android“ paketas ir parduotuvės aprašas, įjungus siunčiami į „Google Play“ kiekvienam `main` pakeitimui (žr. „Play Store“).
-- **Deploy** (`.github/workflows/deploy.yml`):
-  - kiekvienam `main` pakeitimui: žiniatinklio programa ir privatumo politika „GitHub Pages“. „iOS“ kompiliavimas kol kas išjungtas (`if: false`);
-  - kiekvieną darbo dieną po ECB paskelbimo: žiniatinklio programa iš naujo įdiegiama su atnaujintu `rates.json`.
-- **Release** (`.github/workflows/release.yml`), kiekvienam `main` pakeitimui: „GitHub“ leidimas `v<versija>-<paleidimas>` su pasirašytu „Android“ APK, „Windows“ zip ir „Linux“ tar.gz bei snap paketais.
-- **Security** (`.github/workflows/security.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir kiekvieną pirmadienį: priklausomybių pažeidžiamumų patikra (žr. „Saugumas ir SBOM“).
+- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ ir kiekviena parduotuvė, kai įjungta (žr. „Play Store“ ir „Windows ir Linux“). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
+- **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo žiniatinklio programa iš naujo išdiegiama su atnaujintu `rates.json`.
+- **Security** (`.github/workflows/security.yml`): pažeidžiamumų patikra kiekvieną pirmadienį ir rankiniu būdu; pipeline ją taip pat paleidžia kiekvienam PR ir pakeitimui.
+- Bendros dalys: `.github/actions/` („Flutter“ diegimas, „Android“ įkėlimo raktas, parduotuvių „issue“) ir pakartotinai naudojama darbo eiga `reusable-web.yml`.
+- Įkėlimas į parduotuvę, kuriam reikia jūsų veiksmų („Microsoft Store“ pateikimas dar laukia, „Google Play“ pakeitimus reikia išsiųsti peržiūrai), nesukelia paleidimo klaidos: atidaromas „GitHub“ „issue“ su žyma `store:<parduotuvė>`, todėl gaunate el. laišką, o kitas paskelbimas toje parduotuvėje jį uždaro.
 
 ### Vienkartiniai „GitHub“ nustatymai
 
 - **Pages**: Settings → Pages → Source: „GitHub Actions“. Privačiai saugyklai „Pages“ reikalingas mokamas planas; kitu atveju saugykla turi būti vieša.
 - **Android**: „GitHub“ leidimų APK pasirašytas įkėlimo raktu, todėl juo negalima atnaujinti iš „Google Play“ įdiegtos versijos (pirmiausia ją pašalinkite). „Play Store“ paketai pasirašomi įkėlimo raktu (žr. toliau).
-- **iOS**: paketas nepasirašytas. Norint skelbti „TestFlight“ ar „App Store“, reikia „Apple Developer“ paskyros ir jos sertifikatų kaip slaptųjų reikšmių.
+- **„macOS“ ir „iOS“**: „GitHub“ leidimuose yra „macOS“ programa (pasirašyta ad hoc, bet nenotarizuota: pirmą kartą „macOS“ paprašo patvirtinimo) ir nepasirašytas „iOS“ `.ipa`, kurį galima įdiegti tik su įkėlimo įrankiu, pasirašančiu jį savo „Apple“ paskyra. „App Store“, „TestFlight“ ar notarizuotai „macOS“ programai reikėtų „Apple Developer“ paskyros ir jos sertifikatų kaip slaptųjų reikšmių.
 
 ## Saugumas ir SBOM
 
@@ -100,20 +97,22 @@ Norėdami pranešti apie pažeidžiamumą, žr. [SECURITY.md](SECURITY.md) (priv
 
 - **SBOM**: kiekvienas kompiliavimas turi programinės įrangos komponentų sąrašą SPDX formatu, sukurtą su [Syft](https://github.com/anchore/syft) („Dart“ ir „Flutter“ paketai iš `pubspec.lock` ir kompiliavime rasti komponentai). „GitHub“ leidimai turi po vieną kiekvienam failui (`<failas>.spdx.json`); žiniatinklio programa skelbia savąjį adresu [sbom.spdx.json](https://juadde.github.io/money_converter/sbom.spdx.json); parduotuvių kompiliavimai jį saugo kaip paleidimo artefaktą.
 - **Atestacijos**: leidimų failai turi kompiliavimo kilmės ir SBOM atestacijas, pasirašytas su „Sigstore“. Failui patikrinti: `gh attestation verify money-converter-android.apk -R juadde/money_converter`.
-- **Pažeidžiamumų patikra**: darbo eiga „Security“ tikrina SBOM su [Grype](https://github.com/anchore/grype). Pull request nepavyksta, jei randamas didelis ar kritinis pažeidžiamumas, kuriam yra pataisa. `main` šakoje ir kiekvieną pirmadienį visi rezultatai siunčiami į skirtuką „Security“ (Code scanning), o priklausomybės – į priklausomybių grafą.
+- **Pažeidžiamumų patikra**: pipeline užduotis `Security` tikrina SBOM su [Grype](https://github.com/anchore/grype). Pull request nepavyksta, jei randamas didelis ar kritinis pažeidžiamumas, kuriam yra pataisa. `main` šakoje ir kiekvieną pirmadienį visi rezultatai siunčiami į skirtuką „Security“ (Code scanning), o priklausomybės – į priklausomybių grafą.
 - **Dependabot** (`.github/dependabot.yml`): kiekvieną pirmadienį vienas pull request „Dart“ paketams ir vienas „GitHub Actions“; saugumo atnaujinimai – iš karto.
 
 Vienkartinis nustatymas: Settings → Code security → įjungti „Private vulnerability reporting“, „Dependabot alerts“ ir „Dependabot security updates“.
 
 ## Play Store
 
-Darbo eiga `Play Store` sukuria įkėlimo raktu pasirašytą „Android App Bundle“ (`.aab`) ir su [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/) paskelbia jį „Google Play“ kartu su visu parduotuvės aprašu: tekstais, naujovėmis, piktograma, reklamine grafika ir ekrano kopijomis. `versionCode` yra darbo eigos paleidimo numeris, todėl jis didėja su kiekvienu įkėlimu. Programos ID yra `com.juadde.moneyconverter`; sukūrus programą „Google Play“, jo pakeisti nebegalima.
+Pipeline sukuria įkėlimo raktu pasirašytą „Android App Bundle“ (`.aab`) ir su [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/) paskelbia jį „Google Play“ kartu su visu parduotuvės aprašu: tekstais, naujovėmis, piktograma, reklamine grafika ir ekrano kopijomis. `versionCode` yra darbo eigos paleidimo numeris, todėl jis didėja su kiekvienu įkėlimu. Programos ID yra `com.juadde.moneyconverter`; sukūrus programą „Google Play“, jo pakeisti nebegalima.
 
 | Paleidiklis | Kas vyksta |
 | --- | --- |
 | `main` pakeitimas | Nieko, kol kintamasis `PLAY_STORE_ENABLED` nėra `true`; vėliau įkeliama į kanalą `PLAY_TRACK` (numatytasis `internal`) |
 | Paleidimas rankiniu būdu (skirtukas „Actions“) | Kompiliavimas ir įkėlimas į pasirinktą kanalą; be paslaugos paskyros paketas pasiekiamas tik kaip paleidimo artefaktas |
-| PR, keičiantis darbo eigą, scenarijų ar aprašą | Bandomasis paleidimas su vienkartiniu raktu, niekas neįkeliama |
+| Pull request | Kompiliavimas pasirašytas vienkartiniu raktu, niekas neįkeliama |
+
+Jei „Google Play“ nepriima automatinio pakeitimų siuntimo peržiūrai (programai taikoma peržiūra, valdomas skelbimas, laukiantys pakeitimai „Play Console“), versija įkeliama neišsiunčiant peržiūrai, o „issue“ paprašo „Play Console“ pasirinkti „Siųsti peržiūrai“ (`tool/play_publish.sh`).
 
 ### „Play Store“ aprašas
 
@@ -152,7 +151,7 @@ flutter test --update-goldens screenshots/
 
 3. **Programa „Play Console“**: sukurti programą, užpildyti aprašą ir klausimynus (turinys, privatumas…), tada įjungti „Google Play“ programų pasirašymą.
 
-4. **Pirmasis įkėlimas rankiniu būdu** (reikalauja „Google“): skirtuke „Actions“ paleisti darbo eigą `Play Store`, atsisiųsti artefaktą `moneyconverter-aab-…` ir įkelti jį „Play Console“ į kanalą „Vidinis testavimas“.
+4. **Pirmasis įkėlimas rankiniu būdu** (reikalauja „Google“): skirtuke „Actions“ paleisti darbo eigą `Pipeline`, atsisiųsti artefaktą `android` (`money-converter-android.aab`) ir įkelti jį „Play Console“ į kanalą „Vidinis testavimas“.
 
 5. **Paslaugos paskyra** automatiniams įkėlimams: „Google Cloud“ sukurti paslaugos paskyrą ir JSON raktą, įjungti „Google Play Android Developer API“, tada „Play Console“ (Naudotojai ir leidimai) pakviesti paslaugos paskyros adresą su teise skelbti testavimo kanaluose. JSON turinį įrašyti į slaptąją reikšmę `PLAY_SERVICE_ACCOUNT_JSON`.
 
@@ -164,12 +163,11 @@ flutter test --update-goldens screenshots/
 ### Verta žinoti
 
 - Asmeninėje kūrėjo paskyroje, sukurtoje po 2023 m. lapkričio 13 d., „Google“ prieš atveriant gamybinę versiją reikalauja uždaro testavimo su bent 12 testuotojų, užsiregistravusių 14 dienų iš eilės. Vidinis testavimas neįskaitomas: šiam uždaram testavimui naudokite kanalą `alpha`.
-- **„Pasirašyta netinkamu raktu“ „Play Console“**: palyginti savo raktų saugyklos kontrolinius kodus, kuriuos jūsų kompiuteryje parodo `keytool -list -v -keystore upload-keystore.jks -alias upload` (paleidimų žurnalai vieši ir jų niekada nerodo), su „Play Console“ → Testavimas ir leidimas → Programos vientisumas → Įkėlimo rakto sertifikatas. Įkelti tik `moneyconverter-aab-…` artefaktus: `dry-run-do-not-upload-aab-…` gaunami iš pull request ir pasirašyti vienkartiniu raktu. Jei „Google“ užregistruotas ne jūsų raktas, ten paprašykite iš naujo nustatyti įkėlimo raktą, naudodami sertifikatą, eksportuotą komanda `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
-- „Android“ kompiliavimas `ci.yml` ir `deploy.yml` lieka išjungtas; ši darbo eiga nuo jų nepriklauso.
+- **„Pasirašyta netinkamu raktu“ „Play Console“**: palyginti savo raktų saugyklos kontrolinius kodus, kuriuos jūsų kompiuteryje parodo `keytool -list -v -keystore upload-keystore.jks -alias upload` (paleidimų žurnalai vieši ir jų niekada nerodo), su „Play Console“ → Testavimas ir leidimas → Programos vientisumas → Įkėlimo rakto sertifikatas. Įkelti tik `android` artefaktus: `android-dry-run` gaunami iš pull request ir pasirašyti vienkartiniu raktu. Jei „Google“ užregistruotas ne jūsų raktas, ten paprašykite iš naujo nustatyti įkėlimo raktą, naudodami sertifikatą, eksportuotą komanda `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
 
 ## Windows ir Linux
 
-Darbo eiga `Desktop` kiekvienam `main` pakeitimui (arba rankiniu būdu skirtuke „Actions“) sukuria:
+Darbo eiga `Pipeline` kiekvienam `main` pakeitimui (arba rankiniu būdu skirtuke „Actions“) sukuria:
 
 - **Linux**: snap paketą (`money-converter`, bazė `core24`, GNOME plėtinys);
 - **Windows**: MSIX paketą „Microsoft Store“.
@@ -180,7 +178,7 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 | --- | --- | --- |
 | `main` pakeitimas | Kai kintamasis `SNAP_STORE_ENABLED` yra `true` | Kai kintamasis `MSSTORE_ENABLED` yra `true` |
 | Paleidimas rankiniu būdu (skirtukas „Actions“) | Kai nustatyti prisijungimo duomenys | Kai nustatyti prisijungimo duomenys |
-| PR, liečiantis pakavimą | Niekada (tik kompiliavimas) | Niekada (tik kompiliavimas) |
+| Pull request | Niekada (tik kompiliavimas) | Niekada (tik kompiliavimas) |
 
 ### Snap Store (vieną kartą)
 
@@ -203,11 +201,11 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
    - `MSSTORE_PUBLISHER` (Package/Identity/Publisher, formatu `CN=…`)
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 simbolių)
-3. **Pirmąjį pateikimą atlikti rankiniu būdu** (reikalauja „Microsoft“): paleisti darbo eigą `Desktop`, atsisiųsti artefaktą `moneyconverter-msix-…` ir įkelti jį į „Partner Center“ pateikimą kartu su aprašu, ekrano kopijomis ir amžiaus klasifikacija. To paties paleidimo artefakte `windows-store-listing-…` yra visas aprašas 8 kalbomis (tekstai, kompiuterio ekrano kopijos 1920 × 1080, logotipai): išarchyvuokite jį ir importuokite aplanką `msstore-listing` skiltyje „Store“ aprašai → Importuoti aprašą. Jį sukuria `tool/msstore_listing.py` iš „Google Play“ tekstų ir `store/windows/listing_template.csv` (iš „Partner Center“ eksportuoto šablono).
+3. **Pirmąjį pateikimą atlikti rankiniu būdu** (reikalauja „Microsoft“): paleisti darbo eigą `Pipeline`, atsisiųsti artefaktą `windows` (`money-converter-windows-x64.msix`) ir įkelti jį į „Partner Center“ pateikimą kartu su aprašu, ekrano kopijomis ir amžiaus klasifikacija. To paties paleidimo artefakte `windows-store-listing-…` yra visas aprašas 8 kalbomis (tekstai, kompiuterio ekrano kopijos 1920 × 1080, logotipai): išarchyvuokite jį ir importuokite aplanką `msstore-listing` skiltyje „Store“ aprašai → Importuoti aprašą. Jį sukuria `tool/msstore_listing.py` iš „Google Play“ tekstų ir `store/windows/listing_template.csv` (iš „Partner Center“ eksportuoto šablono).
 4. Susieti „Microsoft Entra ID“ („Azure AD“) katalogą su „Partner Center“ paskyra, jame sukurti programą su vaidmeniu „Manager“, tada įrašyti į „GitHub“ **slaptąsias reikšmes**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Įjungti automatinį skelbimą: kintamasis `MSSTORE_ENABLED` = `true`.
 
-Nuo tada kiekvienas `main` pakeitimas sukuria ir išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`). Jei pateikimas dar sertifikuojamas ar skelbiamas, įkėlimas praleidžiamas su įspėjimu (`tool/msstore_pending.py`): parduotuvė priima tik vieną laukiantį pateikimą.
+Nuo tada kiekvienas `main` pakeitimas sukuria ir išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`). Jei pateikimas dar sertifikuojamas ar skelbiamas, įkėlimas praleidžiamas ir atidaromas „issue“ (`tool/msstore_pending.py`): parduotuvė priima tik vieną laukiantį pateikimą.
 
 ## Licencija
 

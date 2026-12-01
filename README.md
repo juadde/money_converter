@@ -6,7 +6,7 @@ Currency converter based on the
 [euro foreign exchange reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html),
 published as open data every working day around 16:00 CET.
 
-Flutter app: Android, iOS, web, Windows and Linux from a single code base.
+Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base.
 
 ## Features
 
@@ -23,7 +23,7 @@ Privacy policy (required by the stores): `site/privacy.html`, published at https
 ## Where the rates come from
 
 1. **ECB, directly**: `eurofxref-hist-90d.xml` (90 days, so today's rates and the history in one request).
-2. **Fallback**: `rates.json`, a JSON copy of the same file, rebuilt by the `Deploy` workflow and served by GitHub Pages next to the web app.
+2. **Fallback**: `rates.json`, a JSON copy of the same file, rebuilt by the `Scheduled` workflow and served by GitHub Pages next to the web app.
 3. **Local cache**: the last response, reused for one hour, then as a last resort when the network is down.
 
 The ECB server sends no CORS header, so a browser cannot read its XML. The web version therefore reads `rates.json` directly (same origin).
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://example.org/rates.json
 
 ## Development
 
-The `android/`, `ios/`, `web/`, `windows/` and `linux/` folders are not versioned: a script generates them with `flutter create` and applies the settings the app needs (Internet permission, app name, icons).
+The `android/`, `ios/`, `macos/`, `web/`, `windows/` and `linux/` folders are not versioned: a script generates them with `flutter create` and applies the settings the app needs (Internet permission, app name, icons).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,20 +79,17 @@ dart run flutter_launcher_icons
 
 ## Continuous integration and deployment
 
-- **CI** (`.github/workflows/ci.yml`), on every PR and every push on `main`: analysis, tests, store listing check, web build, and a check that the Dart packages (`flutter pub outdated`) and the GitHub Actions are at their latest versions. The APK build is disabled for now (`if: false`).
-- **Desktop** (`.github/workflows/desktop.yml`): Linux snap and Windows MSIX package on every push on `main`, published to the Snap Store and the Microsoft Store once enabled (see "Windows and Linux").
-- **Play Store** (`.github/workflows/play-store.yml`): signed Android bundle and store listing, sent to Google Play on every push on `main` once enabled (see "Play Store").
-- **Deploy** (`.github/workflows/deploy.yml`):
-  - on every push on `main`: web app and privacy policy on GitHub Pages. The iOS build is disabled for now (`if: false`);
-  - every working day after the ECB publication: web redeployment with an up-to-date `rates.json`.
-- **Release** (`.github/workflows/release.yml`), on every push on `main`: a GitHub release `v<version>-<run>` with the signed Android APK, a Windows zip and the Linux tar.gz and snap.
-- **Security** (`.github/workflows/security.yml`), on every PR, every push on `main` and every Monday: vulnerability scan of the dependencies (see "Security and SBOM").
+- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub release `v<version>-<build>`, the web app on GitHub Pages, and each store once enabled (see "Play Store" and "Windows and Linux"). One build number for every platform: the run number of this workflow.
+- **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, web redeployment with an up-to-date `rates.json`.
+- **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
+- Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-web.yml`.
+- A store upload that needs you (Microsoft Store submission still pending, Google Play changes to send for review) does not fail the run: it opens a GitHub issue labelled `store:<store>`, so you get an email, and the next publication on that store closes it.
 
 ### One-time GitHub settings
 
 - **Pages**: Settings → Pages → Source: "GitHub Actions". On a private repository, Pages needs a paid plan; otherwise the repository must be public.
 - **Android**: the APK of the GitHub releases is signed with the upload key, so it cannot update a version installed from Google Play (uninstall it first). Play Store builds are signed with the upload key too (see below).
-- **iOS**: the build is not signed. A TestFlight or App Store release needs an Apple Developer account and its certificates as secrets.
+- **macOS and iOS**: the GitHub releases have a macOS app (signed ad hoc but not notarized: macOS asks for confirmation the first time) and an unsigned iOS `.ipa`, installable only with a sideloading tool that signs it with your own Apple account. The App Store, TestFlight or a notarized macOS app would need an Apple Developer account and its certificates as secrets.
 
 ## Security and SBOM
 
@@ -100,20 +97,22 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md) (private report on Git
 
 - **SBOM**: every build has a software bill of materials in SPDX format, made by [Syft](https://github.com/anchore/syft) (Dart and Flutter packages from `pubspec.lock`, and the components found in the build). The GitHub releases have one per file (`<file>.spdx.json`); the web app publishes its own at [sbom.spdx.json](https://juadde.github.io/money_converter/sbom.spdx.json); the store builds keep theirs as run artifacts.
 - **Attestations**: the release files have a build provenance and an SBOM attestation, signed with Sigstore. To check a file: `gh attestation verify money-converter-android.apk -R juadde/money_converter`.
-- **Vulnerability scan**: the Security workflow scans the SBOM with [Grype](https://github.com/anchore/grype). A pull request fails on a high or critical vulnerability that has a fix. On `main` and every Monday, all the results go to the Security tab (Code scanning), and the dependencies to the dependency graph.
+- **Vulnerability scan**: the pipeline's `Security` job scans the SBOM with [Grype](https://github.com/anchore/grype). A pull request fails on a high or critical vulnerability that has a fix. On `main` and every Monday, all the results go to the Security tab (Code scanning), and the dependencies to the dependency graph.
 - **Dependabot** (`.github/dependabot.yml`): every Monday, one pull request for the Dart packages and one for the GitHub Actions; security updates right away.
 
 One-time setting: Settings → Code security → enable "Private vulnerability reporting", "Dependabot alerts" and "Dependabot security updates".
 
 ## Play Store
 
-The `Play Store` workflow builds an Android App Bundle (`.aab`) signed with the upload key and publishes it to Google Play with [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), together with the whole store listing: texts, release notes, icon, feature graphic and screenshots. The `versionCode` is the workflow run number, so it increases with every upload. The app ID is `com.juadde.moneyconverter`; it can no longer change once the app exists on Google Play.
+The pipeline builds an Android App Bundle (`.aab`) signed with the upload key and publishes it to Google Play with [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), together with the whole store listing: texts, release notes, icon, feature graphic and screenshots. The `versionCode` is the workflow run number, so it increases with every upload. The app ID is `com.juadde.moneyconverter`; it can no longer change once the app exists on Google Play.
 
 | Trigger | What happens |
 | --- | --- |
 | Push on `main` | Nothing until the `PLAY_STORE_ENABLED` variable is `true`; then upload to the `PLAY_TRACK` track (`internal` by default) |
 | Manual run (Actions tab) | Build and upload to the chosen track; without a service account, the bundle is only available as a run artifact |
-| PR changing the workflow, the script or the listing | Dry run with a throwaway key, nothing is uploaded |
+| Pull request | Build signed with a throwaway key, nothing is uploaded |
+
+If Google Play does not accept sending the changes for review automatically (app under review, managed publishing, changes pending in the Play Console), the version is uploaded without being sent for review and an issue asks you to select "Send for review" in the Play Console (`tool/play_publish.sh`).
 
 ### Play Store listing
 
@@ -152,7 +151,7 @@ flutter test --update-goldens screenshots/
 
 3. **App in the Play Console**: create the app, fill in the listing and the questionnaires (content, privacy…), then enable Play App Signing.
 
-4. **First upload by hand** (required by Google): run the `Play Store` workflow from the Actions tab, download the `moneyconverter-aab-…` artifact, then upload it in the Play Console to the "Internal testing" track.
+4. **First upload by hand** (required by Google): run the `Pipeline` workflow from the Actions tab, download the `android` (`money-converter-android.aab`) artifact, then upload it in the Play Console to the "Internal testing" track.
 
 5. **Service account** for automatic uploads: in Google Cloud, create a service account and a JSON key, enable the Google Play Android Developer API, then invite the service account address in the Play Console (Users and permissions) with permission to release to testing tracks. Put the JSON content in the `PLAY_SERVICE_ACCOUNT_JSON` secret.
 
@@ -164,12 +163,11 @@ flutter test --update-goldens screenshots/
 ### Good to know
 
 - On a personal developer account created after November 13, 2023, Google requires a closed test with at least 12 testers opted in for 14 days in a row before opening production. Internal testing does not count: use the `alpha` track for this closed test.
-- **"Signed with the wrong key" in the Play Console**: compare the fingerprints of your keystore, printed on your computer by `keytool -list -v -keystore upload-keystore.jks -alias upload` (the run logs are public, so they never show them), with Play Console → Test and release → App integrity → Upload key certificate. Only upload `moneyconverter-aab-…` artifacts: `dry-run-do-not-upload-aab-…` ones come from pull requests and are signed with a throwaway key. If the key registered with Google is not yours, request an upload key reset there with the certificate exported by `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
-- The Android builds of `ci.yml` and `deploy.yml` stay disabled; this workflow is independent.
+- **"Signed with the wrong key" in the Play Console**: compare the fingerprints of your keystore, printed on your computer by `keytool -list -v -keystore upload-keystore.jks -alias upload` (the run logs are public, so they never show them), with Play Console → Test and release → App integrity → Upload key certificate. Only upload `android` artifacts: `android-dry-run` ones come from pull requests and are signed with a throwaway key. If the key registered with Google is not yours, request an upload key reset there with the certificate exported by `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
 
 ## Windows and Linux
 
-The `Desktop` workflow builds, on every push on `main` (or by hand from the Actions tab):
+The `Pipeline` workflow builds, on every push on `main` (or by hand from the Actions tab):
 
 - **Linux**: a snap (`money-converter`, `core24` base, GNOME extension);
 - **Windows**: an MSIX package for the Microsoft Store.
@@ -180,7 +178,7 @@ Both packages are always available as run artifacts. Publishing follows the same
 | --- | --- | --- |
 | Push on `main` | When the `SNAP_STORE_ENABLED` variable is `true` | When the `MSSTORE_ENABLED` variable is `true` |
 | Manual run (Actions tab) | When the credentials are set | When the credentials are set |
-| PR touching the packaging | Never (build only) | Never (build only) |
+| Pull request | Never (build only) | Never (build only) |
 
 ### Snap Store (once)
 
@@ -203,11 +201,11 @@ Both packages are always available as run artifacts. Publishing follows the same
    - `MSSTORE_PUBLISHER` (Package/Identity/Publisher, in the form `CN=…`)
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 characters)
-3. Make the **first submission by hand** (required by Microsoft): run the `Desktop` workflow, download the `moneyconverter-msix-…` artifact and upload it in a Partner Center submission, with the listing, the screenshots and the age rating. The `windows-store-listing-…` artifact of the same run holds the whole listing for the 8 languages (texts, desktop screenshots 1920 × 1080, logos): unzip it and import the `msstore-listing` folder in Store listings → Import listing. It is built by `tool/msstore_listing.py` from the Google Play texts and from `store/windows/listing_template.csv` (the layout exported from Partner Center).
+3. Make the **first submission by hand** (required by Microsoft): run the `Pipeline` workflow, download the `windows` (`money-converter-windows-x64.msix`) artifact and upload it in a Partner Center submission, with the listing, the screenshots and the age rating. The `windows-store-listing-…` artifact of the same run holds the whole listing for the 8 languages (texts, desktop screenshots 1920 × 1080, logos): unzip it and import the `msstore-listing` folder in Store listings → Import listing. It is built by `tool/msstore_listing.py` from the Google Play texts and from `store/windows/listing_template.csv` (the layout exported from Partner Center).
 4. Associate a Microsoft Entra ID (Azure AD) directory with the Partner Center account, create an application with the "Manager" role there, then put into GitHub **secrets**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Enable automatic publishing: variable `MSSTORE_ENABLED` = `true`.
 
-From then on, every push on `main` creates and sends a new submission (version `2.0.<run number>.0`). If a submission is still in certification or being published, the upload is skipped with a warning (`tool/msstore_pending.py`): the Store accepts only one pending submission.
+From then on, every push on `main` creates and sends a new submission (version `2.0.<run number>.0`). If a submission is still in certification or being published, the upload is skipped and an issue is opened (`tool/msstore_pending.py`): the Store accepts only one pending submission.
 
 ## License
 

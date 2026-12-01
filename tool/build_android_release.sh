@@ -23,12 +23,14 @@ keystore="$(realpath "$ANDROID_KEYSTORE_PATH")"
 # The Android Gradle plugin signs with these "injected" properties instead of
 # the debug key the Flutter template uses, without editing the generated
 # build files. Backslashes in passwords would be read as escapes.
+if ! grep -q '^android.injected.signing.store.file=' android/gradle.properties; then
 cat >> android/gradle.properties <<PROPS
 android.injected.signing.store.file=$keystore
 android.injected.signing.store.password=$ANDROID_KEYSTORE_PASSWORD
 android.injected.signing.key.alias=$ANDROID_KEY_ALIAS
 android.injected.signing.key.password=$ANDROID_KEY_PASSWORD
 PROPS
+fi
 
 artifact="${ANDROID_ARTIFACT:-appbundle}"
 flutter build "$artifact" --release --build-number="$BUILD_NUMBER"
@@ -64,7 +66,7 @@ fi
 echo "Signed bundle: $aab (versionCode $BUILD_NUMBER), signature checked against the upload key"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
-    echo "### Android bundle"
+    echo "### Android $artifact"
     echo ""
     echo "versionCode $BUILD_NUMBER, signed with the upload key (fingerprints not shown: public logs)."
     if [ "${DRY_RUN:-false}" = true ]; then

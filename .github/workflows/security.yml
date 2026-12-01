@@ -3,15 +3,17 @@ name: Security
 # Vulnerability scan of the app's dependencies:
 # - an SBOM of the project (Dart and Flutter packages, from pubspec.lock)
 #   is scanned with Grype against the known vulnerabilities;
-# - pull requests fail on a high or critical vulnerability that has a fix;
-# - on main and every Monday, the full results go to the Security tab
-#   (Code scanning) and the dependencies to the dependency graph, which
-#   lets Dependabot raise alerts and security updates.
+# - the job fails on a high or critical vulnerability that has a fix;
+# - outside pull requests, the full results go to the Security tab (Code
+#   scanning) and the dependencies to the dependency graph, which lets
+#   Dependabot raise alerts and security updates.
+#
+# Runs every Monday (new vulnerabilities appear without any code change)
+# and by hand, and is called by the pipeline (ci.yml) on every pull request
+# and push on main, before anything is published.
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
@@ -19,27 +21,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: security-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   scan:
     name: Vulnerability scan
     runs-on: ubuntu-latest
     permissions:
-      contents: write        # dependency graph snapshot (main only)
-      security-events: write # code scanning results (main only)
+      contents: write        # dependency graph snapshot (outside PRs)
+      security-events: write # code scanning results (outside PRs)
     env:
       ON_MAIN: ${{ github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - name: Flutter and the dependencies (pubspec.lock)
+        uses: ./.github/actions/setup
         with:
-          channel: stable
-          cache: true
-      - name: Resolve the dependencies (pubspec.lock)
-        run: flutter pub get
+          platforms: 'false'
 
       - name: SBOM
         uses: anchore/sbom-action@v0

@@ -1,0 +1,53 @@
+name: Android upload key
+description: >-
+  Makes the upload key available to tool/build_android_release.sh (through
+  ANDROID_* environment variables). In a dry run (pull requests), a
+  throwaway key is generated instead: such builds must never be uploaded.
+inputs:
+  keystore-base64:
+    description: Upload keystore (.jks), base64
+    default: ''
+  keystore-password:
+    description: Keystore password
+    default: ''
+  key-alias:
+    description: Key alias
+    default: ''
+  key-password:
+    description: Key password (the keystore password when empty)
+    default: ''
+  dry-run:
+    description: Use a throwaway key
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DRY_RUN: ${{ inputs.dry-run }}
+        KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        KEY_ALIAS: ${{ inputs.key-alias }}
+        KEY_PASSWORD: ${{ inputs.key-password }}
+      run: |
+        keystore="$RUNNER_TEMP/upload.jks"
+        if [ "$DRY_RUN" = true ]; then
+          keytool -genkeypair -keystore "$keystore" -alias upload \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=dry run" \
+            -storepass dryrunpass -keypass dryrunpass -noprompt
+          KEYSTORE_PASSWORD=dryrunpass KEY_ALIAS=upload KEY_PASSWORD=dryrunpass
+          echo "::notice::Dry run: the Android builds are signed with a throwaway key, never send them to Google Play."
+        else
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Missing secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS (see README, Play Store)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+        fi
+        {
+          echo "ANDROID_KEYSTORE_PATH=$keystore"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+          echo "ANDROID_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          echo "DRY_RUN=$DRY_RUN"
+        } >> "$GITHUB_ENV"

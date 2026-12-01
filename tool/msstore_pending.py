@@ -4,8 +4,9 @@
 The Store accepts one pending submission per app: while one is in
 certification or being published, a new upload fails. This script asks
 the Microsoft Store submission API and writes `skip=true` to
-$GITHUB_OUTPUT in that case, with a workflow warning, so the "Desktop"
-workflow skips the upload instead of failing. A draft (PendingCommit) does
+$GITHUB_OUTPUT in that case, with a workflow warning and the reason
+(`reason=...`), so the pipeline skips the upload and opens an issue
+instead of failing. A draft (PendingCommit) does
 not skip: `msstore publish` takes care of it.
 
 If the check itself fails (network, credentials), it only warns and lets
@@ -53,9 +54,9 @@ def decide(status):
     if status in IN_PROGRESS:
         return True, (f"A Microsoft Store submission is already in progress ({status}): "
                       "this version is not uploaded. The next push on main, or a manual "
-                      "run of the Desktop workflow, will send a new one once it is "
+                      "run of the Pipeline workflow, will send a new one once it is "
                       "published. To replace it now, cancel its certification in "
-                      "Partner Center and run the Desktop workflow by hand.")
+                      "Partner Center and run the Pipeline workflow by hand.")
     if status in FAILED:
         return True, (f"The pending Microsoft Store submission is in state {status}: "
                       "this version is not uploaded. Open it in Partner Center to read "
@@ -79,21 +80,22 @@ def main():
     except Exception as error:  # the upload step reports the real problem
         print(f"::warning::Could not check the pending Microsoft Store submission "
               f"({type(error).__name__}): trying to publish anyway.")
-        return write_output(False)
+        return write_output(False, "")
 
     skip, message = decide(status)
     print(f"::warning::{message}" if skip else message)
     if skip and env.get("GITHUB_STEP_SUMMARY"):
         with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             summary.write(f"### Microsoft Store\n\n{message}\n")
-    return write_output(skip)
+    return write_output(skip, message)
 
 
-def write_output(skip):
+def write_output(skip, reason):
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as file:
             file.write(f"skip={'true' if skip else 'false'}\n")
+            file.write(f"reason={reason}\n")
     return 0
 
 

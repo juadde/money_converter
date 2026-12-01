@@ -1,81 +1,664 @@
-name: CI
+name: Pipeline
+
+# Everything that builds or publishes the app, in one run:
+#
+#   version ─┬─ checks (analysis, tests, store listing, up-to-date versions)
+#            ├─ security (vulnerability scan)
+#            ├─ android (APK + AAB)  ─┐
+#            ├─ windows (zip + MSIX)  ├─ release (GitHub release, attestations)
+#            ├─ linux (tar.gz + snap) ├─ pages (web app)
+#            ├─ macos (zip)           ├─ play (Google Play)
+#            ├─ ios (unsigned .ipa)   ├─ msstore (Microsoft Store)
+#            ├─ web                   └─ snap (Snap Store)
+#            └─ screenshots
+#
+# - pull request: checks and every build (Android signed with a throwaway
+#   key), nothing is published;
+# - push on main: everything, then the GitHub release and the web app; each
+#   store once its variable is "true" (PLAY_STORE_ENABLED, MSSTORE_ENABLED,
+#   SNAP_STORE_ENABLED) and its credentials are set;
+# - manual run (Actions tab): pick what to publish.
+#
+# Nothing is published unless the checks, the scan and every build pass.
+# One build number for everything: the run number of this workflow (this
+# file keeps the name ci.yml so that it carries on from the numbers already
+# used by the stores). Version names come from pubspec.yaml.
+#
+# A store upload that needs the owner (Microsoft Store submission already
+# pending, Google Play changes to send for review) does not fail the run: it
+# opens a GitHub issue (label store:<key>), closed by the next publication.
+#
+# Setup: see "Continuous integration and deployment" in the README.
 
 on:
   pull_request:
   push:
     branches: [main]
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_dispatch:
+    inputs:
+      release:
+        description: GitHub release
+        type: boolean
+        default: true
+      web:
+        description: Web app (GitHub Pages)
+        type: boolean
+        default: true
+      play:
+        description: Google Play
+        type: boolean
+        default: true
+      play-track:
+        description: Google Play track
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      msstore:
+        description: Microsoft Store
+        type: boolean
+        default: true
+      snap:
+        description: Snap Store
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: pipeline-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
-    name: Analyze, test, build web
+  version:
+    name: Version and what to publish
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.plan.outputs.name }}
+      build: ${{ steps.plan.outputs.build }}
+      tag: ${{ steps.plan.outputs.tag }}
+      dry-run: ${{ steps.plan.outputs.dry-run }}
+      release: ${{ steps.plan.outputs.release }}
+      web: ${{ steps.plan.outputs.web }}
+      play: ${{ steps.plan.outputs.play }}
+      play-track: ${{ steps.plan.outputs.play-track }}
+      msstore: ${{ steps.plan.outputs.msstore }}
+      snap: ${{ steps.plan.outputs.snap }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BUILD: ${{ github.run_number }}
+          IN_RELEASE: ${{ inputs.release }}
+          IN_WEB: ${{ inputs.web }}
+          IN_PLAY: ${{ inputs.play }}
+          IN_TRACK: ${{ inputs.play-track }}
+          IN_MSSTORE: ${{ inputs.msstore }}
+          IN_SNAP: ${{ inputs.snap }}
+          PLAY_ENABLED: ${{ vars.PLAY_STORE_ENABLED }}
+          MSSTORE_ENABLED: ${{ vars.MSSTORE_ENABLED }}
+          SNAP_ENABLED: ${{ vars.SNAP_STORE_ENABLED }}
+          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+          HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          HAS_MSSTORE: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET != '' }}
+          HAS_SNAP: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+        run: |
+          name=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+          case "$EVENT" in
+            push) release=true web=true play=$PLAY_ENABLED msstore=$MSSTORE_ENABLED snap=$SNAP_ENABLED ;;
+            workflow_dispatch) release=$IN_RELEASE web=$IN_WEB play=$IN_PLAY msstore=$IN_MSSTORE snap=$IN_SNAP ;;
+            *) release=false web=false play=false msstore=false snap=false ;;
+          esac
+          # A store is published only with its credentials.
+          for store in play msstore snap; do
+            case $store in
+              play) label="Google Play" has=$HAS_PLAY ;;
+              msstore) label="Microsoft Store" has=$HAS_MSSTORE ;;
+              snap) label="Snap Store" has=$HAS_SNAP ;;
+            esac
+            if [ "${!store}" = true ] && [ "$has" != true ]; then
+              echo "::warning::$label: publication requested but its credentials are not set (see README), skipped."
+              printf -v "$store" false
+            elif [ "${!store}" != true ]; then
+              printf -v "$store" false
+            fi
+          done
+          [ "$release" = true ] || release=false
+          [ "$web" = true ] || web=false
+          {
+            echo "name=$name"
+            echo "build=$BUILD"
+            echo "tag=v${name}-${BUILD}"
+            echo "dry-run=$([ "$EVENT" = pull_request ] && echo true || echo false)"
+            echo "release=$release"
+            echo "web=$web"
+            echo "play=$play"
+            echo "play-track=${IN_TRACK:-${PLAY_TRACK:-internal}}"
+            echo "msstore=$msstore"
+            echo "snap=$snap"
+          } | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### Money Converter ${name}, build ${BUILD}"
+            echo ""
+            echo "| GitHub release | Web app | Google Play | Microsoft Store | Snap Store |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "| $release | $web | $play | $msstore | $snap |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Generate platform folders
-        run: bash tool/bootstrap_platforms.sh
-      - run: flutter pub get
+      - uses: ./.github/actions/setup
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - name: Check the ECB to JSON script
+      - name: ECB to JSON script
         run: |
           python3 tool/ecb_to_json.py --input test/fixtures/eurofxref-hist-sample.xml --output /tmp/rates.json
           python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert len(d['days']) == 3, d"
-      - name: Check the store listing
+      - name: Store listing texts and graphics
         run: python3 tool/check_store_metadata.py
-      - run: flutter build web --release
-
-  up-to-date:
-    name: Dependencies up to date
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
       # Fails when a Dart package is below its newest usable version (raise
       # the constraint in pubspec.yaml) or is discontinued.
-      - name: Dart packages (flutter pub outdated)
+      - name: Dart packages up to date (flutter pub outdated)
         run: |
           flutter pub outdated
           flutter pub outdated --json > "$RUNNER_TEMP/outdated.json"
           python3 tool/check_outdated.py "$RUNNER_TEMP/outdated.json"
-      # Fails when a workflow uses an older major version of an action.
-      - name: GitHub Actions versions
+      # Fails when a workflow or action uses an older major version of an action.
+      - name: GitHub Actions up to date
         run: python3 tool/check_actions.py
 
+  security:
+    name: Security
+    permissions:
+      contents: write
+      security-events: write
+    uses: ./.github/workflows/security.yml
+
   android:
-    name: Build Android APK
-    # Disabled for now: only the web app is built. Remove this line to re-enable.
-    if: false
+    name: Android
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
+          java: 'true'
+      - uses: ./.github/actions/android-signing
         with:
-          channel: stable
-          cache: true
-      - name: Generate platform folders
-        run: bash tool/bootstrap_platforms.sh
-      - run: flutter build apk --release
+          dry-run: ${{ needs.version.outputs.dry-run }}
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Build the signed APK and App Bundle
+        env:
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
+        run: |
+          ANDROID_ARTIFACT=appbundle bash tool/build_android_release.sh
+          ANDROID_ARTIFACT=apk bash tool/build_android_release.sh
+          mkdir -p dist
+          cp build/app/outputs/bundle/release/app-release.aab dist/money-converter-android.aab
+          cp build/app/outputs/flutter-apk/app-release.apk dist/money-converter-android.apk
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-android.apk.spdx.json
+          upload-artifact: false
+      - run: cp dist/money-converter-android.apk.spdx.json dist/money-converter-android.aab.spdx.json
       - uses: actions/upload-artifact@v7
         with:
-          name: moneyconverter-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 14
+          # Pull requests: signed with a throwaway key, never to be uploaded.
+          name: ${{ needs.version.outputs.dry-run == 'true' && 'android-dry-run' || 'android' }}
+          path: dist
+          retention-days: 30
+
+  windows:
+    name: Windows
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: flutter build windows --release --build-number ${{ needs.version.outputs.build }}
+      - name: Add the Visual C++ runtime
+        shell: pwsh
+        run: ./tool/windows_vc_runtime.ps1 build/windows/x64/runner/Release
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/money-converter-windows-x64.zip
+      # The MSIX package for the Microsoft Store, from the same build.
+      - name: MSIX package
+        env:
+          IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+          PUBLISH: ${{ needs.version.outputs.msstore }}
+          NAME: ${{ needs.version.outputs.name }}
+          BUILD: ${{ needs.version.outputs.build }}
+        run: |
+          # Store versions are a.b.c.0: pubspec major.minor, then the build number.
+          args=(--store --build-windows false --output-path dist
+                --output-name money-converter-windows-x64
+                --version "${NAME%.*}.${BUILD}.0")
+          # The Store identity, as shown in Partner Center (Product identity).
+          if [ -n "$IDENTITY_NAME" ]; then args+=(--identity-name "$IDENTITY_NAME"); fi
+          if [ -n "$PUBLISHER" ]; then args+=(--publisher "$PUBLISHER"); fi
+          if [ -n "$PUBLISHER_DISPLAY_NAME" ]; then
+            args+=(--publisher-display-name "$PUBLISHER_DISPLAY_NAME")
+          fi
+          if [ "$PUBLISH" = true ] && { [ -z "$IDENTITY_NAME" ] || [ -z "$PUBLISHER" ]; }; then
+            echo "::error::Set the MSSTORE_IDENTITY_NAME and MSSTORE_PUBLISHER variables (see README)."
+            exit 1
+          fi
+          dart run msix:create "${args[@]}"
+          ls -l dist
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-windows-x64.zip.spdx.json
+          upload-artifact: false
+      - run: cp dist/money-converter-windows-x64.zip.spdx.json dist/money-converter-windows-x64.msix.spdx.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist
+          retention-days: 30
+
+  linux:
+    name: Linux
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          linux: 'true'
+      - run: flutter build linux --release --build-number ${{ needs.version.outputs.build }}
+      - name: Snap version
+        run: |
+          sed -i "s/^version: .*/version: '${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}'/" snap/snapcraft.yaml
+          grep '^version:' snap/snapcraft.yaml
+      - uses: canonical/craft-actions/snapcraft/pack@v1
+        id: snap
+        with:
+          verbosity: brief
+      - name: Collect the files
+        run: |
+          mkdir -p dist
+          tar -czf dist/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+          cp "${{ steps.snap.outputs.snaps }}" dist/money-converter-linux-amd64.snap
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-linux-x64.tar.gz.spdx.json
+          upload-artifact: false
+      # The snap packages the same bundle (the GNOME libraries come from the
+      # gnome content snap at run time), so it gets the same SBOM.
+      - run: cp dist/money-converter-linux-x64.tar.gz.spdx.json dist/money-converter-linux-amd64.snap.spdx.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist
+          retention-days: 30
+
+  # macOS app, universal (Apple silicon and Intel). Signed ad hoc only: not
+  # notarized by Apple (that needs an Apple Developer account).
+  macos:
+    name: macOS
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: flutter build macos --release --build-number ${{ needs.version.outputs.build }}
+      - name: Zip
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "build/macos/Build/Products/Release/Money Converter.app" \
+            dist/money-converter-macos.zip
+          ls -l dist
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-macos.zip.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist
+          retention-days: 30
+
+  # iOS app, not signed (no Apple Developer account): an .ipa for sideloading
+  # tools that sign it with the user's own Apple account.
+  ios:
+    name: iOS
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: flutter build ios --release --no-codesign --build-number ${{ needs.version.outputs.build }}
+      - name: Unsigned .ipa
+        run: |
+          mkdir -p dist ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app ipa/Payload/
+          (cd ipa && zip -qry ../dist/money-converter-ios-unsigned.ipa Payload)
+          ls -l dist
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-ios-unsigned.ipa.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: dist
+          retention-days: 30
+
+  web:
+    name: Web
+    needs: version
+    uses: ./.github/workflows/reusable-web.yml
+    with:
+      build-number: ${{ needs.version.outputs.build }}
+
+  # Store screenshots with the real ECB rates of the day (Google Play and
+  # Microsoft Store), and the Microsoft Store listing folder to import in
+  # Partner Center (Store listings > Import listing).
+  screenshots:
+    name: Store screenshots
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Screenshots
+        run: |
+          python3 tool/ecb_to_json.py --output screenshots/rates.json
+          flutter test --update-goldens screenshots/
+          ls fastlane/metadata/android/*/images/phoneScreenshots/
+      - name: Microsoft Store listing folder (texts, screenshots, logos)
+        run: python3 tool/msstore_listing.py --out build/msstore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: play-store-listing
+          path: fastlane/metadata/android
+          retention-days: 30
+      # Unzipped, it gives the msstore-listing folder to import as is.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-store-listing-${{ needs.version.outputs.build }}
+          path: build/msstore
+          retention-days: 30
+
+  release:
+    name: GitHub release
+    needs: [version, checks, security, android, windows, linux, macos, ios]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios
+          path: all
+      - name: Release files
+        run: |
+          mkdir dist
+          for f in money-converter-android.apk money-converter-windows-x64.zip \
+                   money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap \
+                   money-converter-macos.zip money-converter-ios-unsigned.ipa; do
+            cp "all/$f" "all/$f.spdx.json" dist/
+          done
+          ls -l dist
+      # Signed statements (Sigstore) that each file was built by this
+      # workflow from this commit, and which components it contains.
+      # Check with: gh attestation verify <file> -R juadde/money_converter
+      - name: Build provenance attestation
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/*.apk
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.snap
+            dist/*.ipa
+      - name: SBOM attestation (apk)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-android.apk
+          sbom-path: dist/money-converter-android.apk.spdx.json
+      - name: SBOM attestation (zip)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-windows-x64.zip
+          sbom-path: dist/money-converter-windows-x64.zip.spdx.json
+      - name: SBOM attestation (tar.gz)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-linux-x64.tar.gz
+          sbom-path: dist/money-converter-linux-x64.tar.gz.spdx.json
+      - name: SBOM attestation (snap)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-linux-amd64.snap
+          sbom-path: dist/money-converter-linux-amd64.snap.spdx.json
+      - name: SBOM attestation (macOS)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-macos.zip
+          sbom-path: dist/money-converter-macos.zip.spdx.json
+      - name: SBOM attestation (iOS)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-ios-unsigned.ipa
+          sbom-path: dist/money-converter-ios-unsigned.ipa.spdx.json
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          NAME: ${{ needs.version.outputs.name }}
+          BUILD: ${{ needs.version.outputs.build }}
+        run: |
+          # A re-run of an old run: the release is already there.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::warning::Release $TAG already exists, not created again."
+            exit 0
+          fi
+          bash tool/release_notes.sh "$GITHUB_SHA" > notes.md
+          gh release create "$TAG" dist/* \
+            --title "Money Converter ${NAME} (build ${BUILD})" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            --latest
+          echo "Release $TAG created" >> "$GITHUB_STEP_SUMMARY"
+
+  pages:
+    name: GitHub Pages
+    needs: [version, checks, security, web]
+    if: needs.version.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  play:
+    name: Google Play
+    needs: [version, checks, security, android, screenshots]
+    if: needs.version.outputs.play == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: play-store
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: play-store-listing
+          path: fastlane/metadata/android
+      - run: sudo gem install fastlane --no-document
+      - name: Publish the bundle and the store listing
+        id: publish
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: com.juadde.moneyconverter
+          AAB: dist/money-converter-android.aab
+          TRACK: ${{ needs.version.outputs.play-track }}
+          STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+        run: bash tool/play_publish.sh
+      - if: steps.publish.outputs.result == 'not-sent-for-review'
+        uses: ./.github/actions/store-issue
+        with:
+          store: play
+          action: open
+          title: 'Google Play: changes to send for review'
+          body: >-
+            Version ${{ needs.version.outputs.name }} (versionCode
+            ${{ needs.version.outputs.build }}) is uploaded to the
+            ${{ needs.version.outputs.play-track }} track, but Google Play
+            did not accept sending it for review automatically. Open the Play
+            Console, Publishing overview, and select "Send for review".
+          token: ${{ github.token }}
+      - if: steps.publish.outputs.result == 'published'
+        uses: ./.github/actions/store-issue
+        with:
+          store: play
+          action: close
+          token: ${{ github.token }}
+
+  msstore:
+    name: Microsoft Store
+    needs: [version, checks, security, windows]
+    if: needs.version.outputs.msstore == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: msstore
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    env:
+      TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+      CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+      CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+      PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+      # Only one submission can be pending: while one is in certification or
+      # being published, skip the upload and open an issue instead of failing.
+      - name: Pending Microsoft Store submission?
+        id: pending
+        run: python tool/msstore_pending.py
+      - if: steps.pending.outputs.skip == 'true'
+        uses: ./.github/actions/store-issue
+        with:
+          store: msstore
+          action: open
+          title: 'Microsoft Store: upload skipped'
+          body: >-
+            Version ${{ needs.version.outputs.name }} (build
+            ${{ needs.version.outputs.build }}) was not sent to the Microsoft
+            Store: ${{ steps.pending.outputs.reason }}
+          token: ${{ github.token }}
+      - if: steps.pending.outputs.skip != 'true'
+        uses: microsoft/microsoft-store-apppublisher@v1
+      - name: Publish
+        if: steps.pending.outputs.skip != 'true'
+        env:
+          SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+        run: |
+          if [ -z "$PRODUCT_ID" ]; then
+            echo "::error::Set the MSSTORE_PRODUCT_ID variable (see README)."
+            exit 1
+          fi
+          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" \
+            --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
+          msstore publish dist/money-converter-windows-x64.msix -id "$PRODUCT_ID" -v
+      - if: steps.pending.outputs.skip != 'true'
+        uses: ./.github/actions/store-issue
+        with:
+          store: msstore
+          action: close
+          token: ${{ github.token }}
+
+  snap:
+    name: Snap Store
+    needs: [version, checks, security, linux]
+    if: needs.version.outputs.snap == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: snap-store
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: dist
+      - uses: canonical/craft-actions/snapcraft/setup@v1
+      - name: Publish
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          CHANNEL: ${{ vars.SNAP_CHANNEL || 'edge' }}
+        run: snapcraft upload --release="$CHANNEL" dist/money-converter-linux-amd64.snap

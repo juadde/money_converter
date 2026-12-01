@@ -5,6 +5,7 @@ Reads the output of `flutter pub outdated --json` (file given as argument)
 and reports:
 - a direct or dev dependency below the newest version the dependency tree
   allows (the "Resolvable" column): raise its constraint in pubspec.yaml;
+  a transitive one is only listed, as it follows the packages that use it;
 - any package that is discontinued or whose version in use was retracted.
 
 A newer "Latest" version that nothing can use yet (usually because the
@@ -43,8 +44,10 @@ def main(path):
                 problems.append(f"{name} ({kind}): {current} in use, {resolvable} "
                                 "available: raise its constraint in pubspec.yaml")
             else:
-                problems.append(f"{name} (transitive): {current} in use, "
-                                f"{resolvable} possible")
+                # Not fixable in pubspec.yaml: held back by a direct
+                # dependency or by the Flutter SDK, it follows their updates.
+                notices.append(f"{name} (transitive): {current} in use, {resolvable} "
+                               "possible once the packages that depend on it allow it")
         elif latest and current != latest:
             notices.append(f"{name} ({kind}): {latest} published, {current} is the "
                            "newest the dependency tree allows")

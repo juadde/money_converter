@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fails when a workflow uses an older major version of a GitHub Action.
 
-Every `uses: owner/repo[/path]@vN` of .github/workflows is compared with
+Every `uses: owner/repo[/path]@vN` of .github/workflows and of the local
+actions (.github/actions) is compared with
 the newest major tag (vN) of the action's repository, read with
 `git ls-remote` (no token needed for public actions). Dependabot opens the
 update pull requests; this check makes the build say so in the meantime.
@@ -25,9 +26,11 @@ def newest_major(repo):
 
 def main():
     used = {}
-    for workflow in sorted(pathlib.Path(".github/workflows").glob("*.y*ml")):
+    files = sorted(pathlib.Path(".github/workflows").glob("*.y*ml"))
+    files += sorted(pathlib.Path(".github/actions").glob("*/action.y*ml"))
+    for workflow in files:
         for repo, ref in USES.findall(workflow.read_text(encoding="utf-8")):
-            used.setdefault((repo, ref), []).append(workflow.name)
+            used.setdefault((repo, ref), []).append(str(workflow))
     problems = 0
     for (repo, ref), files in sorted(used.items()):
         match = re.fullmatch(r"v(\d+)(?:\.\d+)*", ref)

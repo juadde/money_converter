@@ -6,7 +6,7 @@ Convertisseur de devises basé sur les
 [taux de référence de l'euro de la Banque centrale européenne](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.fr.html),
 publiés en open data chaque jour ouvré vers 16 h (CET).
 
-Application Flutter : Android, iOS, web, Windows et Linux avec une seule base de code.
+Application Flutter : Android, iOS, macOS, web, Windows et Linux avec une seule base de code.
 
 ## Fonctionnalités
 
@@ -23,7 +23,7 @@ Règles de confidentialité (exigées par les boutiques) : `site/privacy.html`, 
 ## D'où viennent les taux
 
 1. **BCE en direct** : `eurofxref-hist-90d.xml` (90 jours, donc le taux du jour et l'historique en une requête).
-2. **Secours** : `rates.json`, une copie JSON du même fichier, régénérée par le workflow `Deploy` et servie par GitHub Pages à côté de l'appli web.
+2. **Secours** : `rates.json`, une copie JSON du même fichier, régénérée par le workflow `Scheduled` et servie par GitHub Pages à côté de l'appli web.
 3. **Cache local** : la dernière réponse, réutilisée pendant une heure puis en dernier recours si le réseau est indisponible.
 
 Le serveur de la BCE n'envoie pas d'en-tête CORS : un navigateur ne peut pas lire son XML. La version web utilise donc directement `rates.json` (même origine).
@@ -36,7 +36,7 @@ flutter run --dart-define=RATES_FALLBACK_URL=https://exemple.org/rates.json
 
 ## Développement
 
-Les dossiers `android/`, `ios/`, `web/`, `windows/` et `linux/` ne sont pas versionnés : un script les génère avec `flutter create` et y applique les réglages nécessaires (permission Internet, nom de l'appli, icônes).
+Les dossiers `android/`, `ios/`, `macos/`, `web/`, `windows/` et `linux/` ne sont pas versionnés : un script les génère avec `flutter create` et y applique les réglages nécessaires (permission Internet, nom de l'appli, icônes).
 
 ```sh
 bash tool/bootstrap_platforms.sh
@@ -79,20 +79,17 @@ dart run flutter_launcher_icons
 
 ## Intégration et déploiement continus
 
-- **CI** (`.github/workflows/ci.yml`), sur chaque PR et chaque push sur `main` : analyse, tests, contrôle de la fiche du Play Store, build web, et vérification que les paquets Dart (`flutter pub outdated`) et les GitHub Actions sont à leur dernière version. Le build de l'APK est désactivé pour l'instant (`if: false`).
-- **Desktop** (`.github/workflows/desktop.yml`) : snap Linux et paquet MSIX Windows à chaque push sur `main`, publiés sur le Snap Store et le Microsoft Store une fois activés (voir « Windows et Linux »).
-- **Play Store** (`.github/workflows/play-store.yml`) : bundle Android signé et fiche, envoyés sur Google Play à chaque push sur `main` une fois activé (voir « Play Store »).
-- **Deploy** (`.github/workflows/deploy.yml`) :
-  - à chaque push sur `main` : appli web et règles de confidentialité sur GitHub Pages. Le build iOS est désactivé pour l'instant (`if: false`) ;
-  - chaque jour ouvré après la publication de la BCE : redéploiement web avec un `rates.json` à jour.
-- **Release** (`.github/workflows/release.yml`), à chaque push sur `main` : une release GitHub `v<version>-<run>` avec l'APK Android signé, un zip Windows, et le tar.gz et le snap Linux.
-- **Security** (`.github/workflows/security.yml`), à chaque PR, à chaque push sur `main` et chaque lundi : analyse des vulnérabilités des dépendances (voir « Sécurité et SBOM »).
+- **Pipeline** (`.github/workflows/ci.yml`), à chaque PR, à chaque push sur `main`, et à la main depuis l'onglet Actions (en choisissant quoi publier). En parallèle : vérifications (analyse, tests, fiche du store, paquets Dart et GitHub Actions à jour), analyse des vulnérabilités, et chaque build une seule fois : APK et App Bundle Android, zip et MSIX Windows, tar.gz et snap Linux, zip macOS, `.ipa` iOS non signé, appli web, captures des stores. Ensuite, hors pull requests et seulement si tout est passé : la release GitHub `v<version>-<build>`, l'appli web sur GitHub Pages, et chaque store une fois activé (voir « Play Store » et « Windows et Linux »). Un seul numéro de build pour toutes les plateformes : le numéro de run de ce workflow.
+- **Scheduled** (`.github/workflows/scheduled.yml`) : chaque jour ouvré après la publication de la BCE, redéploiement web avec un `rates.json` à jour.
+- **Security** (`.github/workflows/security.yml`) : analyse des vulnérabilités, chaque lundi et à la main ; le pipeline la lance aussi à chaque PR et push.
+- Éléments partagés : `.github/actions/` (installation de Flutter, clé d'importation Android, tickets des stores) et le workflow réutilisable `reusable-web.yml`.
+- Un envoi à un store qui demande une intervention (soumission Microsoft Store encore en attente, changements Google Play à envoyer en examen) ne fait pas échouer le run : il ouvre un ticket GitHub avec l'étiquette `store:<store>`, ce qui envoie un e-mail au propriétaire du dépôt, et la publication suivante sur ce store le ferme.
 
 ### Réglages à faire une fois sur GitHub
 
 - **Pages** : Settings → Pages → Source : « GitHub Actions ». Sur un dépôt privé, Pages demande une offre payante ; sinon il faut rendre le dépôt public.
 - **Android** : l'APK des releases GitHub est signé avec la clé d'importation ; il ne peut donc pas mettre à jour une version installée depuis Google Play (la désinstaller d'abord). Les builds du Play Store sont signés avec la clé d'importation (voir ci-dessous).
-- **iOS** : le build n'est pas signé. Une publication TestFlight ou App Store demande un compte Apple Developer et ses certificats en secrets.
+- **macOS et iOS** : les releases GitHub contiennent une appli macOS (signée ad hoc mais non notariée : macOS demande une confirmation la première fois) et un `.ipa` iOS non signé, installable seulement avec un outil de sideloading qui le signe avec son propre compte Apple. L'App Store, TestFlight ou une appli macOS notariée demanderaient un compte Apple Developer et ses certificats en secrets.
 
 ## Sécurité et SBOM
 
@@ -100,20 +97,22 @@ Pour signaler une vulnérabilité, voir [SECURITY.md](SECURITY.md) (rapport priv
 
 - **SBOM** : chaque build a sa nomenclature logicielle au format SPDX, produite par [Syft](https://github.com/anchore/syft) (paquets Dart et Flutter de `pubspec.lock`, et composants trouvés dans le build). Les releases GitHub en ont une par fichier (`<fichier>.spdx.json`) ; l'application web publie la sienne sur [sbom.spdx.json](https://juadde.github.io/money_converter/sbom.spdx.json) ; les builds des stores la gardent en artefact du run.
 - **Attestations** : les fichiers des releases ont une attestation de provenance du build et une attestation de SBOM, signées avec Sigstore. Pour vérifier un fichier : `gh attestation verify money-converter-android.apk -R juadde/money_converter`.
-- **Analyse des vulnérabilités** : le workflow Security analyse le SBOM avec [Grype](https://github.com/anchore/grype). Une pull request échoue en cas de vulnérabilité haute ou critique qui a un correctif. Sur `main` et chaque lundi, tous les résultats vont dans l'onglet Security (Code scanning), et les dépendances dans le graphe de dépendances.
+- **Analyse des vulnérabilités** : le job `Security` du pipeline analyse le SBOM avec [Grype](https://github.com/anchore/grype). Une pull request échoue en cas de vulnérabilité haute ou critique qui a un correctif. Sur `main` et chaque lundi, tous les résultats vont dans l'onglet Security (Code scanning), et les dépendances dans le graphe de dépendances.
 - **Dependabot** (`.github/dependabot.yml`) : chaque lundi, une pull request pour les paquets Dart et une pour les GitHub Actions ; les mises à jour de sécurité tout de suite.
 
 Réglage à faire une fois : Settings → Code security → activer « Private vulnerability reporting », « Dependabot alerts » et « Dependabot security updates ».
 
 ## Play Store
 
-Le workflow `Play Store` construit un Android App Bundle (`.aab`) signé avec la clé d'importation et le publie sur Google Play avec [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), en même temps que la fiche complète : textes, nouveautés, icône, image de présentation et captures d'écran. Le `versionCode` est le numéro de run du workflow, donc il augmente à chaque envoi. L'identifiant de l'appli est `com.juadde.moneyconverter` ; il ne pourra plus changer une fois l'appli créée sur Google Play.
+Le pipeline construit un Android App Bundle (`.aab`) signé avec la clé d'importation et le publie sur Google Play avec [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), en même temps que la fiche complète : textes, nouveautés, icône, image de présentation et captures d'écran. Le `versionCode` est le numéro de run du workflow, donc il augmente à chaque envoi. L'identifiant de l'appli est `com.juadde.moneyconverter` ; il ne pourra plus changer une fois l'appli créée sur Google Play.
 
 | Déclencheur | Ce qui se passe |
 | --- | --- |
 | Push sur `main` | Rien tant que la variable `PLAY_STORE_ENABLED` ne vaut pas `true` ; ensuite, envoi sur la piste `PLAY_TRACK` (par défaut `internal`) |
 | Lancement manuel (onglet Actions) | Build et envoi sur la piste choisie ; sans compte de service, le bundle est seulement disponible en artefact du run |
-| PR qui modifie le workflow, le script ou la fiche | Build d'essai avec une clé jetable, rien n'est envoyé |
+| Pull request | Build signé avec une clé jetable, rien n'est envoyé |
+
+Si Google Play refuse d'envoyer automatiquement les changements en examen (app soumise à examen, publication gérée, changements en attente dans la Play Console), la version est envoyée sans être soumise à l'examen et un ticket demande de cliquer sur « Envoyer pour examen » dans la Play Console (`tool/play_publish.sh`).
 
 ### Fiche du Play Store
 
@@ -152,7 +151,7 @@ flutter test --update-goldens screenshots/
 
 3. **Appli dans la Play Console** : créer l'appli, remplir la fiche et les questionnaires (contenu, confidentialité…), puis activer la signature des applis par Google Play.
 
-4. **Premier envoi à la main** (exigé par Google) : lancer le workflow `Play Store` depuis l'onglet Actions, télécharger l'artefact `moneyconverter-aab-…`, puis l'importer dans la Play Console sur la piste « Tests internes ».
+4. **Premier envoi à la main** (exigé par Google) : lancer le workflow `Pipeline` depuis l'onglet Actions, télécharger l'artefact `android` (`money-converter-android.aab`), puis l'importer dans la Play Console sur la piste « Tests internes ».
 
 5. **Compte de service** pour les envois automatiques : dans Google Cloud, créer un compte de service et une clé JSON, activer l'API Google Play Android Developer, puis inviter l'adresse du compte de service dans la Play Console (Utilisateurs et autorisations) avec le droit de publier sur les pistes de test. Ajouter le contenu du JSON dans le secret `PLAY_SERVICE_ACCOUNT_JSON`.
 
@@ -164,12 +163,11 @@ flutter test --update-goldens screenshots/
 ### Bon à savoir
 
 - Sur un compte développeur personnel créé après le 13 novembre 2023, Google exige un test fermé avec au moins 12 testeurs inscrits pendant 14 jours d'affilée avant d'ouvrir la production. Les tests internes ne comptent pas : utilisez la piste `alpha` pour ce test fermé.
-- **« Signé avec la mauvaise clé » dans la Play Console** : comparer les empreintes de votre keystore, affichées sur votre ordinateur par `keytool -list -v -keystore upload-keystore.jks -alias upload` (les journaux des runs sont publics et ne les montrent jamais), avec Play Console → Tester et publier → Intégrité de l'appli → Certificat de clé d'importation. N'importer que les artefacts `moneyconverter-aab-…` : les `dry-run-do-not-upload-aab-…` viennent des pull requests et sont signés avec une clé jetable. Si la clé enregistrée chez Google n'est pas la vôtre, y demander une réinitialisation de la clé d'importation avec le certificat exporté par `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
-- Les builds Android de `ci.yml` et `deploy.yml` restent désactivés ; ce workflow est indépendant.
+- **« Signé avec la mauvaise clé » dans la Play Console** : comparer les empreintes de votre keystore, affichées sur votre ordinateur par `keytool -list -v -keystore upload-keystore.jks -alias upload` (les journaux des runs sont publics et ne les montrent jamais), avec Play Console → Tester et publier → Intégrité de l'appli → Certificat de clé d'importation. N'importer que les artefacts `android` : les `android-dry-run` viennent des pull requests et sont signés avec une clé jetable. Si la clé enregistrée chez Google n'est pas la vôtre, y demander une réinitialisation de la clé d'importation avec le certificat exporté par `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
 
 ## Windows et Linux
 
-Le workflow `Desktop` construit, à chaque push sur `main` (ou à la main depuis l'onglet Actions) :
+Le workflow `Pipeline` construit, à chaque push sur `main` (ou à la main depuis l'onglet Actions) :
 
 - **Linux** : un snap (`money-converter`, base `core24`, extension GNOME) ;
 - **Windows** : un paquet MSIX pour le Microsoft Store.
@@ -180,7 +178,7 @@ Les deux paquets sont toujours disponibles en artefacts du run. La publication s
 | --- | --- | --- |
 | Push sur `main` | Si la variable `SNAP_STORE_ENABLED` vaut `true` | Si la variable `MSSTORE_ENABLED` vaut `true` |
 | Lancement manuel (onglet Actions) | Si les identifiants sont configurés | Si les identifiants sont configurés |
-| PR qui touche l'empaquetage | Jamais (build seulement) | Jamais (build seulement) |
+| Pull request | Jamais (build seulement) | Jamais (build seulement) |
 
 ### Snap Store (une seule fois)
 
@@ -203,11 +201,11 @@ Les deux paquets sont toujours disponibles en artefacts du run. La publication s
    - `MSSTORE_PUBLISHER` (Package/Identity/Publisher, de la forme `CN=…`)
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 caractères)
-3. Faire la **première soumission à la main** (exigé par Microsoft) : lancer le workflow `Desktop`, télécharger l'artefact `moneyconverter-msix-…` et l'importer dans une soumission Partner Center, avec la fiche, les captures et la classification d'âge. L'artefact `windows-store-listing-…` du même run contient toute la fiche pour les 8 langues (textes, captures 1920 × 1080, logos) : le dézipper et importer le dossier `msstore-listing` dans Fiches du Store → Importer la fiche. Il est produit par `tool/msstore_listing.py` à partir des textes de Google Play et de `store/windows/listing_template.csv` (le modèle exporté depuis Partner Center).
+3. Faire la **première soumission à la main** (exigé par Microsoft) : lancer le workflow `Pipeline`, télécharger l'artefact `windows` (`money-converter-windows-x64.msix`) et l'importer dans une soumission Partner Center, avec la fiche, les captures et la classification d'âge. L'artefact `windows-store-listing-…` du même run contient toute la fiche pour les 8 langues (textes, captures 1920 × 1080, logos) : le dézipper et importer le dossier `msstore-listing` dans Fiches du Store → Importer la fiche. Il est produit par `tool/msstore_listing.py` à partir des textes de Google Play et de `store/windows/listing_template.csv` (le modèle exporté depuis Partner Center).
 4. Associer un annuaire Microsoft Entra ID (Azure AD) au compte Partner Center, y créer une application avec le rôle « Manager », puis mettre dans les **secrets** GitHub : `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Activer les publications automatiques : variable `MSSTORE_ENABLED` = `true`.
 
-Ensuite, chaque push sur `main` crée et envoie une nouvelle soumission (version `2.0.<numéro de run>.0`). Si une soumission est encore en certification ou en cours de publication, l'envoi est sauté avec un avertissement (`tool/msstore_pending.py`) : le Store n'accepte qu'une soumission en attente.
+Ensuite, chaque push sur `main` crée et envoie une nouvelle soumission (version `2.0.<numéro de run>.0`). Si une soumission est encore en certification ou en cours de publication, l'envoi est sauté et un ticket est ouvert (`tool/msstore_pending.py`) : le Store n'accepte qu'une soumission en attente.
 
 ## Licence
 

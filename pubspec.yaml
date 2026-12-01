@@ -47,6 +47,9 @@ flutter_launcher_icons:
     generate: true
     image_path: assets/icon/icon.png
     icon_size: 256
+  macos:
+    generate: true
+    image_path: assets/icon/icon.png
 
 # Windows package (MSIX) for the Microsoft Store. The Store identity
 # (identity name, publisher, publisher display name) is passed by the
