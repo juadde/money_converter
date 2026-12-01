@@ -290,13 +290,15 @@ jobs:
         run: |
           sed -i "s/^version: .*/version: '${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}'/" snap/snapcraft.yaml
           grep '^version:' snap/snapcraft.yaml
-      - uses: canonical/action-build@v1
+      - uses: canonical/craft-actions/snapcraft/pack@v1
         id: snap
+        with:
+          verbosity: brief
       - name: Collect the files
         run: |
           mkdir -p dist
           tar -czf dist/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle .
-          cp "${{ steps.snap.outputs.snap }}" dist/money-converter-linux-amd64.snap
+          cp "${{ steps.snap.outputs.snaps }}" dist/money-converter-linux-amd64.snap
       - name: SBOM
         uses: anchore/sbom-action@v0
         with:
@@ -575,9 +577,9 @@ jobs:
         with:
           name: linux
           path: dist
-      - uses: canonical/action-publish@v1
+      - uses: canonical/craft-actions/snapcraft/setup@v1
+      - name: Publish
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-        with:
-          snap: dist/money-converter-linux-amd64.snap
-          release: ${{ vars.SNAP_CHANNEL || 'edge' }}
+          CHANNEL: ${{ vars.SNAP_CHANNEL || 'edge' }}
+        run: snapcraft upload --release="$CHANNEL" dist/money-converter-linux-amd64.snap
