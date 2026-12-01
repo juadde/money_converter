@@ -213,7 +213,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           # Pull requests: signed with a throwaway key, never to be uploaded.
-          name: ${{ needs.version.outputs.dry-run == 'true' && 'android-dry-run-do-not-upload' || 'android' }}
+          name: ${{ needs.version.outputs.dry-run == 'true' && 'android-dry-run' || 'android' }}
           path: dist
           retention-days: 30
 
