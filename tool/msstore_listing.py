@@ -6,6 +6,9 @@ The texts come from the Google Play listing (fastlane/metadata/android) plus
 the Store-only fields below; the images from store/windows (logos) and the
 screenshots rendered by screenshots/screenshots_test.dart.
 
+The same data feeds the submission API (tool/msstore_submit.py), which
+sends it with every new version; the folder stays useful for a manual import.
+
 Usage:
     python3 tool/msstore_listing.py --out build/msstore
 Writes build/msstore/msstore-listing/listingData.csv and its images: import
@@ -75,11 +78,52 @@ SEARCH_TERMS = {
     "lt-lt": ["valiutų keitiklis", "valiutų kursai", "ECB", "euras", "valiuta", "keitimas", "kursai"],
 }
 
+# The name reserved in Partner Center (only set on a listing that has none).
+TITLE = "Money Converter (ECB)"
+
+# Store logos: file in store/windows -> image type of the submission API.
+LOGOS = {
+    "logo_1080.png": "StoreLogoSquare",
+    "logo_300.png": "Icon",
+    "poster_art_1440x2160.png": "StoreLogo9x16",
+}
+
 LIMITS = {"Feature": 200, "SearchTerm": 30, "DesktopScreenshotCaption": 200, "ShortDescription": 1000, "Description": 10000, "ReleaseNotes": 1500}
 
 
 def read(path):
     return path.read_text(encoding="utf-8").strip()
+
+
+def listings(repo=None):
+    """The listing texts of every language, keyed by Partner Center language
+    code, for the submission API (tool/msstore_submit.py)."""
+    repo = repo or pathlib.Path(__file__).resolve().parent.parent
+    play = repo / "fastlane/metadata/android"
+    result, errors = {}, []
+    for column, locale in LOCALES.items():
+        base = play / locale
+        texts = {
+            "description": read(base / "full_description.txt"),
+            "shortDescription": read(base / "short_description.txt"),
+            "releaseNotes": read(base / "changelogs/default.txt"),
+            "features": FEATURES[column],
+            "keywords": SEARCH_TERMS[column],
+            "copyrightAndTrademarkInfo": COPYRIGHT,
+            "licenseTerms": LICENSE,
+            "devStudio": DEV,
+        }
+        checks = [("Description", texts["description"]), ("ShortDescription", texts["shortDescription"]),
+                  ("ReleaseNotes", texts["releaseNotes"])]
+        checks += [("Feature", f) for f in texts["features"]] + [("SearchTerm", k) for k in texts["keywords"]]
+        checks += [("DesktopScreenshotCaption", c) for c in CAPTIONS[column]]
+        for field, value in checks:
+            if len(value) > LIMITS[field]:
+                errors.append(f"{field} [{column}]: {len(value)} characters, limit {LIMITS[field]}")
+        result[column] = {"locale": locale, "texts": texts, "captions": CAPTIONS[column]}
+    if errors:
+        sys.exit("\n".join(errors))
+    return result
 
 
 def main():
