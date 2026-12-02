@@ -147,7 +147,7 @@ flutter test --update-goldens screenshots/
    Keep the `.jks` file and its passwords somewhere safe, outside the repository. Avoid backslashes in the passwords.
 
 2. **GitHub secrets** (Settings → Secrets and variables → Actions → Secrets):
-   `ANDROID_KEYSTORE_BASE64` (output of `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (optional when it is the same as the keystore password).
+   `ANDROID_KEYSTORE_BASE64` (output of `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` (optional when it is the same as the keystore password). Variable (not a secret): `ANDROID_KEY_ALIAS` (`upload`); it is not sensitive, and as a secret GitHub would hide that word everywhere in the logs.
 
 3. **App in the Play Console**: create the app, fill in the listing and the questionnaires (content, privacy…), then enable Play App Signing.
 

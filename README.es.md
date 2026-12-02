@@ -147,7 +147,7 @@ flutter test --update-goldens screenshots/
    Guarda el archivo `.jks` y sus contraseñas en un lugar seguro, fuera del repositorio. Evita las barras invertidas en las contraseñas.
 
 2. **Secretos de GitHub** (Settings → Secrets and variables → Actions → Secrets):
-   `ANDROID_KEYSTORE_BASE64` (salida de `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (opcional si coincide con la contraseña del keystore).
+   `ANDROID_KEYSTORE_BASE64` (salida de `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` (opcional si coincide con la contraseña del keystore). Variable (no secreto): `ANDROID_KEY_ALIAS` (`upload`); no es sensible y, como secreto, GitHub ocultaría esa palabra en todos los registros.
 
 3. **App en Play Console**: crear la app, rellenar la ficha y los cuestionarios (contenido, privacidad…) y activar la firma de aplicaciones de Google Play.
 

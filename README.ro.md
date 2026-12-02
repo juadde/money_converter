@@ -147,7 +147,7 @@ flutter test --update-goldens screenshots/
    Păstrează fișierul `.jks` și parolele lui într-un loc sigur, în afara depozitului. Evită barele oblice inverse în parole.
 
 2. **Secrete GitHub** (Settings → Secrets and variables → Actions → Secrets):
-   `ANDROID_KEYSTORE_BASE64` (rezultatul `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (opțional dacă este identică cu parola keystore-ului).
+   `ANDROID_KEYSTORE_BASE64` (rezultatul `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` (opțional dacă este identică cu parola keystore-ului). Variabilă (nu secret): `ANDROID_KEY_ALIAS` (`upload`); nu este sensibilă, iar ca secret GitHub ar ascunde acel cuvânt peste tot în loguri.
 
 3. **Aplicația în Play Console**: crearea aplicației, completarea fișei și a chestionarelor (conținut, confidențialitate…), apoi activarea semnării aplicațiilor de către Google Play.
 

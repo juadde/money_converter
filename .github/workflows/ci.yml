@@ -198,7 +198,9 @@ jobs:
           dry-run: ${{ needs.version.outputs.dry-run }}
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # A variable, not a secret: GitHub would mask the alias ("upload")
+          # everywhere in the logs.
+          key-alias: ${{ vars.ANDROID_KEY_ALIAS }}
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - name: Build the signed APK and App Bundle
         env:
