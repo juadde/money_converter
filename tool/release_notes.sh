@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Prints the notes of a GitHub release (Markdown).
-# Usage: tool/release_notes.sh <commit> [dist directory] > notes.md
-# Without the snap in the dist directory, its row says why it is missing.
+# Usage: tool/release_notes.sh <commit> > notes.md
 set -euo pipefail
 cd "$(dirname "$0")/.."
 commit="${1:-HEAD}"
-dist="${2:-}"
 title=$(git log -1 --format=%s "$commit")
 repo="${GITHUB_REPOSITORY:-juadde/money_converter}"
 
@@ -26,16 +24,10 @@ echo "| --- | --- | --- |"
 echo "| \`money-converter-android.apk\` | Android 5.0+ | Open the file on the phone (allow installs from this source). Signed with the developer's own key: uninstall a Google Play version first. |"
 echo "| \`money-converter-windows-x64.zip\` | Windows 10/11 (x64) | Unzip and run \`moneyconverter.exe\`. Not signed: Windows SmartScreen may ask for confirmation. |"
 echo "| \`money-converter-linux-x64.tar.gz\` | Linux (x64, GTK 3) | Extract and run \`./moneyconverter\`. |"
-if [ -z "$dist" ] || [ -f "$dist/money-converter-linux-amd64.snap" ]; then
-  echo "| \`money-converter-linux-amd64.snap\` | Linux (snapd) | \`sudo snap install --dangerous money-converter-linux-amd64.snap\` |"
-fi
+echo "| \`money-converter-linux-amd64.snap\` | Linux (snapd) | \`sudo snap install --dangerous money-converter-linux-amd64.snap\` |"
 echo "| \`money-converter-macos.zip\` | macOS 10.15+ (Apple silicon and Intel) | Unzip and move \`Money Converter.app\` to Applications. Not notarized by Apple: the first time, macOS blocks it; open System Settings → Privacy & Security and select \"Open Anyway\". |"
 echo "| \`money-converter-ios-unsigned.ipa\` | iOS 13+ | Not signed: only for sideloading tools that sign the app with your own Apple account. |"
 echo ""
-if [ -n "$dist" ] && [ ! -f "$dist/money-converter-linux-amd64.snap" ]; then
-  echo "No snap in this release: the Snap Store could not be reached when it was built. It is in the next release, and on the Snap Store."
-  echo ""
-fi
 echo "Web version: https://juadde.github.io/money_converter/"
 echo ""
 echo "## Software bill of materials and provenance"

@@ -310,9 +310,10 @@ jobs:
           path: dist
           retention-days: 30
 
-  # The snap packages the Linux bundle above with the GNOME runtime. In a
-  # job of its own: when the Snap Store cannot be reached (it serves LXD and
-  # Snapcraft), the GitHub release still goes out, without the snap.
+  # The snap packages the Linux bundle above with the GNOME runtime, in a
+  # job of its own with time limits: when the Snap Store (which serves LXD
+  # and Snapcraft) does not answer, it fails after 30 minutes at most, and
+  # the GitHub release and the Snap Store publication wait for the next run.
   linux-snap:
     name: Linux snap
     needs: [version, linux]
@@ -469,22 +470,15 @@ jobs:
 
   release:
     name: GitHub release
+    # Only when every check and every build passed: the release always has
+    # all the files.
     needs: [version, checks, security, android, windows, linux, linux-snap, macos, ios]
-    # Everything must pass, except the snap: without it (Snap Store
-    # unreachable), the release goes out with the other files.
-    if: >-
-      !cancelled() && needs.version.outputs.release == 'true'
-      && needs.checks.result == 'success' && needs.security.result == 'success'
-      && needs.android.result == 'success' && needs.windows.result == 'success'
-      && needs.linux.result == 'success' && needs.macos.result == 'success'
-      && needs.ios.result == 'success'
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
       attestations: write
-    env:
-      WITH_SNAP: ${{ needs.linux-snap.result == 'success' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -500,7 +494,6 @@ jobs:
           name: linux
           path: all
       - uses: actions/download-artifact@v8
-        if: env.WITH_SNAP == 'true'
         with:
           name: linux-snap
           path: all
@@ -516,15 +509,9 @@ jobs:
       - name: Release files
         run: |
           mkdir dist sbom
-          files="money-converter-android.apk money-converter-windows-x64.zip
-                 money-converter-linux-x64.tar.gz money-converter-macos.zip
-                 money-converter-ios-unsigned.ipa"
-          if [ "$WITH_SNAP" = true ]; then
-            files="$files money-converter-linux-amd64.snap"
-          else
-            echo "::warning::No snap in this release: its build failed (Snap Store unreachable?)."
-          fi
-          for f in $files; do
+          for f in money-converter-android.apk money-converter-windows-x64.zip \
+                   money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap \
+                   money-converter-macos.zip money-converter-ios-unsigned.ipa; do
             cp "all/$f" dist/
             cp "all/$f.spdx.json" sbom/
           done
@@ -552,7 +539,6 @@ jobs:
           subject-path: dist/money-converter-linux-x64.tar.gz
           sbom-path: sbom/money-converter-linux-x64.tar.gz.spdx.json
       - name: SBOM attestation (snap)
-        if: env.WITH_SNAP == 'true'
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-linux-amd64.snap
@@ -579,7 +565,7 @@ jobs:
             echo "::warning::Release $TAG already exists, not created again."
             exit 0
           fi
-          bash tool/release_notes.sh "$GITHUB_SHA" dist > notes.md
+          bash tool/release_notes.sh "$GITHUB_SHA" > notes.md
           gh release create "$TAG" dist/* sbom/* \
             --title "Money Converter ${NAME} (build ${BUILD})" \
             --notes-file notes.md \
