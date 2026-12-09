@@ -147,7 +147,7 @@ flutter test --update-goldens screenshots/
    `.jks` failą ir jo slaptažodžius laikykite saugioje vietoje, ne saugykloje. Slaptažodžiuose venkite atvirkštinių pasvirųjų brūkšnių.
 
 2. **„GitHub“ slaptosios reikšmės** (Settings → Secrets and variables → Actions → Secrets):
-   `ANDROID_KEYSTORE_BASE64` (`base64` rezultatas), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (neprivaloma, jei sutampa su raktų saugyklos slaptažodžiu).
+   `ANDROID_KEYSTORE_BASE64` (`base64` rezultatas), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` (neprivaloma, jei sutampa su raktų saugyklos slaptažodžiu). Kintamasis (ne slaptoji reikšmė): `ANDROID_KEY_ALIAS` (`upload`); jis nėra jautrus, o kaip slaptąją reikšmę „GitHub“ tą žodį slėptų visuose žurnaluose.
 
 3. **Programa „Play Console“**: sukurti programą, užpildyti aprašą ir klausimynus (turinys, privatumas…), tada įjungti „Google Play“ programų pasirašymą.
 
@@ -192,6 +192,7 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 3. Rezultatą įrašyti į slaptąją reikšmę `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Įjungti automatinį skelbimą: kintamasis `SNAP_STORE_ENABLED` = `true`.
 5. Neprivaloma: kintamasis `SNAP_CHANNEL` parenka kanalą (numatytasis `edge`, toliau `beta`, `candidate` arba `stable`).
+6. Aprašas: pipeline į kiekvieną snap įdeda angliškus tekstus („Google Play“ aprašo santrauką ir aprašymą), piktogramą, licenciją ir nuorodas (`tool/snap_metadata.py`), o parduotuvė juos pritaiko paskelbiant: patikrinti, ar snap aprašo puslapyje įjungta „Update metadata on release“. „Snap Store“ neturi API ekrano kopijoms: kai jos pasikeičia, rankiniu būdu įkelti artefakto `snap-listing-…` kopijas (ekrano kopijas ir 1920 × 640 reklamjuostę `store/snap/banner.png`).
 
 ### Microsoft Store (vieną kartą)
 
@@ -202,10 +203,10 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 simbolių)
 3. **Pirmąjį pateikimą atlikti rankiniu būdu** (reikalauja „Microsoft“): paleisti darbo eigą `Pipeline`, atsisiųsti artefaktą `windows` (`money-converter-windows-x64.msix`) ir įkelti jį į „Partner Center“ pateikimą kartu su aprašu, ekrano kopijomis ir amžiaus klasifikacija. To paties paleidimo artefakte `windows-store-listing-…` yra visas aprašas 8 kalbomis (tekstai, kompiuterio ekrano kopijos 1920 × 1080, logotipai): išarchyvuokite jį ir importuokite aplanką `msstore-listing` skiltyje „Store“ aprašai → Importuoti aprašą. Jį sukuria `tool/msstore_listing.py` iš „Google Play“ tekstų ir `store/windows/listing_template.csv` (iš „Partner Center“ eksportuoto šablono).
-4. Susieti „Microsoft Entra ID“ („Azure AD“) katalogą su „Partner Center“ paskyra, jame sukurti programą su vaidmeniu „Manager“, tada įrašyti į „GitHub“ **slaptąsias reikšmes**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
+4. Susieti „Microsoft Entra ID“ („Azure AD“) katalogą su „Partner Center“ paskyra, jame sukurti programą su vaidmeniu „Manager“, tada įrašyti į „GitHub“ **slaptąsias reikšmes**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Įjungti automatinį skelbimą: kintamasis `MSSTORE_ENABLED` = `true`.
 
-Nuo tada kiekvienas `main` pakeitimas sukuria ir išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`). Jei pateikimas dar sertifikuojamas ar skelbiamas, įkėlimas praleidžiamas ir atidaromas „issue“ (`tool/msstore_pending.py`): parduotuvė priima tik vieną laukiantį pateikimą.
+Nuo tada kiekvienas `main` pakeitimas išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`) su visu 8 kalbų aprašu: tekstais, naujovėmis, funkcijomis, paieškos žodžiais, dienos ekrano kopijomis ir logotipais (`tool/msstore_submit.py`, „Microsoft Store“ pateikimo API). Jei pateikimas dar laukia (sertifikuojamas, skelbiamas ar „Partner Center“ atidarytas juodraštis), nieko nesiunčiama ir atidaromas „issue“: parduotuvė priima tik vieną laukiantį pateikimą.
 
 ## Licencija
 

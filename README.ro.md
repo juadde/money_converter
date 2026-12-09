@@ -147,7 +147,7 @@ flutter test --update-goldens screenshots/
    Păstrează fișierul `.jks` și parolele lui într-un loc sigur, în afara depozitului. Evită barele oblice inverse în parole.
 
 2. **Secrete GitHub** (Settings → Secrets and variables → Actions → Secrets):
-   `ANDROID_KEYSTORE_BASE64` (rezultatul `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (opțional dacă este identică cu parola keystore-ului).
+   `ANDROID_KEYSTORE_BASE64` (rezultatul `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` (opțional dacă este identică cu parola keystore-ului). Variabilă (nu secret): `ANDROID_KEY_ALIAS` (`upload`); nu este sensibilă, iar ca secret GitHub ar ascunde acel cuvânt peste tot în loguri.
 
 3. **Aplicația în Play Console**: crearea aplicației, completarea fișei și a chestionarelor (conținut, confidențialitate…), apoi activarea semnării aplicațiilor de către Google Play.
 
@@ -192,6 +192,7 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 3. Rezultatul se pune în secretul `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Se activează publicarea automată: variabila `SNAP_STORE_ENABLED` = `true`.
 5. Opțional: variabila `SNAP_CHANNEL` alege canalul (implicit `edge`, apoi `beta`, `candidate` sau `stable`).
+6. Fișa: pipeline-ul pune în fiecare snap textele în engleză (rezumatul și descrierea din fișa Google Play), pictograma, licența și linkurile (`tool/snap_metadata.py`), iar magazinul le aplică la publicare: se verifică faptul că „Update metadata on release” este activat pe pagina fișei snap-ului. Snap Store nu are API pentru capturi: când se schimbă, se încarcă manual cele din artefactul `snap-listing-…` (capturi și bannerul 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (o singură dată)
 
@@ -202,10 +203,10 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 caractere)
 3. Se face **prima trimitere manual** (cerută de Microsoft): se rulează workflow-ul `Pipeline`, se descarcă artefactul `windows` (`money-converter-windows-x64.msix`) și se încarcă într-o trimitere din Partner Center, împreună cu fișa, capturile de ecran și clasificarea pe vârste. Artefactul `windows-store-listing-…` al aceleiași rulări conține întreaga fișă pentru cele 8 limbi (texte, capturi desktop 1920 × 1080, sigle): se dezarhivează și se importă folderul `msstore-listing` în Fișe Store → Importă fișa. Este generat de `tool/msstore_listing.py` din textele Google Play și din `store/windows/listing_template.csv` (șablonul exportat din Partner Center).
-4. Se asociază un director Microsoft Entra ID (Azure AD) cu contul Partner Center, se creează în el o aplicație cu rolul „Manager”, apoi se pun în **secretele** GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
+4. Se asociază un director Microsoft Entra ID (Azure AD) cu contul Partner Center, se creează în el o aplicație cu rolul „Manager”, apoi se pun în **secretele** GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Se activează publicarea automată: variabila `MSSTORE_ENABLED` = `true`.
 
-De atunci, fiecare push pe `main` creează și trimite o nouă trimitere (versiunea `2.0.<număr de rulare>.0`). Dacă o trimitere este încă în certificare sau în curs de publicare, încărcarea este omisă și se deschide un issue (`tool/msstore_pending.py`): magazinul acceptă o singură trimitere în așteptare.
+De atunci, fiecare push pe `main` trimite o nouă trimitere (versiunea `2.0.<număr de rulare>.0`) cu întreaga fișă a celor 8 limbi: texte, noutăți, funcții, termeni de căutare, capturile zilei și logouri (`tool/msstore_submit.py`, API-ul de trimitere Microsoft Store). Dacă o trimitere este încă în așteptare (în certificare, în curs de publicare sau ciornă deschisă în Partner Center), nu se trimite nimic și se deschide un issue: magazinul acceptă o singură trimitere în așteptare.
 
 ## Licență
 

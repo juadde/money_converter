@@ -147,7 +147,7 @@ flutter test --update-goldens screenshots/
    Keep the `.jks` file and its passwords somewhere safe, outside the repository. Avoid backslashes in the passwords.
 
 2. **GitHub secrets** (Settings → Secrets and variables → Actions → Secrets):
-   `ANDROID_KEYSTORE_BASE64` (output of `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (optional when it is the same as the keystore password).
+   `ANDROID_KEYSTORE_BASE64` (output of `base64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` (optional when it is the same as the keystore password). Variable (not a secret): `ANDROID_KEY_ALIAS` (`upload`); it is not sensitive, and as a secret GitHub would hide that word everywhere in the logs.
 
 3. **App in the Play Console**: create the app, fill in the listing and the questionnaires (content, privacy…), then enable Play App Signing.
 
@@ -192,6 +192,7 @@ Both packages are always available as run artifacts. Publishing follows the same
 3. Put the output in the `SNAPCRAFT_STORE_CREDENTIALS` secret.
 4. Enable automatic publishing: variable `SNAP_STORE_ENABLED` = `true`.
 5. Optional: the `SNAP_CHANNEL` variable picks the channel (`edge` by default, then `beta`, `candidate` or `stable`).
+6. Listing: the pipeline puts the English texts (summary and description of the Google Play listing), the icon, the license and the links in every snap (`tool/snap_metadata.py`), and the store applies them on release: check that "Update metadata on release" is on in the snap's listing page. The Snap Store has no API for screenshots: when they change, upload those of the `snap-listing-…` artifact by hand (screenshots and the 1920 × 640 banner `store/snap/banner.png`).
 
 ### Microsoft Store (once)
 
@@ -202,10 +203,10 @@ Both packages are always available as run artifacts. Publishing follows the same
    - `MSSTORE_PUBLISHER_DISPLAY_NAME` (Package/Properties/PublisherDisplayName)
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 characters)
 3. Make the **first submission by hand** (required by Microsoft): run the `Pipeline` workflow, download the `windows` (`money-converter-windows-x64.msix`) artifact and upload it in a Partner Center submission, with the listing, the screenshots and the age rating. The `windows-store-listing-…` artifact of the same run holds the whole listing for the 8 languages (texts, desktop screenshots 1920 × 1080, logos): unzip it and import the `msstore-listing` folder in Store listings → Import listing. It is built by `tool/msstore_listing.py` from the Google Play texts and from `store/windows/listing_template.csv` (the layout exported from Partner Center).
-4. Associate a Microsoft Entra ID (Azure AD) directory with the Partner Center account, create an application with the "Manager" role there, then put into GitHub **secrets**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_SELLER_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
+4. Associate a Microsoft Entra ID (Azure AD) directory with the Partner Center account, create an application with the "Manager" role there, then put into GitHub **secrets**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Enable automatic publishing: variable `MSSTORE_ENABLED` = `true`.
 
-From then on, every push on `main` creates and sends a new submission (version `2.0.<run number>.0`). If a submission is still in certification or being published, the upload is skipped and an issue is opened (`tool/msstore_pending.py`): the Store accepts only one pending submission.
+From then on, every push on `main` sends a new submission (version `2.0.<run number>.0`) with the whole listing of the 8 languages: texts, release notes, features, search terms, screenshots of the day and logos (`tool/msstore_submit.py`, Microsoft Store submission API). If a submission is still pending (in certification, being published, or a draft opened in Partner Center), nothing is sent and an issue is opened: the Store accepts only one pending submission.
 
 ## License
 

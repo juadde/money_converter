@@ -6,7 +6,7 @@ name: Pipeline
 #            ├─ security (vulnerability scan)
 #            ├─ android (APK + AAB)  ─┐
 #            ├─ windows (zip + MSIX)  ├─ release (GitHub release, attestations)
-#            ├─ linux (tar.gz + snap) ├─ pages (web app)
+#            ├─ linux (tar.gz) ─ snap ├─ pages (web app)
 #            ├─ macos (zip)           ├─ play (Google Play)
 #            ├─ ios (unsigned .ipa)   ├─ msstore (Microsoft Store)
 #            ├─ web                   └─ snap (Snap Store)
@@ -23,6 +23,12 @@ name: Pipeline
 # One build number for everything: the run number of this workflow (this
 # file keeps the name ci.yml so that it carries on from the numbers already
 # used by the stores). Version names come from pubspec.yaml.
+#
+# Store listings are sent with each version: Google Play (fastlane) and the
+# Microsoft Store (submission API) get the texts, release notes and
+# screenshots of the 8 languages; the snap carries its English texts, icon
+# and links (the Snap Store has no API for screenshots: snap-listing-<build>
+# artifact to upload by hand).
 #
 # A store upload that needs the owner (Microsoft Store submission already
 # pending, Google Play changes to send for review) does not fail the run: it
@@ -192,7 +198,9 @@ jobs:
           dry-run: ${{ needs.version.outputs.dry-run }}
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # A variable, not a secret: GitHub would mask the alias ("upload")
+          # everywhere in the logs.
+          key-alias: ${{ vars.ANDROID_KEY_ALIAS }}
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - name: Build the signed APK and App Bundle
         env:
@@ -287,19 +295,10 @@ jobs:
         with:
           linux: 'true'
       - run: flutter build linux --release --build-number ${{ needs.version.outputs.build }}
-      - name: Snap version
-        run: |
-          sed -i "s/^version: .*/version: '${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}'/" snap/snapcraft.yaml
-          grep '^version:' snap/snapcraft.yaml
-      - uses: canonical/craft-actions/snapcraft/pack@v1
-        id: snap
-        with:
-          verbosity: brief
-      - name: Collect the files
+      - name: tar.gz
         run: |
           mkdir -p dist
           tar -czf dist/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle .
-          cp "${{ steps.snap.outputs.snaps }}" dist/money-converter-linux-amd64.snap
       - name: SBOM
         uses: anchore/sbom-action@v0
         with:
@@ -307,13 +306,59 @@ jobs:
           format: spdx-json
           output-file: dist/money-converter-linux-x64.tar.gz.spdx.json
           upload-artifact: false
-      # The snap packages the same bundle (the GNOME libraries come from the
-      # gnome content snap at run time), so it gets the same SBOM.
-      - run: cp dist/money-converter-linux-x64.tar.gz.spdx.json dist/money-converter-linux-amd64.snap.spdx.json
       - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: dist
+          retention-days: 30
+
+  # The snap packages the Linux bundle above with the GNOME runtime, in a
+  # job of its own with time limits: when the Snap Store (which serves LXD
+  # and Snapcraft) does not answer, it fails after 30 minutes at most, and
+  # the GitHub release and the Snap Store publication wait for the next run.
+  linux-snap:
+    name: Linux snap
+    needs: [version, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: dist
+      - name: Bundle from the Linux job
+        run: |
+          mkdir -p build/linux/x64/release/bundle
+          tar -xzf dist/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle
+      - name: Snap version and store texts
+        run: python3 tool/snap_metadata.py --version "${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}"
+      # The Snap Store sometimes drops downloads from the runners: install
+      # the snap tools with retries first (the next action then finds them).
+      - name: Snap tools (with retries)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if timeout 300 sudo snap install lxd && timeout 300 sudo snap install snapcraft --classic; then exit 0; fi
+            echo "::warning::Snap Store download failed (attempt $attempt of 5), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
+      - uses: canonical/craft-actions/snapcraft/pack@v1
+        id: snap
+        with:
+          verbosity: brief
+      # Same bundle as the tar.gz (the GNOME libraries come from the gnome
+      # content snap at run time), so the same SBOM.
+      - name: Collect the files
+        run: |
+          mkdir -p snap-dist
+          cp "${{ steps.snap.outputs.snaps }}" snap-dist/money-converter-linux-amd64.snap
+          cp dist/money-converter-linux-x64.tar.gz.spdx.json snap-dist/money-converter-linux-amd64.snap.spdx.json
+          ls -l snap-dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-snap
+          path: snap-dist
           retention-days: 30
 
   # macOS app, universal (Apple silicon and Intel). Signed ad hoc only: not
@@ -397,22 +442,39 @@ jobs:
           flutter test --update-goldens screenshots/
           ls fastlane/metadata/android/*/images/phoneScreenshots/
       - name: Microsoft Store listing folder (texts, screenshots, logos)
-        run: python3 tool/msstore_listing.py --out build/msstore
+        run: |
+          python3 tool/msstore_listing.py --out build/msstore
+          python3 tool/msstore_submit.py --listing build/msstore/msstore-listing --dry-run
+      # The Snap Store has no API for screenshots: upload these by hand in
+      # the snap's listing page (the banner is store/snap/banner.png).
+      - name: Snap Store media
+        run: |
+          mkdir -p build/snap-listing
+          cp store/windows/en-US/screenshots/*.png store/snap/banner.png build/snap-listing/
+          ls -l build/snap-listing
       - uses: actions/upload-artifact@v7
         with:
           name: play-store-listing
           path: fastlane/metadata/android
           retention-days: 30
-      # Unzipped, it gives the msstore-listing folder to import as is.
+      # Used by the Microsoft Store job; unzipped, it also gives the
+      # msstore-listing folder to import as is in Partner Center.
       - uses: actions/upload-artifact@v7
         with:
           name: windows-store-listing-${{ needs.version.outputs.build }}
           path: build/msstore
           retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snap-listing-${{ needs.version.outputs.build }}
+          path: build/snap-listing
+          retention-days: 30
 
   release:
     name: GitHub release
-    needs: [version, checks, security, android, windows, linux, macos, ios]
+    # Only when every check and every build passed: the release always has
+    # all the files.
+    needs: [version, checks, security, android, windows, linux, linux-snap, macos, ios]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -435,63 +497,64 @@ jobs:
           path: all
       - uses: actions/download-artifact@v8
         with:
+          name: linux-snap
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
           name: macos
           path: all
       - uses: actions/download-artifact@v8
         with:
           name: ios
           path: all
+      # dist: the files of the release; sbom: their SBOMs.
       - name: Release files
         run: |
-          mkdir dist
+          mkdir dist sbom
           for f in money-converter-android.apk money-converter-windows-x64.zip \
                    money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap \
                    money-converter-macos.zip money-converter-ios-unsigned.ipa; do
-            cp "all/$f" "all/$f.spdx.json" dist/
+            cp "all/$f" dist/
+            cp "all/$f.spdx.json" sbom/
           done
-          ls -l dist
+          ls -l dist sbom
       # Signed statements (Sigstore) that each file was built by this
       # workflow from this commit, and which components it contains.
       # Check with: gh attestation verify <file> -R juadde/money_converter
       - name: Build provenance attestation
         uses: actions/attest@v4
         with:
-          subject-path: |
-            dist/*.apk
-            dist/*.zip
-            dist/*.tar.gz
-            dist/*.snap
-            dist/*.ipa
+          subject-path: dist/*
       - name: SBOM attestation (apk)
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-android.apk
-          sbom-path: dist/money-converter-android.apk.spdx.json
-      - name: SBOM attestation (zip)
+          sbom-path: sbom/money-converter-android.apk.spdx.json
+      - name: SBOM attestation (Windows)
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-windows-x64.zip
-          sbom-path: dist/money-converter-windows-x64.zip.spdx.json
+          sbom-path: sbom/money-converter-windows-x64.zip.spdx.json
       - name: SBOM attestation (tar.gz)
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-linux-x64.tar.gz
-          sbom-path: dist/money-converter-linux-x64.tar.gz.spdx.json
+          sbom-path: sbom/money-converter-linux-x64.tar.gz.spdx.json
       - name: SBOM attestation (snap)
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-linux-amd64.snap
-          sbom-path: dist/money-converter-linux-amd64.snap.spdx.json
+          sbom-path: sbom/money-converter-linux-amd64.snap.spdx.json
       - name: SBOM attestation (macOS)
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-macos.zip
-          sbom-path: dist/money-converter-macos.zip.spdx.json
+          sbom-path: sbom/money-converter-macos.zip.spdx.json
       - name: SBOM attestation (iOS)
         uses: actions/attest@v4
         with:
           subject-path: dist/money-converter-ios-unsigned.ipa
-          sbom-path: dist/money-converter-ios-unsigned.ipa.spdx.json
+          sbom-path: sbom/money-converter-ios-unsigned.ipa.spdx.json
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -505,7 +568,7 @@ jobs:
             exit 0
           fi
           bash tool/release_notes.sh "$GITHUB_SHA" > notes.md
-          gh release create "$TAG" dist/* \
+          gh release create "$TAG" dist/* sbom/* \
             --title "Money Converter ${NAME} (build ${BUILD})" \
             --notes-file notes.md \
             --target "$GITHUB_SHA" \
@@ -583,60 +646,52 @@ jobs:
 
   msstore:
     name: Microsoft Store
-    needs: [version, checks, security, windows]
+    needs: [version, checks, security, windows, screenshots]
     if: needs.version.outputs.msstore == 'true'
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
     concurrency:
       group: msstore
       cancel-in-progress: false
-    defaults:
-      run:
-        shell: bash
-    env:
-      TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
-      CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
-      CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
-      PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: windows
           path: dist
-      # Only one submission can be pending: while one is in certification or
-      # being published, skip the upload and open an issue instead of failing.
-      - name: Pending Microsoft Store submission?
-        id: pending
-        run: python tool/msstore_pending.py
-      - if: steps.pending.outputs.skip == 'true'
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-store-listing-${{ needs.version.outputs.build }}
+          path: build/msstore
+      # The package and the whole listing of the 8 languages (texts, release
+      # notes, screenshots, logos), through the Microsoft Store submission
+      # API. Only one submission can be pending: if one is, nothing is sent
+      # and an issue is opened instead of failing.
+      - name: Submit the package and the store listing
+        id: submit
+        env:
+          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: >-
+          python3 tool/msstore_submit.py
+          --package dist/money-converter-windows-x64.msix
+          --listing build/msstore/msstore-listing
+      - if: steps.submit.outputs.result == 'skipped'
         uses: ./.github/actions/store-issue
         with:
           store: msstore
           action: open
-          title: 'Microsoft Store: upload skipped'
+          title: 'Microsoft Store: version not sent'
           body: >-
             Version ${{ needs.version.outputs.name }} (build
             ${{ needs.version.outputs.build }}) was not sent to the Microsoft
-            Store: ${{ steps.pending.outputs.reason }}
+            Store. ${{ steps.submit.outputs.reason }}
           token: ${{ github.token }}
-      - if: steps.pending.outputs.skip != 'true'
-        uses: microsoft/microsoft-store-apppublisher@v1
-      - name: Publish
-        if: steps.pending.outputs.skip != 'true'
-        env:
-          SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
-        run: |
-          if [ -z "$PRODUCT_ID" ]; then
-            echo "::error::Set the MSSTORE_PRODUCT_ID variable (see README)."
-            exit 1
-          fi
-          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" \
-            --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
-          msstore publish dist/money-converter-windows-x64.msix -id "$PRODUCT_ID" -v
-      - if: steps.pending.outputs.skip != 'true'
+      - if: steps.submit.outputs.result == 'published'
         uses: ./.github/actions/store-issue
         with:
           store: msstore
@@ -645,17 +700,28 @@ jobs:
 
   snap:
     name: Snap Store
-    needs: [version, checks, security, linux]
+    needs: [version, checks, security, linux-snap]
     if: needs.version.outputs.snap == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     concurrency:
       group: snap-store
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: linux
+          name: linux-snap
           path: dist
+      # The Snap Store sometimes drops downloads from the runners: install
+      # the snap tools with retries first (the next action then finds them).
+      - name: Snap tools (with retries)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if timeout 300 sudo snap install snapcraft --classic; then exit 0; fi
+            echo "::warning::Snap Store download failed (attempt $attempt of 5), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
       - uses: canonical/craft-actions/snapcraft/setup@v1
       - name: Publish
         env:
