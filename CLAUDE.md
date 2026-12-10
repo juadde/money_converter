@@ -27,3 +27,7 @@
   weekly), `scheduled.yml` (daily rates) and the reusable `reusable-web.yml`; shared steps live in
   `.github/actions/`.
   Build each platform once in its job; publishing jobs only download artifacts.
+- Material widgets come from `package:material_ui/material_ui.dart` (the SDK's `flutter/material.dart`
+  is deprecated since Flutter 3.47); `GlobalMaterialLocalizations.delegates` from it brings the
+  Cupertino and Widgets delegates too. Never mix it with `flutter/material.dart` or
+  `flutter_localizations` imports (distinct types, ambiguous imports).
