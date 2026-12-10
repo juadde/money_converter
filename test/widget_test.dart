@@ -125,6 +125,10 @@ void main() {
 
   testWidgets('puts recent currencies first and converts into them',
       (tester) async {
+    // A tall window, so that the whole page stays built.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
     expect(find.byKey(const Key('other-currencies')), findsNothing);
 
@@ -143,7 +147,6 @@ void main() {
 
     // ZAR, picked before, is converted below the result.
     final zar = find.byKey(const Key('other-ZAR'));
-    await tester.ensureVisible(zar);
     expect(
       find.descendant(of: zar, matching: find.text('2,000.00 ZAR')),
       findsOneWidget,
