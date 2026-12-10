@@ -1,7 +1,7 @@
 Convert any amount between 38 currencies with the official reference rates of the European Central Bank (ECB).
 
 LIVE CONVERSION
-The result appears as you type. Pick both currencies from a searchable list, by code or by name, and swap them in one tap. Recently used currencies come first in the list, and the amount is also shown converted into them. Tap the result to copy it.
+The result appears as you type. Pick both currencies from a searchable list, by code or by name, and swap them in one tap. Recently used currencies come first in the list, and the amount is also shown converted into them. Tap the result to copy it. Copy a link to a conversion to share it: it opens the web app on the same currencies and amount.
 
 ECB RATES
 The ECB publishes its reference rates every working day around 16:00 CET. The app fetches them straight from the source, with a backup copy if the ECB website does not answer.

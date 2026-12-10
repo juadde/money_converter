@@ -15,6 +15,7 @@ Aplicație Flutter: Android, iOS, macOS, web, Windows și Linux dintr-o singură
 - Inversarea perechii, căutarea unei valute după cod sau după nume.
 - Valutele recente primele în listă, suma convertită și în fiecare, iar rezultatul se copiază cu o atingere.
 - Sumele cu separatori de mii (1.000 sau 1 000) sunt înțelese; valutele fără subdiviziuni (JPY, KRW, franci CFA…) sunt afișate fără zecimale.
+- Linkuri către o conversie (`?from=EUR&to=JPY&amount=50`): aplicația copiază unul pentru partajare; aplicația web se deschide pe el și își ține adresa la zi.
 - Cursurile zilei și un grafic al valorilor anterioare (1 săptămână, 1 lună, 3 luni); atingerea graficului afișează valoarea dintr-o zi.
 - Funcționează offline cu ultimele cursuri salvate.
 - Steaguri în SVG (pachetul `country_flags`), vizibile pe toate platformele, inclusiv Windows și Linux.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Folder | Conținut |
 | --- | --- |
 | `lib/models` | Cursurile unei zile, instantaneu, istoricul unei perechi, parități cu euro |
-| `lib/data` | Citirea XML-ului BCE și a JSON-ului, surse HTTP, cache, depozit cu rezervă |
-| `lib/state` | Provideri Riverpod (cursuri, pereche, sumă și limbă memorate) |
+| `lib/data` | Citirea XML-ului BCE și a JSON-ului, surse HTTP, cache, depozit cu rezervă, linkuri către o conversie |
+| `lib/state` | Provideri Riverpod (cursuri, pereche, sumă, limbă și valute recente memorate) |
 | `lib/ui` | Ecranul principal, selectorul de valută, graficul, steagurile |
 | `lib/l10n` | Textele în cele 8 limbi |
 | `screenshots` | Generarea capturilor de ecran pentru magazine |

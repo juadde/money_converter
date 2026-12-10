@@ -15,6 +15,7 @@ kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 - Poros sukeitimas, valiutos paieška pagal kodą ar pavadinimą.
 - Naujausios valiutos sąrašo viršuje, suma perskaičiuojama ir į jas, o rezultatas nukopijuojamas vienu palietimu.
 - Suprantamos sumos su tūkstančių skyrikliais (1 000 arba 1.000); valiutos be centų (JPY, KRW, CFA frankai…) rodomos be dešimtainių.
+- Nuorodos į konvertavimą (`?from=EUR&to=JPY&amount=50`): programa nukopijuoja nuorodą dalijimuisi; žiniatinklio programa atsidaro pagal ją ir atnaujina savo adresą.
 - Dienos kursai ir ankstesnių reikšmių grafikas (1 savaitė, 1 mėnuo, 3 mėnesiai); palietus grafiką rodoma dienos reikšmė.
 - Veikia be ryšio su paskutiniais išsaugotais kursais.
 - SVG vėliavos (paketas `country_flags`), matomos visose platformose, įskaitant „Windows“ ir „Linux“.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Aplankas | Turinys |
 | --- | --- |
 | `lib/models` | Dienos kursai, momentinė kopija, poros istorija, paritetai su euru |
-| `lib/data` | ECB XML ir JSON skaitymas, HTTP šaltiniai, talpykla, saugykla su atsargine kopija |
-| `lib/state` | „Riverpod“ teikėjai (kursai, įsiminta pora, suma ir kalba) |
+| `lib/data` | ECB XML ir JSON skaitymas, HTTP šaltiniai, talpykla, saugykla su atsargine kopija, nuorodos į konvertavimą |
+| `lib/state` | „Riverpod“ teikėjai (kursai, įsiminta pora, suma, kalba ir naujausios valiutos) |
 | `lib/ui` | Pagrindinis ekranas, valiutos pasirinkimas, grafikas, vėliavos |
 | `lib/l10n` | Tekstai 8 kalbomis |
 | `screenshots` | Ekrano kopijų parduotuvėms generavimas |

@@ -15,6 +15,7 @@ Aplicación Flutter: Android, iOS, macOS, web, Windows y Linux con una única ba
 - Intercambio del par, búsqueda de divisas por código o por nombre.
 - Divisas recientes primero en la lista, importe también convertido a cada una, y copia del resultado con un toque.
 - Se entienden los importes con separadores de miles (1.000 o 1 000); las divisas sin céntimos (JPY, KRW, francos CFA…) se muestran sin decimales.
+- Enlaces a una conversión (`?from=EUR&to=JPY&amount=50`): la app copia uno para compartirlo; la app web se abre con él y mantiene su dirección al día.
 - Tipos del día y gráfico de los valores pasados (1 semana, 1 mes, 3 meses); al tocar el gráfico se muestra el valor de un día.
 - Funciona sin conexión con los últimos tipos guardados.
 - Banderas en SVG (paquete `country_flags`), visibles en todas las plataformas, incluidas Windows y Linux.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Carpeta | Contenido |
 | --- | --- |
 | `lib/models` | Tipos de un día, instantánea, historial de un par, paridades con el euro |
-| `lib/data` | Lectura del XML del BCE y del JSON, fuentes HTTP, caché, repositorio con respaldo |
-| `lib/state` | Providers de Riverpod (tipos, par, importe e idioma guardados) |
+| `lib/data` | Lectura del XML del BCE y del JSON, fuentes HTTP, caché, repositorio con respaldo, enlaces a una conversión |
+| `lib/state` | Providers de Riverpod (tipos, par, importe, idioma y divisas recientes guardados) |
 | `lib/ui` | Pantalla principal, selector de divisas, gráfico, banderas |
 | `lib/l10n` | Textos en los 8 idiomas |
 | `screenshots` | Generación de las capturas para las tiendas |

@@ -326,6 +326,28 @@ class AppStrings {
       );
 
   /// Shown once the result is in the clipboard, for example "Copied: 7,713".
+  String get copyLink => _t(
+        en: 'Copy a link to this conversion',
+        fr: 'Copier un lien vers cette conversion',
+        de: 'Link zu dieser Umrechnung kopieren',
+        es: 'Copiar un enlace a esta conversión',
+        it: 'Copia un link a questa conversione',
+        pl: 'Kopiuj link do tego przeliczenia',
+        ro: 'Copiază un link către această conversie',
+        lt: 'Kopijuoti nuorodą į šį konvertavimą',
+      );
+
+  String get linkCopied => _t(
+        en: 'Link copied',
+        fr: 'Lien copié',
+        de: 'Link kopiert',
+        es: 'Enlace copiado',
+        it: 'Link copiato',
+        pl: 'Skopiowano link',
+        ro: 'Link copiat',
+        lt: 'Nuoroda nukopijuota',
+      );
+
   String copied(String value) => _t(
         en: 'Copied: $value',
         fr: 'Copié : $value',

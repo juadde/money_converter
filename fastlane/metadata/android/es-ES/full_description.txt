@@ -1,7 +1,7 @@
 Convierte cualquier importe entre 38 divisas con los tipos de referencia oficiales del Banco Central Europeo (BCE).
 
 CONVERSIÓN AL INSTANTE
-El resultado aparece mientras escribes. Elige las dos divisas en una lista con búsqueda por código o por nombre e intercámbialas con un toque. Las divisas recientes aparecen primero en la lista, y el importe se muestra también convertido a cada una. Toca el resultado para copiarlo.
+El resultado aparece mientras escribes. Elige las dos divisas en una lista con búsqueda por código o por nombre e intercámbialas con un toque. Las divisas recientes aparecen primero en la lista, y el importe se muestra también convertido a cada una. Toca el resultado para copiarlo. Copia un enlace a una conversión para compartirla: abre la app web con las mismas divisas y el mismo importe.
 
 TIPOS DEL BCE
 El BCE publica sus tipos de referencia cada día hábil hacia las 16:00 (CET). La app los obtiene directamente de la fuente, con una copia de respaldo si la web del BCE no responde.

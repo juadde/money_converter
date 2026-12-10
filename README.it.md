@@ -15,6 +15,7 @@ App Flutter: Android, iOS, macOS, web, Windows e Linux con un unico codice sorge
 - Inversione della coppia, ricerca di una valuta per codice o per nome.
 - Valute recenti in cima all'elenco, importo convertito anche in ciascuna, e copia del risultato con un tocco.
 - Importi con separatori delle migliaia (1.000 o 1 000) compresi; valute senza centesimi (JPY, KRW, franchi CFA…) mostrate senza decimali.
+- Link a una conversione (`?from=EUR&to=JPY&amount=50`): l'app ne copia uno da condividere; l'app web si apre su di esso e tiene aggiornato il suo indirizzo.
 - Tassi del giorno e grafico dei valori passati (1 settimana, 1 mese, 3 mesi); toccando il grafico si vede il valore di un giorno.
 - Funziona offline con gli ultimi tassi salvati.
 - Bandiere in SVG (pacchetto `country_flags`), visibili su tutte le piattaforme, Windows e Linux compresi.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Cartella | Contenuto |
 | --- | --- |
 | `lib/models` | Tassi di un giorno, istantanea, storico di una coppia, parità con l'euro |
-| `lib/data` | Lettura dell'XML della BCE e del JSON, sorgenti HTTP, cache, repository con riserva |
-| `lib/state` | Provider Riverpod (tassi, coppia, importo e lingua memorizzati) |
+| `lib/data` | Lettura dell'XML della BCE e del JSON, sorgenti HTTP, cache, repository con riserva, link a una conversione |
+| `lib/state` | Provider Riverpod (tassi, coppia, importo, lingua e valute recenti memorizzati) |
 | `lib/ui` | Schermata principale, selettore di valuta, grafico, bandiere |
 | `lib/l10n` | Testi nelle 8 lingue |
 | `screenshots` | Generazione degli screenshot per gli store |

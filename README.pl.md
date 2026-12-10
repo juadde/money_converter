@@ -15,6 +15,7 @@ Aplikacja Flutter: Android, iOS, macOS, web, Windows i Linux z jednego kodu źr�
 - Zamiana pary, wyszukiwanie waluty po kodzie lub nazwie.
 - Ostatnio używane waluty na początku listy, kwota przeliczona także na każdą z nich, kopiowanie wyniku jednym dotknięciem.
 - Kwoty z separatorami tysięcy (1 000 lub 1.000) są rozumiane; waluty bez groszy (JPY, KRW, franki CFA…) pokazywane bez miejsc po przecinku.
+- Linki do przeliczenia (`?from=EUR&to=JPY&amount=50`): aplikacja kopiuje link do udostępnienia; aplikacja web otwiera się na nim i aktualizuje swój adres.
 - Kursy z danego dnia i wykres wcześniejszych wartości (1 tydzień, 1 miesiąc, 3 miesiące); dotknięcie wykresu pokazuje wartość z danego dnia.
 - Działa offline z ostatnio zapisanymi kursami.
 - Flagi w SVG (pakiet `country_flags`), widoczne na wszystkich platformach, także w Windows i Linuksie.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Folder | Zawartość |
 | --- | --- |
 | `lib/models` | Kursy z jednego dnia, migawka, historia pary, parytety z euro |
-| `lib/data` | Odczyt XML EBC i JSON, źródła HTTP, pamięć podręczna, repozytorium z kopią zapasową |
-| `lib/state` | Providery Riverpod (kursy, zapamiętana para, kwota i język) |
+| `lib/data` | Odczyt XML EBC i JSON, źródła HTTP, pamięć podręczna, repozytorium z kopią zapasową, linki do przeliczenia |
+| `lib/state` | Providery Riverpod (kursy, zapamiętana para, kwota, język i ostatnio używane waluty) |
 | `lib/ui` | Ekran główny, wybór waluty, wykres, flagi |
 | `lib/l10n` | Teksty w 8 językach |
 | `screenshots` | Generowanie zrzutów ekranu do sklepów |

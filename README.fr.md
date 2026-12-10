@@ -15,6 +15,7 @@ Application Flutter : Android, iOS, macOS, web, Windows et Linux avec une seule 
 - Inversion de la paire, recherche de devise par code ou par nom.
 - Devises récentes en tête de liste, montant aussi converti dans chacune, et copie du résultat d'un appui.
 - Montants saisis avec séparateurs de milliers (1 000 ou 1.000) compris ; devises sans centimes (JPY, KRW, francs CFA…) affichées sans décimales.
+- Liens vers une conversion (`?from=EUR&to=JPY&amount=50`) : l'app en copie un pour le partager ; l'app web s'ouvre dessus et tient son adresse à jour.
 - Taux du jour et graphique des valeurs passées (1 semaine, 1 mois, 3 mois) ; toucher le graphique affiche la valeur d'un jour.
 - Fonctionne hors ligne avec les derniers taux enregistrés.
 - Drapeaux en SVG (paquet `country_flags`), visibles sur toutes les plateformes, y compris Windows et Linux.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Dossier | Contenu |
 | --- | --- |
 | `lib/models` | Taux d'un jour, instantané, historique d'une paire, parités avec l'euro |
-| `lib/data` | Lecture du XML BCE et du JSON, sources HTTP, cache, dépôt avec repli |
-| `lib/state` | Providers Riverpod (taux, paire, montant et langue mémorisés) |
+| `lib/data` | Lecture du XML BCE et du JSON, sources HTTP, cache, dépôt avec repli, liens vers une conversion |
+| `lib/state` | Providers Riverpod (taux, paire, montant, langue et devises récentes mémorisés) |
 | `lib/ui` | Écran principal, sélecteur de devise, graphique, drapeaux |
 | `lib/l10n` | Textes dans les 8 langues |
 | `screenshots` | Génération des captures pour les boutiques |

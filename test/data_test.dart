@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:moneyconverter/data/conversion_link.dart';
 import 'package:moneyconverter/data/ecb_parser.dart';
 import 'package:moneyconverter/data/rates_json.dart';
 import 'package:moneyconverter/models/rates.dart';
@@ -125,6 +126,53 @@ void main() {
       expect(flagCountryOf('EUR'), 'EU');
       expect(flagCountryOf('USD'), 'US');
       expect(flagCountryOf('1'), isNull);
+    });
+  });
+
+  group('conversion links', () {
+    test('reads from, to and amount', () {
+      final link = ConversionLink.parse(
+        Uri.parse('https://x.example/app/?from=eur&to=JPY&amount=50.5&utm=1'),
+      );
+      expect((link.from, link.to, link.amount), ('EUR', 'JPY', 50.5));
+      expect(link.isEmpty, isFalse);
+    });
+
+    test('ignores invalid parts', () {
+      final link = ConversionLink.parse(
+        Uri.parse('https://x.example/?from=EURO&to=J1Y&amount=-3'),
+      );
+      expect(link.isEmpty, isTrue);
+      expect(ConversionLink.parse(Uri.parse('https://x.example/')).isEmpty,
+          isTrue);
+      expect(ConversionLink.parse(Uri.parse('/?amount=abc')).amount, isNull);
+      expect(ConversionLink.parse(Uri.parse('/?amount=1e400')).amount, isNull);
+    });
+
+    test('writes the query, drops other parameters', () {
+      const link = ConversionLink(from: 'EUR', to: 'JPY', amount: 50);
+      expect(
+        link.applyTo(Uri.parse('https://x.example/app/?utm=1#/')).toString(),
+        'https://x.example/app/?from=EUR&to=JPY&amount=50',
+      );
+      expect(
+        link
+            .applyTo(Uri.parse('https://x.example/app/#/'), keepFragment: true)
+            .toString(),
+        'https://x.example/app/?from=EUR&to=JPY&amount=50#/',
+      );
+      expect(
+        const ConversionLink().applyTo(webAppUri).toString(),
+        'https://juadde.github.io/money_converter/',
+      );
+    });
+
+    test('plain amounts', () {
+      expect(plainAmount(50), '50');
+      expect(plainAmount(1250.5), '1250.5');
+      expect(plainAmount(0.1 + 0.2), '0.3');
+      expect(plainAmount(100), '100');
+      expect(plainAmount(0), '0');
     });
   });
 }
