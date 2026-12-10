@@ -13,6 +13,8 @@ Application Flutter : Android, iOS, macOS, web, Windows et Linux avec une seule 
 - Conversion en direct pendant la frappe, entre toutes les devises publiées par la BCE (plus l'euro).
 - Devises à parité fixe avec l'euro, que la BCE ne publie pas : escudo cap-verdien (CVE), francs CFA (XOF, XAF), franc comorien (KMF), franc pacifique (XPF), mark convertible bosnien (BAM) et dobra (STN). Leurs taux viennent de la parité officielle et des taux BCE du jour (`lib/models/euro_pegs.dart`).
 - Inversion de la paire, recherche de devise par code ou par nom.
+- Devises récentes en tête de liste, montant aussi converti dans chacune, et copie du résultat d'un appui.
+- Montants saisis avec séparateurs de milliers (1 000 ou 1.000) compris ; devises sans centimes (JPY, KRW, francs CFA…) affichées sans décimales.
 - Taux du jour et graphique des valeurs passées (1 semaine, 1 mois, 3 mois) ; toucher le graphique affiche la valeur d'un jour.
 - Fonctionne hors ligne avec les derniers taux enregistrés.
 - Drapeaux en SVG (paquet `country_flags`), visibles sur toutes les plateformes, y compris Windows et Linux.

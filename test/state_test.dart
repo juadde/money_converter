@@ -46,6 +46,29 @@ void main() {
     });
   });
 
+  group('recent currencies', () {
+    test('most recent first, without duplicates, at most 6', () async {
+      final (c, prefs) = await container({});
+      final recent = c.read(recentCurrenciesProvider.notifier);
+      for (final code in ['USD', 'JPY', 'GBP', 'USD']) {
+        recent.add(code);
+      }
+      expect(c.read(recentCurrenciesProvider), ['USD', 'GBP', 'JPY']);
+      for (final code in ['A', 'B', 'C', 'D', 'E']) {
+        recent.add(code);
+      }
+      expect(c.read(recentCurrenciesProvider), ['E', 'D', 'C', 'B', 'A', 'USD']);
+      expect(prefs.getStringList('recent_currencies'), hasLength(6));
+    });
+
+    test('remembered between launches', () async {
+      final (c, _) = await container({
+        'recent_currencies': ['CHF', 'GBP'],
+      });
+      expect(c.read(recentCurrenciesProvider), ['CHF', 'GBP']);
+    });
+  });
+
   group('rates cache', () {
     test('round-trips a snapshot', () async {
       SharedPreferences.setMockInitialValues({});

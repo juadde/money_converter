@@ -13,6 +13,8 @@ Aplicación Flutter: Android, iOS, macOS, web, Windows y Linux con una única ba
 - Conversión al instante mientras se escribe, entre todas las divisas publicadas por el BCE (más el euro).
 - Divisas con paridad fija con el euro, que el BCE no publica: escudo caboverdiano (CVE), francos CFA (XOF, XAF), franco comorense (KMF), franco CFP (XPF), marco convertible de Bosnia y Herzegovina (BAM) y dobra (STN). Sus tipos se obtienen de la paridad oficial y de los tipos del BCE del día (`lib/models/euro_pegs.dart`).
 - Intercambio del par, búsqueda de divisas por código o por nombre.
+- Divisas recientes primero en la lista, importe también convertido a cada una, y copia del resultado con un toque.
+- Se entienden los importes con separadores de miles (1.000 o 1 000); las divisas sin céntimos (JPY, KRW, francos CFA…) se muestran sin decimales.
 - Tipos del día y gráfico de los valores pasados (1 semana, 1 mes, 3 meses); al tocar el gráfico se muestra el valor de un día.
 - Funciona sin conexión con los últimos tipos guardados.
 - Banderas en SVG (paquete `country_flags`), visibles en todas las plataformas, incluidas Windows y Linux.

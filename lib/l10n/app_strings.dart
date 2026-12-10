@@ -284,6 +284,58 @@ class AppStrings {
         ro: 'paritate fixă',
         lt: 'fiksuotas kursas',
       );
+  String get recentCurrencies => _t(
+        en: 'Recent',
+        fr: 'Récentes',
+        de: 'Zuletzt verwendet',
+        es: 'Recientes',
+        it: 'Recenti',
+        pl: 'Ostatnio używane',
+        ro: 'Recente',
+        lt: 'Naujausios',
+      );
+  String get allCurrencies => _t(
+        en: 'All currencies',
+        fr: 'Toutes les devises',
+        de: 'Alle Währungen',
+        es: 'Todas las divisas',
+        it: 'Tutte le valute',
+        pl: 'Wszystkie waluty',
+        ro: 'Toate valutele',
+        lt: 'Visos valiutos',
+      );
+  String get otherCurrencies => _t(
+        en: 'In other currencies',
+        fr: 'Dans d\'autres devises',
+        de: 'In anderen Währungen',
+        es: 'En otras divisas',
+        it: 'In altre valute',
+        pl: 'W innych walutach',
+        ro: 'În alte valute',
+        lt: 'Kitomis valiutomis',
+      );
+  String get copyResult => _t(
+        en: 'Copy the result',
+        fr: 'Copier le résultat',
+        de: 'Ergebnis kopieren',
+        es: 'Copiar el resultado',
+        it: 'Copia il risultato',
+        pl: 'Kopiuj wynik',
+        ro: 'Copiază rezultatul',
+        lt: 'Kopijuoti rezultatą',
+      );
+
+  /// Shown once the result is in the clipboard, for example "Copied: 7,713".
+  String copied(String value) => _t(
+        en: 'Copied: $value',
+        fr: 'Copié : $value',
+        de: 'Kopiert: $value',
+        es: 'Copiado: $value',
+        it: 'Copiato: $value',
+        pl: 'Skopiowano: $value',
+        ro: 'Copiat: $value',
+        lt: 'Nukopijuota: $value',
+      );
 
   /// For example "CVE : parité fixe avec l'euro, 1 EUR = 110,265 CVE".
   String parityNote(String code, String perEuro) => _t(

@@ -1,7 +1,7 @@
 Convertește orice sumă între 38 de valute cu cursurile oficiale de referință ale Băncii Centrale Europene (BCE).
 
 CONVERSIE ÎN TIMP REAL
-Rezultatul apare pe măsură ce tastezi. Alege cele două valute dintr-o listă cu căutare după cod sau nume și inversează-le cu o atingere.
+Rezultatul apare pe măsură ce tastezi. Alege cele două valute dintr-o listă cu căutare după cod sau nume și inversează-le cu o atingere. Valutele recente apar primele în listă, iar suma este afișată și convertită în fiecare. Atingerea rezultatului îl copiază.
 
 CURSURILE BCE
 BCE publică cursurile de referință în fiecare zi lucrătoare în jurul orei 16:00 CET. Aplicația le preia direct de la sursă, cu o copie de rezervă dacă site-ul BCE nu răspunde.

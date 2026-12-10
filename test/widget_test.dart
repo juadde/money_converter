@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -98,6 +99,64 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(resultText(tester), '2,000.00 ZAR');
+  });
+
+  testWidgets('copies the result with a tap', (tester) async {
+    String? clipboard;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+
+    await tester.tap(find.byKey(const Key('copy-result')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(clipboard, '200.00');
+    expect(find.text('Copied: 200.00'), findsOneWidget);
+  });
+
+  testWidgets('puts recent currencies first and converts into them',
+      (tester) async {
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+    expect(find.byKey(const Key('other-currencies')), findsNothing);
+
+    Future<void> pickTo(String query, String code) async {
+      await tester.tap(find.byKey(const Key('to-currency')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('currency-search')), query);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(code));
+      await tester.pumpAndSettle();
+    }
+
+    await pickTo('rand', 'ZAR');
+    await pickTo('usd', 'USD');
+    expect(resultText(tester), '200.00 USD');
+
+    // ZAR, picked before, is converted below the result.
+    final zar = find.byKey(const Key('other-ZAR'));
+    await tester.ensureVisible(zar);
+    expect(
+      find.descendant(of: zar, matching: find.text('2,000.00 ZAR')),
+      findsOneWidget,
+    );
+    await tester.tap(zar);
+    await tester.pumpAndSettle();
+    expect(resultText(tester), '2,000.00 ZAR');
+
+    // The picker lists the recent currencies first.
+    await tester.tap(find.byKey(const Key('to-currency')));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsOneWidget);
+    expect(find.text('All currencies'), findsOneWidget);
   });
 
   testWidgets('converts to a currency pegged to the euro', (tester) async {

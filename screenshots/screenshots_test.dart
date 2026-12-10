@@ -112,12 +112,14 @@ void main() {
     required String from,
     required String to,
     required String amount,
+    List<String> recent = const [],
   }) async {
     SharedPreferences.setMockInitialValues({
       'from': from,
       'to': to,
       'amount': amount,
       'language': language,
+      'recent_currencies': recent,
     });
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
@@ -163,7 +165,11 @@ void main() {
       debugDisableShadows = false;
       try {
         await pumpApp(tester,
-            language: language, from: 'EUR', to: 'AUD', amount: '100');
+            language: language,
+            from: 'EUR',
+            to: 'AUD',
+            amount: '100',
+            recent: const ['USD', 'GBP']);
         await tester.tap(find.text(strings.threeMonths));
         await settle(tester);
         await shootWindows(locale, '1_converter');
@@ -198,14 +204,24 @@ void main() {
         await settle(tester);
         await shoot(locale, '1_converter');
 
-        // 2. Currency picker.
+        // 2. Currency picker, recent currencies first.
+        await pumpApp(tester,
+            language: language,
+            from: 'EUR',
+            to: 'AUD',
+            amount: '100',
+            recent: const ['USD', 'GBP', 'CHF']);
         await tester.tap(find.byKey(const Key('to-currency')));
         await settle(tester);
         await shoot(locale, '2_currencies');
 
-        // 3. A currency pegged to the euro.
+        // 3. A currency pegged to the euro, and the amount in recent ones.
         await pumpApp(tester,
-            language: language, from: 'EUR', to: 'CVE', amount: '250');
+            language: language,
+            from: 'EUR',
+            to: 'CVE',
+            amount: '250',
+            recent: const ['USD', 'XOF', 'GBP']);
         await shoot(locale, '3_fixed_parity');
 
         // 4. Dark theme.
