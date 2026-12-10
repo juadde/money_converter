@@ -733,7 +733,7 @@ jobs:
   # A test channel (edge by default); stable goes through the Production
   # workflow, which releases this very revision.
   snap:
-    name: Snap Store (${{ needs.version.outputs.snap-channel }})
+    name: Snap Store (test channel)
     needs: [version, checks, security, linux-snap]
     if: needs.version.outputs.snap == 'true'
     runs-on: ubuntu-latest
