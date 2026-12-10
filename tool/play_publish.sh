@@ -28,7 +28,7 @@ printf '%s' "$PLAY_JSON" > "$key"
 case "$mode" in
   testing)
     if [ "${TRACK:-}" = production ]; then
-      echo "::error::Production releases go through the Production workflow (play/ tags), not the testing upload." >&2
+      echo "::error::Production goes through the Promote workflow (play/prod/ tags), not the edge upload." >&2
       exit 1
     fi
     args=(--aab "$AAB" --track "$TRACK" --release_status "$STATUS"

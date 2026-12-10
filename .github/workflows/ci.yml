@@ -7,23 +7,24 @@ name: Pipeline
 #            ├─ android (APK + AAB)  ─┐
 #            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release, attestations)
 #            ├─ linux (tar.gz) ─ snap ├─ pages (web app)
-#            ├─ macos (zip)           ├─ play (Google Play testing track)
-#            ├─ ios (unsigned .ipa)   ├─ msstore (Microsoft Store package flight)
-#            ├─ web                   └─ snap (Snap Store test channel)
+#            ├─ macos (zip)           ├─ play (Google Play internal testing)
+#            ├─ ios (unsigned .ipa)   └─ snap (Snap Store edge)
+#            ├─ web
 #            └─ screenshots
 #
 # - pull request: checks and every build (Android signed with a throwaway
 #   key), nothing is published;
-# - push on main: everything, then the GitHub pre-release and the web app;
-#   each store's test channel once its variable is "true"
-#   (PLAY_STORE_ENABLED, MSSTORE_ENABLED, SNAP_STORE_ENABLED) and its
-#   credentials are set: Google Play PLAY_TRACK (internal), Microsoft Store
-#   package flight MSSTORE_FLIGHT_ID, Snap Store SNAP_CHANNEL (edge);
+# - push on main: everything, then the edge level: the GitHub pre-release,
+#   the web app, and each store once its variable is "true"
+#   (PLAY_STORE_ENABLED, SNAP_STORE_ENABLED) and its credentials are set:
+#   Google Play internal testing, Snap Store edge. The Microsoft Store has no
+#   edge: every submission is certified (hours to days), one at a time;
 # - manual run (Actions tab): pick what to publish.
 #
-# Production is never reached from here: the Production workflow
-# (production.yml) puts a build of this pipeline in production, store by
-# store, and tags it <store>/v<version>-<build>.
+# The other levels are never reached from here: the Promote workflow
+# (promote.yml) moves a build of this pipeline to alpha (closed tests),
+# preprod (open tests) or prod, store by store, and tags it
+# <store>/<level>/v<version>-<build>.
 #
 # Nothing is published unless the checks, the scan and every build pass.
 # One build number for everything: the run number of this workflow (this
@@ -31,8 +32,8 @@ name: Pipeline
 # used by the stores). Version names come from pubspec.yaml.
 #
 # The store listings (texts, screenshots of the day...) are built here and
-# kept 90 days as artifacts; the Production workflow sends them with the
-# production release (the test channels share the production listing).
+# kept 90 days as artifacts, with the MSIX: the Promote workflow sends them
+# with the production release (every channel shares the production listing).
 #
 # A store upload that needs the owner (Microsoft Store submission already
 # pending, Google Play changes to send for review) does not fail the run: it
@@ -55,20 +56,11 @@ on:
         type: boolean
         default: true
       play:
-        description: Google Play (testing track)
-        type: boolean
-        default: true
-      play-track:
-        description: Google Play track
-        type: choice
-        options: [internal, alpha, beta]
-        default: internal
-      msstore:
-        description: Microsoft Store (package flight)
+        description: Google Play (internal testing)
         type: boolean
         default: true
       snap:
-        description: Snap Store (test channel)
+        description: Snap Store (edge)
         type: boolean
         default: true
 
@@ -91,11 +83,7 @@ jobs:
       release: ${{ steps.plan.outputs.release }}
       web: ${{ steps.plan.outputs.web }}
       play: ${{ steps.plan.outputs.play }}
-      play-track: ${{ steps.plan.outputs.play-track }}
-      msstore: ${{ steps.plan.outputs.msstore }}
-      msstore-flight: ${{ steps.plan.outputs.msstore-flight }}
       snap: ${{ steps.plan.outputs.snap }}
-      snap-channel: ${{ steps.plan.outputs.snap-channel }}
     steps:
       - uses: actions/checkout@v7
       - id: plan
@@ -105,30 +93,22 @@ jobs:
           IN_RELEASE: ${{ inputs.release }}
           IN_WEB: ${{ inputs.web }}
           IN_PLAY: ${{ inputs.play }}
-          IN_TRACK: ${{ inputs.play-track }}
-          IN_MSSTORE: ${{ inputs.msstore }}
           IN_SNAP: ${{ inputs.snap }}
           PLAY_ENABLED: ${{ vars.PLAY_STORE_ENABLED }}
-          MSSTORE_ENABLED: ${{ vars.MSSTORE_ENABLED }}
           SNAP_ENABLED: ${{ vars.SNAP_STORE_ENABLED }}
-          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
-          MSSTORE_FLIGHT_ID: ${{ vars.MSSTORE_FLIGHT_ID }}
-          SNAP_CHANNEL: ${{ vars.SNAP_CHANNEL }}
           HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
-          HAS_MSSTORE: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET != '' }}
           HAS_SNAP: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         run: |
           name=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
           case "$EVENT" in
-            push) release=true web=true play=$PLAY_ENABLED msstore=$MSSTORE_ENABLED snap=$SNAP_ENABLED ;;
-            workflow_dispatch) release=$IN_RELEASE web=$IN_WEB play=$IN_PLAY msstore=$IN_MSSTORE snap=$IN_SNAP ;;
-            *) release=false web=false play=false msstore=false snap=false ;;
+            push) release=true web=true play=$PLAY_ENABLED snap=$SNAP_ENABLED ;;
+            workflow_dispatch) release=$IN_RELEASE web=$IN_WEB play=$IN_PLAY snap=$IN_SNAP ;;
+            *) release=false web=false play=false snap=false ;;
           esac
           # A store is published only with its credentials.
-          for store in play msstore snap; do
+          for store in play snap; do
             case $store in
               play) label="Google Play" has=$HAS_PLAY ;;
-              msstore) label="Microsoft Store" has=$HAS_MSSTORE ;;
               snap) label="Snap Store" has=$HAS_SNAP ;;
             esac
             if [ "${!store}" = true ] && [ "$has" != true ]; then
@@ -140,21 +120,6 @@ jobs:
           done
           [ "$release" = true ] || release=false
           [ "$web" = true ] || web=false
-          # Test channels only: production goes through production.yml.
-          track=${IN_TRACK:-${PLAY_TRACK:-internal}}
-          channel=${SNAP_CHANNEL:-edge}
-          if [ "$play" = true ] && [ "$track" = production ]; then
-            echo "::warning::Google Play: PLAY_TRACK is production, but production goes through the Production workflow. Set PLAY_TRACK to internal, alpha or beta; skipped."
-            play=false
-          fi
-          if [ "$msstore" = true ] && [ -z "$MSSTORE_FLIGHT_ID" ]; then
-            echo "::notice::Microsoft Store: no package flight (MSSTORE_FLIGHT_ID), nothing sent; production goes through the Production workflow."
-            msstore=false
-          fi
-          if [ "$snap" = true ] && [ "${channel##*/}" = stable ]; then
-            echo "::warning::Snap Store: SNAP_CHANNEL is stable, but stable goes through the Production workflow. Use edge, beta or candidate; skipped."
-            snap=false
-          fi
           {
             echo "name=$name"
             echo "build=$BUILD"
@@ -163,18 +128,16 @@ jobs:
             echo "release=$release"
             echo "web=$web"
             echo "play=$play"
-            echo "play-track=$track"
-            echo "msstore=$msstore"
-            echo "msstore-flight=$MSSTORE_FLIGHT_ID"
             echo "snap=$snap"
-            echo "snap-channel=$channel"
           } | tee -a "$GITHUB_OUTPUT"
           {
-            echo "### Money Converter ${name}, build ${BUILD}"
+            echo "### Money Converter ${name}, build ${BUILD} (edge)"
             echo ""
-            echo "| GitHub pre-release | Web app | Google Play ($track) | Microsoft Store (flight) | Snap Store ($channel) |"
-            echo "| --- | --- | --- | --- | --- |"
-            echo "| $release | $web | $play | $msstore | $snap |"
+            echo "| GitHub pre-release | Web app | Google Play (internal) | Snap Store (edge) |"
+            echo "| --- | --- | --- | --- |"
+            echo "| $release | $web | $play | $snap |"
+            echo ""
+            echo "Other levels: the Promote workflow (alpha, preprod, prod)."
           } >> "$GITHUB_STEP_SUMMARY"
 
   checks:
@@ -278,7 +241,9 @@ jobs:
           IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
           PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
           PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
-          PUBLISH: ${{ needs.version.outputs.msstore }}
+          # Once the Store is set up, every MSIX must carry its identity:
+          # the Promote workflow sends this very package.
+          PUBLISH: ${{ github.event_name != 'pull_request' && vars.MSSTORE_PRODUCT_ID != '' }}
           NAME: ${{ needs.version.outputs.name }}
           BUILD: ${{ needs.version.outputs.build }}
         run: |
@@ -484,7 +449,7 @@ jobs:
           name: play-store-listing
           path: fastlane/metadata/android
           retention-days: 90
-      # Kept 90 days for the Production workflow (Google Play and Microsoft
+      # Kept 90 days for the Promote workflow (Google Play and Microsoft
       # Store listings); unzipped, it also gives the msstore-listing folder
       # to import as is in Partner Center.
       - uses: actions/upload-artifact@v7
@@ -498,8 +463,8 @@ jobs:
           path: build/snap-listing
           retention-days: 30
 
-  # Every build of main is a pre-release; the Production workflow marks the
-  # one put in production as the latest release (github/ tags).
+  # Every build of main is a pre-release (edge); the Promote workflow marks
+  # the one put in production as the latest release (github/prod/ tags).
   release:
     name: GitHub pre-release
     # Only when every check and every build passed: the release always has
@@ -623,10 +588,11 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v5
 
-  # The bundle and its release notes go to the testing track; the store
-  # listing, shared by every track, goes with production releases.
+  # Edge: the bundle and its release notes go to internal testing (no
+  # review by Google). The store listing, shared by every track, goes with
+  # production releases (Promote workflow).
   play:
-    name: Google Play (testing)
+    name: Google Play (internal)
     needs: [version, checks, security, android]
     if: needs.version.outputs.play == 'true'
     runs-on: ubuntu-latest
@@ -637,7 +603,7 @@ jobs:
       group: play-store
       cancel-in-progress: false
     environment:
-      name: play-${{ needs.version.outputs.play-track }}
+      name: play-edge
       url: https://play.google.com/apps/testing/com.juadde.moneyconverter
     steps:
       - uses: actions/checkout@v7
@@ -646,14 +612,14 @@ jobs:
           name: android
           path: dist
       - run: sudo gem install fastlane --no-document
-      - name: Upload the bundle to the testing track
+      - name: Upload the bundle to internal testing
         id: publish
         env:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           PACKAGE_NAME: com.juadde.moneyconverter
           MODE: testing
           AAB: dist/money-converter-android.aab
-          TRACK: ${{ needs.version.outputs.play-track }}
+          TRACK: internal
           STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
         run: bash tool/play_publish.sh
       - if: steps.publish.outputs.result == 'not-sent-for-review'
@@ -664,8 +630,8 @@ jobs:
           title: 'Google Play: changes to send for review'
           body: >-
             Version ${{ needs.version.outputs.name }} (versionCode
-            ${{ needs.version.outputs.build }}) is uploaded to the
-            ${{ needs.version.outputs.play-track }} track, but Google Play
+            ${{ needs.version.outputs.build }}) is uploaded to internal
+            testing, but Google Play
             did not accept sending it for review automatically. Open the Play
             Console, Publishing overview, and select "Send for review".
           token: ${{ github.token }}
@@ -676,64 +642,10 @@ jobs:
           action: close
           token: ${{ github.token }}
 
-  # The Store's beta channel: a package flight, for the testers of its known
-  # user group. Flights have no listing; the production submission with the
-  # whole listing goes through the Production workflow.
-  msstore:
-    name: Microsoft Store (flight)
-    needs: [version, checks, security, windows]
-    if: needs.version.outputs.msstore == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: write
-    concurrency:
-      group: msstore-flight
-      cancel-in-progress: false
-    environment:
-      name: msstore-flight
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: windows
-          path: dist
-      # Only one submission can be pending per flight: if one is, nothing
-      # is sent and an issue is opened instead of failing.
-      - name: Send the package to the flight
-        id: submit
-        env:
-          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
-          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
-          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
-          FLIGHT_ID: ${{ needs.version.outputs.msstore-flight }}
-        run: >-
-          python3 tool/msstore_submit.py
-          --package dist/money-converter-windows-x64.msix
-          --flight "$FLIGHT_ID"
-      - if: steps.submit.outputs.result == 'skipped'
-        uses: ./.github/actions/store-issue
-        with:
-          store: msstore-flight
-          action: open
-          title: 'Microsoft Store: version not sent to the flight'
-          body: >-
-            Version ${{ needs.version.outputs.name }} (build
-            ${{ needs.version.outputs.build }}) was not sent to the Microsoft
-            Store package flight. ${{ steps.submit.outputs.reason }}
-          token: ${{ github.token }}
-      - if: steps.submit.outputs.result == 'published'
-        uses: ./.github/actions/store-issue
-        with:
-          store: msstore-flight
-          action: close
-          token: ${{ github.token }}
-
-  # A test channel (edge by default); stable goes through the Production
-  # workflow, which releases this very revision.
+  # Edge; beta, candidate and stable go through the Promote workflow, which
+  # releases this very revision there.
   snap:
-    name: Snap Store (test channel)
+    name: Snap Store (edge)
     needs: [version, checks, security, linux-snap]
     if: needs.version.outputs.snap == 'true'
     runs-on: ubuntu-latest
@@ -742,7 +654,7 @@ jobs:
       group: snap-store
       cancel-in-progress: false
     environment:
-      name: snap-${{ needs.version.outputs.snap-channel }}
+      name: snap-edge
       url: https://snapcraft.io/money-converter
     steps:
       - uses: actions/download-artifact@v8
@@ -763,5 +675,4 @@ jobs:
       - name: Publish
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-          CHANNEL: ${{ needs.version.outputs.snap-channel }}
-        run: snapcraft upload --release="$CHANNEL" dist/money-converter-linux-amd64.snap
+        run: snapcraft upload --release=edge dist/money-converter-linux-amd64.snap

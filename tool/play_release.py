@@ -14,7 +14,7 @@ The service account key is signed with openssl (no extra Python package).
 
 Environment: PLAY_JSON (service account key), PACKAGE_NAME.
 Usage:
-    python3 tool/play_release.py --version-code 87 [--track production]
+    python3 tool/play_release.py --version-code 87 [--track production|beta|alpha]
         [--metadata fastlane/metadata/android] [--rollout 0.2]
 """
 

@@ -1,11 +1,14 @@
-name: Production tag
+name: Promotion tag
 description: >-
-  Tags the commit put in production on a store as <store>/<release tag>
-  (for example play/v2.0.0-87), when the Production workflow was started
+  Tags the commit of a promoted build as <store>/<level>/<release tag>
+  (for example play/alpha/v2.1.0-95), when the Promote workflow was started
   by hand; a run started by pushing that tag already has it.
 inputs:
   store:
     description: Store key (github, play, msstore, snap)
+    required: true
+  level:
+    description: Level (alpha, preprod, prod)
     required: true
   tag:
     description: Release tag of the build (v<version>-<build>)
@@ -24,14 +27,13 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         GH_REPO: ${{ github.repository }}
-        STORE: ${{ inputs.store }}
-        TAG: ${{ inputs.tag }}
+        NAME: ${{ inputs.store }}/${{ inputs.level }}/${{ inputs.tag }}
         SHA: ${{ inputs.sha }}
       run: |
-        if gh api "repos/$GH_REPO/git/ref/tags/$STORE/$TAG" >/dev/null 2>&1; then
-          echo "Tag $STORE/$TAG already exists"
+        if gh api "repos/$GH_REPO/git/ref/tags/$NAME" >/dev/null 2>&1; then
+          echo "Tag $NAME already exists"
         else
-          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$STORE/$TAG" -f sha="$SHA" >/dev/null
-          echo "Tag $STORE/$TAG created"
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$NAME" -f sha="$SHA" >/dev/null
+          echo "Tag $NAME created"
         fi
-        echo "Tagged **$STORE/$TAG**" >> "$GITHUB_STEP_SUMMARY"
+        echo "Tagged **$NAME**" >> "$GITHUB_STEP_SUMMARY"

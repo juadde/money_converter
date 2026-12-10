@@ -79,8 +79,8 @@ dart run flutter_launcher_icons
 
 ## Ciągła integracja i wdrażanie
 
-- **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy, testy jednostkowe skryptów z `tool/`, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz i snap dla Linuksa, zip dla macOS, niepodpisany `.ipa` dla iOS, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: pre-release GitHub `v<wersja>-<build>`, aplikacja web na GitHub Pages i kanał testowy każdego sklepu po włączeniu (ścieżka testowa Google Play, package flight Microsoft Store, `edge` w Snap Store). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
-- **Production** (`.github/workflows/production.yml`): wprowadza jedną z tych kompilacji do produkcji, sklep po sklepie, i oznacza ją tagiem (zob. „Wydania produkcyjne”).
+- **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy, testy jednostkowe skryptów z `tool/`, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz i snap dla Linuksa, zip dla macOS, niepodpisany `.ipa` dla iOS, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: pre-release GitHub `v<wersja>-<build>`, aplikacja web na GitHub Pages i poziom edge każdego sklepu po włączeniu (testy wewnętrzne Google Play, `edge` w Snap Store). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
+- **Promote** (`.github/workflows/promote.yml`): przenosi jedną z tych kompilacji do testów zamkniętych, testów otwartych lub produkcji, sklep po sklepie, i oznacza ją tagiem (zob. „Kanały wydań”).
 - **Scheduled** (`.github/workflows/scheduled.yml`): w każdy dzień roboczy po publikacji EBC ponowne wdrożenie web z aktualnym `rates.json`.
 - **Security** (`.github/workflows/security.yml`): skanowanie podatności w każdy poniedziałek i ręcznie; pipeline uruchamia je też przy każdym PR i pushu.
 - Wspólne elementy: `.github/actions/` (instalacja Fluttera, klucz przesyłania Androida, zgłoszenia sklepów) oraz workflow wielokrotnego użytku `reusable-web.yml`.
@@ -105,12 +105,13 @@ Jednorazowe ustawienie: Settings → Code security → włączyć „Private vul
 
 ## Play Store
 
-Pipeline tworzy Android App Bundle (`.aab`) podpisany kluczem przesyłania i przesyła go z informacjami o nowościach na ścieżkę testową Google Play za pomocą [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/). Workflow `Production` publikuje następnie tę samą kompilację w produkcji z całą stroną w sklepie: teksty, ikona, grafika promocyjna i zrzuty ekranu (zob. „Wydania produkcyjne”). `versionCode` to numer uruchomienia workflow, więc rośnie przy każdym przesłaniu. Identyfikator aplikacji to `com.juadde.moneyconverter`; nie można go zmienić, gdy aplikacja istnieje już w Google Play.
+Pipeline tworzy Android App Bundle (`.aab`) podpisany kluczem przesyłania i przesyła go z informacjami o nowościach do testów wewnętrznych Google Play za pomocą [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/). Workflow `Promote` przenosi następnie tę samą kompilację do testu zamkniętego, testu otwartego i produkcji, tej ostatniej z całą stroną w sklepie: teksty, ikona, grafika promocyjna i zrzuty ekranu (zob. „Kanały wydań”). `versionCode` to numer uruchomienia workflow, więc rośnie przy każdym przesłaniu. Identyfikator aplikacji to `com.juadde.moneyconverter`; nie można go zmienić, gdy aplikacja istnieje już w Google Play.
 
 | Wyzwalacz | Co się dzieje |
 | --- | --- |
-| Push na `main` | Nic, dopóki zmienna `PLAY_STORE_ENABLED` nie ma wartości `true`; potem przesłanie na ścieżkę testową `PLAY_TRACK` (domyślnie `internal`), bez strony w sklepie |
-| Uruchomienie ręczne (karta Actions) | Kompilacja i przesłanie na wybraną ścieżkę testową; bez konta usługi bundle jest dostępny tylko jako artefakt uruchomienia |
+| Push na `main` | Nic, dopóki zmienna `PLAY_STORE_ENABLED` nie ma wartości `true`; potem przesłanie do testów wewnętrznych (edge), bez strony w sklepie |
+| Uruchomienie ręczne (karta Actions) | Kompilacja i przesłanie do testów wewnętrznych; bez konta usługi bundle jest dostępny tylko jako artefakt uruchomienia |
+| Workflow `Promote` | Test zamknięty, test otwarty, produkcja (zob. „Kanały wydań”) |
 | Pull request | Build podpisany jednorazowym kluczem, nic nie jest przesyłane |
 
 Jeśli Google Play nie przyjmuje automatycznego wysłania zmian do weryfikacji (aplikacja podlegająca weryfikacji, zarządzana publikacja, oczekujące zmiany w Play Console), wersja jest przesyłana bez wysłania do weryfikacji, a zgłoszenie (issue) prosi o wybranie „Wyślij do weryfikacji” w Play Console (`tool/play_publish.sh`).
@@ -154,16 +155,15 @@ flutter test --update-goldens screenshots/
 
 4. **Pierwsze przesłanie ręcznie** (wymagane przez Google): uruchomić workflow `Pipeline` z karty Actions, pobrać artefakt `android` (`money-converter-android.aab`) i przesłać go w Play Console na ścieżkę „Testy wewnętrzne”.
 
-5. **Konto usługi** do automatycznych przesłań: w Google Cloud utworzyć konto usługi i klucz JSON, włączyć Google Play Android Developer API, a następnie zaprosić adres konta usługi w Play Console (Użytkownicy i uprawnienia) z prawem publikowania na ścieżkach testowych. Zawartość JSON zapisać w sekrecie `PLAY_SERVICE_ACCOUNT_JSON`.
+5. **Konto usługi** do automatycznych przesłań: w Google Cloud utworzyć konto usługi i klucz JSON, włączyć Google Play Android Developer API, a następnie zaprosić adres konta usługi w Play Console (Użytkownicy i uprawnienia) z prawem publikowania na ścieżkach testowych i w produkcji. Zawartość JSON zapisać w sekrecie `PLAY_SERVICE_ACCOUNT_JSON`.
 
 6. **Włączyć automatyczne przesłania** (Settings → Secrets and variables → Actions → Variables):
    - `PLAY_STORE_ENABLED` = `true`
-   - `PLAY_TRACK` (opcjonalnie): `internal`, `alpha` (test zamknięty) lub `beta` (test otwarty); produkcja przechodzi przez workflow `Production`
    - `PLAY_RELEASE_STATUS` (opcjonalnie): domyślnie `completed`; użyć `draft`, dopóki aplikacja nie została nigdy opublikowana, w przeciwnym razie Google odrzuci przesłanie.
 
 ### Warto wiedzieć
 
-- Na osobistym koncie dewelopera utworzonym po 13 listopada 2023 r. Google wymaga przed otwarciem produkcji testu zamkniętego z co najmniej 12 testerami zapisanymi przez 14 dni z rzędu. Testy wewnętrzne się nie liczą: do tego testu zamkniętego użyj ścieżki `alpha`.
+- Na osobistym koncie dewelopera utworzonym po 13 listopada 2023 r. Google wymaga przed otwarciem produkcji testu zamkniętego z co najmniej 12 testerami zapisanymi przez 14 dni z rzędu. Testy wewnętrzne się nie liczą: do tego testu zamkniętego przenoś kompilacje na poziom `alpha` (ścieżka testu zamkniętego).
 - **„Podpisany niewłaściwym kluczem” w Play Console**: porównać odciski swojego keystore, wyświetlane na Twoim komputerze przez `keytool -list -v -keystore upload-keystore.jks -alias upload` (logi uruchomień są publiczne i nigdy ich nie pokazują), z Play Console → Testowanie i publikowanie → Integralność aplikacji → Certyfikat klucza przesyłania. Przesyłać tylko artefakty `android`: `android-dry-run` pochodzą z pull requestów i są podpisane jednorazowym kluczem. Jeśli klucz zarejestrowany w Google nie jest Twój, poproś tam o zresetowanie klucza przesyłania, używając certyfikatu wyeksportowanego przez `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
 
 ## Windows i Linux
@@ -177,8 +177,9 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
 
 | Wyzwalacz | Snap Store | Microsoft Store |
 | --- | --- | --- |
-| Push na `main` | Gdy zmienna `SNAP_STORE_ENABLED` ma wartość `true`: kanał `SNAP_CHANNEL` (`edge`) | Gdy zmienna `MSSTORE_ENABLED` ma wartość `true` i ustawiony jest package flight (`MSSTORE_FLIGHT_ID`) |
-| Uruchomienie ręczne (karta Actions) | Gdy dane logowania są ustawione | Gdy dane logowania są ustawione |
+| Push na `main` | Gdy zmienna `SNAP_STORE_ENABLED` ma wartość `true`: kanał `edge` | Nigdy: Microsoft Store nie ma edge (zob. „Kanały wydań”) |
+| Uruchomienie ręczne (karta Actions) | Gdy dane logowania są ustawione: kanał `edge` | Nigdy |
+| Workflow `Promote` | `beta`, `candidate`, `stable` | Package flights, produkcja |
 | Pull request | Nigdy (tylko build) | Nigdy (tylko build) |
 
 ### Snap Store (jednorazowo)
@@ -192,7 +193,7 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
 
 3. Zapisać wynik w sekrecie `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Włączyć automatyczną publikację: zmienna `SNAP_STORE_ENABLED` = `true`.
-5. Opcjonalnie: zmienna `SNAP_CHANNEL` wybiera kanał testowy `main` (domyślnie `edge`, `beta` lub `candidate`); `stable` przechodzi przez workflow `Production`.
+5. Pipeline publikuje tylko na `edge`; `beta`, `candidate` i `stable` przechodzą przez workflow `Promote` (zob. „Kanały wydań”).
 6. Strona w sklepie: pipeline umieszcza w każdym snapie teksty angielskie (podsumowanie i opis ze strony Google Play), ikonę, licencję i linki (`tool/snap_metadata.py`), a sklep stosuje je, gdy rewizja zostaje wydana w `stable`: sprawdzić, czy „Update metadata on release” jest włączone na stronie snapa. Snap Store nie ma API do zrzutów ekranu: gdy się zmienią, przesłać ręcznie te z artefaktu `snap-listing-…` (zrzuty i baner 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (jednorazowo)
@@ -205,34 +206,36 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 znaków)
 3. Wykonać **pierwsze zgłoszenie ręcznie** (wymagane przez Microsoft): uruchomić workflow `Pipeline`, pobrać artefakt `windows` (`money-converter-windows-x64.msix`) i przesłać go w zgłoszeniu w Partner Center, razem ze stroną, zrzutami ekranu i klasyfikacją wiekową. Artefakt `windows-store-listing-…` z tego samego uruchomienia zawiera całą stronę dla 8 języków (teksty, zrzuty ekranu 1920 × 1080, logotypy): rozpakować go i zaimportować folder `msstore-listing` w Strony w sklepie → Importuj stronę. Tworzy go `tool/msstore_listing.py` z tekstów Google Play i z `store/windows/listing_template.csv` (szablonu wyeksportowanego z Partner Center).
 4. Powiązać katalog Microsoft Entra ID (Azure AD) z kontem Partner Center, utworzyć w nim aplikację z rolą „Manager”, a następnie zapisać w **sekretach** GitHuba: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
-5. Włączyć automatyczną publikację: zmienna `MSSTORE_ENABLED` = `true`.
 
-Produkcja przechodzi przez workflow `Production`: nowe zgłoszenie (wersja `2.0.<build>.0`) z całą stroną w 8 językach: teksty, nowości, funkcje, hasła wyszukiwania, zrzuty ekranu i logo tej kompilacji (`tool/msstore_submit.py`, API zgłoszeń Microsoft Store). Jeśli zgłoszenie jeszcze oczekuje (w certyfikacji, w publikacji lub jako wersja robocza otwarta w Partner Center), nic nie jest wysyłane i otwierane jest zgłoszenie (issue): sklep przyjmuje tylko jedno oczekujące zgłoszenie.
+Produkcja przechodzi przez workflow `Promote` (poziom `prod`): nowe zgłoszenie (wersja `2.0.<build>.0`) z całą stroną w 8 językach: teksty, nowości, funkcje, hasła wyszukiwania, zrzuty ekranu i logo tej kompilacji (`tool/msstore_submit.py`, API zgłoszeń Microsoft Store). Jeśli zgłoszenie jeszcze oczekuje (w certyfikacji, w publikacji lub jako wersja robocza otwarta w Partner Center), nic nie jest wysyłane i otwierane jest zgłoszenie (issue): sklep przyjmuje tylko jedno oczekujące zgłoszenie.
 
-**Beta (package flight).** Po opublikowaniu aplikacji w Partner Center → aplikacja → Package flights można utworzyć flight dla grupy znanych użytkowników (adresy kont Microsoft testerów). Jego identyfikator wpisać do zmiennej `MSSTORE_FLIGHT_ID`: każdy push na `main` wysyła wtedy pakiet do tego flightu (tylko pakiet: flighty nie mają własnej strony). Testerzy z grupy dostają tę wersję ze sklepu; pozostali zachowują wersję produkcyjną.
+**Testy zamknięte i otwarte (package flights).** Po opublikowaniu aplikacji w Partner Center → aplikacja → Package flights można tworzyć flighty dla grup znanych użytkowników (adresy kont Microsoft testerów). Identyfikator flightu testu zamkniętego wpisać do zmiennej `MSSTORE_ALPHA_FLIGHT_ID`, a opcjonalnie identyfikator flightu dla większej grupy do `MSSTORE_PREPROD_FLIGHT_ID` (sklep nie ma publicznej bety). Workflow `Promote` wysyła wtedy pakiet kompilacji do flightu jej poziomu (tylko pakiet: flighty nie mają własnej strony). Testerzy z grupy dostają tę wersję ze sklepu; pozostali zachowują wersję produkcyjną.
 
-## Wydania produkcyjne
+## Kanały wydań
 
-`main` zasila tylko kanały testowe. Aby wprowadzić kompilację do produkcji, użyć workflow `Production` (`.github/workflows/production.yml`). Niczego nie kompiluje: publikuje, sklep po sklepie, dokładnie tę kompilację, która przeszła przez kanały testowe.
+Każdy sklep ma cztery poziomy. `main` zasila edge przy każdym pushu; workflow `Promote` (`.github/workflows/promote.yml`) przenosi kompilację na kolejne poziomy. Niczego nie kompiluje: każdy poziom dostaje dokładnie tę kompilację, która przeszła przez poprzednie.
 
-| Sklep (prefiks tagu) | Kanał testowy, z `main` | Produkcja |
-| --- | --- | --- |
-| `github` | Pre-release `v<wersja>-<build>` | Oznaczone jako najnowsze wydanie |
-| `play` | Ścieżka `PLAY_TRACK` (`internal`) | Ścieżka produkcyjna ze stroną tej kompilacji (`tool/play_release.py`) |
-| `msstore` | Package flight `MSSTORE_FLIGHT_ID` | Zgłoszenie produkcyjne z całą stroną |
-| `snap` | Kanał `SNAP_CHANNEL` (`edge`) | Ta sama rewizja wydana w `stable` (`tool/snap_promote.py`) |
+| Poziom | Jak | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
+| --- | --- | --- | --- | --- | --- |
+| edge | Każdy push na `main` | Pre-release `v<wersja>-<build>` | Testy wewnętrzne | — | `edge` |
+| alpha: testy zamknięte | Tag `<store>/alpha/…` | — | Test zamknięty (ścieżka `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: testy otwarte | Tag `<store>/preprod/…` | — | Test otwarty (ścieżka `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| prod | Tag `<store>/prod/…` | Najnowsze wydanie | Produkcja, ze stroną w sklepie | Zgłoszenie produkcyjne, ze stroną w sklepie | `stable` |
 
-Dwa sposoby uruchomienia:
+- **Brak edge w Microsoft Store**: każde zgłoszenie przechodzi certyfikację (od godzin do dni) i tylko jedno może oczekiwać, więc zgłoszenie przy każdym pushu byłoby zwykle odrzucane. Sklep nie ma też publicznej bety: preprod to drugi package flight, dla większej grupy testerów; bez `MSSTORE_PREPROD_FLIGHT_ID` sklep pomija preprod.
+- **Strony w sklepach**: Google Play i Microsoft Store mają jedną stronę dla wszystkich kanałów, więc teksty i zrzuty ekranu kompilacji wychodzą tylko z prod; kanały testowe dostają jej nowości.
 
-- **Ręcznie**: Actions → Production → Run workflow, wybrać kompilację (`latest` lub tag wydania, np. `v2.0.0-87`) i sklepy. Workflow oznacza wtedy commit tagiem `<sklep>/<tag wydania>`.
-- **Tagiem**: `git tag play/v2.0.0-87 v2.0.0-87 && git push origin play/v2.0.0-87` (jeden tag na sklep, na commicie tej kompilacji).
+Dwa sposoby przeniesienia kompilacji:
 
-Co jest w produkcji i gdzie: tagi (`git tag --list 'play/*'`, najnowszy na końcu), sekcja „Production” dodawana do każdego wydania GitHub oraz Deployments repozytorium (środowiska `play-production`, `msstore-production`, `snap-stable`, `github-release`). Do produkcji mogą trafić tylko kompilacje, których pipeline opublikował wydanie GitHub, w ciągu 90 dni (tyle przechowywane są artefakty strony w sklepie). Zmienna opcjonalna: `PLAY_PRODUCTION_ROLLOUT` (np. `0.2`) dla stopniowego wdrażania w Google Play. Aplikacja web ma jedną witrynę: podąża za `main`.
+- **Tagiem** na commicie kompilacji, jednym na sklep: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
+- **Ręcznie**: Actions → Promote → Run workflow, wybrać kompilację (`latest` lub tag wydania, np. `v2.1.0-95`), poziom i sklepy. Workflow tworzy wtedy tagi `<store>/<poziom>/<tag wydania>`.
 
-**Potwierdzenie przed produkcją** (zalecane): w Settings → Environments, dla każdego z `play-production`, `msstore-production`, `snap-stable`, `github-release` (utwórz je z tymi nazwami, jeśli pierwsze uruchomienie jeszcze tego nie zrobiło):
+Gdzie jest każda kompilacja: tagi (`git tag -l '*/prod/*'` dla produkcji, `git tag -l 'play/*'` dla jednego sklepu, najnowsze na końcu), sekcja „Channels” dodawana do każdego wydania GitHub oraz Deployments repozytorium (jedno środowisko na sklep i poziom: `play-edge`, `play-alpha`, …, `snap-prod`). Przenosić można tylko kompilacje, których pipeline opublikował wydanie GitHub, w ciągu 90 dni (tyle przechowywane są artefakty stron w sklepach). Zmienna opcjonalna: `PLAY_PRODUCTION_ROLLOUT` (np. `0.2`) do stopniowego wdrażania produkcji w Google Play. Aplikacja web ma jedną stronę: podąża za `main`.
+
+**Potwierdzenie przed produkcją** (zalecane): w Settings → Environments, dla każdego z `github-prod`, `play-prod`, `msstore-prod` i `snap-prod` (utwórz je z tymi nazwami, jeśli pierwsze uruchomienie jeszcze tego nie zrobiło; to samo działa dla środowisk preprod):
 
 - **Required reviewers**: dodaj siebie, zostawiając „Prevent self-review” niezaznaczone. Zadanie sklepu czeka wtedy, aż klikniesz „Review deployments” w uruchomieniu (GitHub wysyła też e-mail).
-- **Deployment branches and tags**: „Selected branches and tags”, z gałęzią `main` (uruchomienie ręczne) i tagiem danego sklepu, np. `play/v*` (uruchomienie tagiem). Żadnej produkcji z innej gałęzi.
+- **Deployment branches and tags**: „Selected branches and tags”, z gałęzią `main` (uruchomienie ręczne) i tagami danego sklepu i poziomu, np. `play/prod/v*` (uruchomienie tagiem). Żadnej produkcji z innej gałęzi.
 
 ## Licencja
 

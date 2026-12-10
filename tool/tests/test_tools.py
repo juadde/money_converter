@@ -16,7 +16,7 @@ import check_outdated  # noqa: E402
 import msstore_listing  # noqa: E402
 import msstore_submit  # noqa: E402
 import play_release  # noqa: E402
-import release_in_production  # noqa: E402
+import record_channels  # noqa: E402
 import snap_promote  # noqa: E402
 
 
@@ -111,14 +111,23 @@ class SnapPromoteTest(unittest.TestCase):
         self.assertIsNone(snap_promote.find_revision("", "2.0.0+87"))
 
 
-class ReleaseInProductionTest(unittest.TestCase):
-    def test_adds_each_store_once(self):
+class RecordChannelsTest(unittest.TestCase):
+    def test_adds_each_store_and_level_once(self):
         body = "**Title**\n\n## Downloads\n\nfiles\n"
-        body = release_in_production.add_entries(body, ["play"], "2026-12-10")
-        body = release_in_production.add_entries(body, ["play", "snap"], "2026-12-10")
-        self.assertEqual(body.count("Google Play"), 1)
-        self.assertIn("- 2026-12-10: Snap Store (stable)", body)
-        self.assertTrue(body.index("## Downloads") < body.index("## Production"))
+        body = record_channels.add_entries(body, "alpha", ["play"], "2026-12-10")
+        body = record_channels.add_entries(body, "alpha", ["play", "snap"], "2026-12-11")
+        body = record_channels.add_entries(body, "prod", ["play"], "2026-12-20")
+        self.assertEqual(body.count("Google Play closed testing"), 1)
+        self.assertIn("- 2026-12-10 · alpha: Google Play closed testing", body)
+        self.assertIn("- 2026-12-11 · alpha: Snap Store beta", body)
+        self.assertIn("- 2026-12-20 · prod: Google Play production", body)
+        self.assertTrue(body.index("## Downloads") < body.index("## Channels"))
+
+    def test_every_store_names_its_channels(self):
+        for store in ("play", "msstore", "snap"):
+            for level in record_channels.LEVELS:
+                self.assertNotEqual(record_channels.describe(store, level), f"{store} {level}")
+        self.assertEqual(record_channels.describe("github", "prod"), "GitHub latest release")
 
 
 class CheckOutdatedTest(unittest.TestCase):
