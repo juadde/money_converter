@@ -88,7 +88,7 @@ dart run flutter_launcher_icons
 
 ### Jednorazowe ustawienia w GitHubie
 
-- **Pages**: Settings → Pages → Source: „GitHub Actions”. W prywatnym repozytorium Pages wymaga płatnego planu; w przeciwnym razie repozytorium musi być publiczne. Aby przenieść aplikację web do produkcji tagiem, zezwolić też na tagi `web/prod/v*` w Settings → Environments → `github-pages` → Deployment branches and tags.
+- **Pages**: Settings → Pages → Source: „GitHub Actions”. W prywatnym repozytorium Pages wymaga płatnego planu; w przeciwnym razie repozytorium musi być publiczne. Aby przenosić aplikację web tagiem, zezwolić też na tagi `web/*/v*` w Settings → Environments → `github-pages` → Deployment branches and tags.
 - **Android**: APK z wydań GitHub jest podpisany kluczem przesyłania, więc nie może zaktualizować wersji zainstalowanej z Google Play (najpierw ją odinstaluj). Buildy dla Play Store są podpisywane kluczem przesyłania (zob. niżej).
 - **macOS i iOS**: wydania GitHub zawierają aplikację macOS (podpisaną ad hoc, ale bez notaryzacji: przy pierwszym uruchomieniu macOS prosi o potwierdzenie) oraz niepodpisany plik `.ipa` dla iOS, który można zainstalować tylko narzędziem do sideloadingu podpisującym go własnym kontem Apple. App Store, TestFlight lub aplikacja macOS z notaryzacją wymagałyby konta Apple Developer i jego certyfikatów jako sekretów.
 
@@ -218,8 +218,8 @@ Każdy sklep ma cztery poziomy. `main` zasila edge przy każdym pushu; workflow 
 | Poziom | Jak | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Aplikacja web (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Każdy push na `main` | Pre-release `v<wersja>-<build>` | Testy wewnętrzne | — | `edge` | `/edge/` |
-| alpha: testy zamknięte | Tag `<store>/alpha/…` | — | Test zamknięty (ścieżka `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | — |
-| preprod: testy otwarte | Tag `<store>/preprod/…` | — | Test otwarty (ścieżka `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | — |
+| alpha: testy zamknięte | Tag `<store>/alpha/…` | — | Test zamknięty (ścieżka `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: testy otwarte | Tag `<store>/preprod/…` | — | Test otwarty (ścieżka `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Najnowsze wydanie | Produkcja, ze stroną w sklepie | Zgłoszenie produkcyjne, ze stroną w sklepie | `stable` | Główny adres strony |
 
 - **Brak edge w Microsoft Store**: każde zgłoszenie przechodzi certyfikację (od godzin do dni) i tylko jedno może oczekiwać, więc zgłoszenie przy każdym pushu byłoby zwykle odrzucane. Sklep nie ma też publicznej bety: preprod to drugi package flight, dla większej grupy testerów; bez `MSSTORE_PREPROD_FLIGHT_ID` sklep pomija preprod.
@@ -230,7 +230,7 @@ Dwa sposoby przeniesienia kompilacji:
 - **Tagiem** na commicie kompilacji, jednym na sklep: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
 - **Ręcznie**: Actions → Promote → Run workflow, wybrać kompilację (`latest` lub tag wydania, np. `v2.1.0-95`), poziom i sklepy. Workflow tworzy wtedy tagi `<store>/<poziom>/<tag wydania>`.
 
-Gdzie jest każda kompilacja: tagi (`git tag -l '*/prod/*'` dla produkcji, `git tag -l 'play/*'` dla jednego sklepu, najnowsze na końcu), sekcja „Channels” dodawana do każdego wydania GitHub oraz Deployments repozytorium (jedno środowisko na sklep i poziom: `play-edge`, `play-alpha`, …, `snap-prod`). Przenosić można tylko kompilacje, których pipeline opublikował wydanie GitHub, w ciągu 90 dni (tyle przechowywane są artefakty stron w sklepach). Zmienna opcjonalna: `PLAY_PRODUCTION_ROLLOUT` (np. `0.2`) do stopniowego wdrażania produkcji w Google Play. Aplikacja web: `https://juadde.github.io/money_converter/` serwuje kompilację prod (tag `web/prod/…` o najwyższym numerze kompilacji; aby się wycofać, usunąć nowsze), `/edge/` najnowszą kompilację `main`; obie dostają kursy EBC z danego dnia w każdy dzień roboczy.
+Gdzie jest każda kompilacja: tagi (`git tag -l '*/prod/*'` dla produkcji, `git tag -l 'play/*'` dla jednego sklepu, najnowsze na końcu), sekcja „Channels” dodawana do każdego wydania GitHub oraz Deployments repozytorium (jedno środowisko na sklep i poziom: `play-edge`, `play-alpha`, …, `snap-prod`). Przenosić można tylko kompilacje, których pipeline opublikował wydanie GitHub, w ciągu 90 dni (tyle przechowywane są artefakty stron w sklepach). Zmienna opcjonalna: `PLAY_PRODUCTION_ROLLOUT` (np. `0.2`) do stopniowego wdrażania produkcji w Google Play. Aplikacja web: `https://juadde.github.io/money_converter/` serwuje prod, `/preprod/` i `/alpha/` testy otwarte i zamknięte, `/edge/` najnowszą kompilację `main`. Każdy adres serwuje najnowszą kompilację, która dotarła do jego poziomu lub wyższego (tagi `web/<poziom>/…`; aby się wycofać, usunąć nowsze tagi), a do pierwszego przeniesienia kompilację edge; wszystkie dostają kursy EBC z danego dnia w każdy dzień roboczy.
 
 **Potwierdzenie przed produkcją** (zalecane): w Settings → Environments, dla każdego z `github-prod`, `play-prod`, `msstore-prod` i `snap-prod` (utwórz je z tymi nazwami, jeśli pierwsze uruchomienie jeszcze tego nie zrobiło; to samo działa dla środowisk preprod):
 

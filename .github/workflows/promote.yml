@@ -4,9 +4,9 @@ name: Promote
 # store, without building it again: the very build that went through edge.
 #
 #   level    GitHub          Google Play        Microsoft Store            Snap Store  Web (GitHub Pages)
-#   edge     pre-release     internal testing   -                          edge        /edge/   (ci.yml, every push on main)
-#   alpha    -               closed testing     flight MSSTORE_ALPHA_...   beta        -        (closed tests)
-#   preprod  -               open testing       flight MSSTORE_PREPROD_... candidate   -        (open tests)
+#   edge     pre-release     internal testing   -                          edge        /edge/     (ci.yml, every push on main)
+#   alpha    -               closed testing     flight MSSTORE_ALPHA_...   beta        /alpha/    (closed tests)
+#   preprod  -               open testing       flight MSSTORE_PREPROD_... candidate   /preprod/  (open tests)
 #   prod     latest release  production         production submission     stable      root
 #
 # Production also sends the store listing of that build (texts, screenshots
@@ -24,7 +24,7 @@ name: Promote
 # Where each build is: the tags (git tag -l '*/prod/*', git tag -l 'play/*'),
 # the "Channels" section of each GitHub release, and the repository's
 # Deployments (one environment per store and level: play-alpha, snap-prod...;
-# github-pages for the web app, which must allow the web/prod/v* tags).
+# github-pages for the web app, which must allow the web/*/v* tags).
 # Protect the prod environments (Settings → Environments, see the README)
 # with yourself as required reviewer and the allowed refs main and
 # <store>/prod/v*, to confirm every production release.
@@ -63,7 +63,7 @@ on:
         type: boolean
         default: false
       web:
-        description: 'Web app: root of the GitHub Pages site (prod only)'
+        description: 'Web app: /alpha/, /preprod/ or the root of the GitHub Pages site'
         type: boolean
         default: false
 
@@ -155,9 +155,6 @@ jobs:
           if [ "$github" = true ] && [ "$level" != prod ]; then
             unsupported github "GitHub has no $level channel: every build is already a pre-release, prod makes it the latest release."
           fi
-          if [ "$web" = true ] && [ "$level" != prod ]; then
-            unsupported web "The web app has no $level channel: /edge/ follows main, prod is the root of the site."
-          fi
           if [ "$msstore" = true ] && [ "$level" != prod ] && [ -z "$flight" ]; then
             unsupported msstore "Microsoft Store: no package flight for $level (variable MSSTORE_${level^^}_FLIGHT_ID, see the README)."
           fi
@@ -196,7 +193,7 @@ jobs:
           {
             echo "### $level: Money Converter $name, build $build ($tag)"
             echo ""
-            echo "| GitHub (latest release) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) | Web app (root) |"
+            echo "| GitHub (latest release) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
             echo "| --- | --- | --- | --- | --- |"
             echo "| $github | $play | $msstore | $snap | $web |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -437,15 +434,16 @@ jobs:
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
 
-  # The root of the GitHub Pages site serves the web app of that build
-  # (/edge/ keeps the newest one).
+  # The GitHub Pages site serves the web app of that build at the address
+  # of the level (/alpha/, /preprod/, or the root for prod).
   web:
     name: Web app
     needs: plan
     if: needs.plan.outputs.web == 'true'
     uses: ./.github/workflows/reusable-pages.yml
     with:
-      prod-tag: ${{ needs.plan.outputs.tag }}
+      promote-level: ${{ needs.plan.outputs.level }}
+      promote-tag: ${{ needs.plan.outputs.tag }}
     permissions:
       contents: read
       pages: write
@@ -462,7 +460,7 @@ jobs:
       - uses: ./.github/actions/promotion-tag
         with:
           store: web
-          level: prod
+          level: ${{ needs.plan.outputs.level }}
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}

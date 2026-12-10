@@ -88,7 +88,7 @@ dart run flutter_launcher_icons
 
 ### Setări unice pe GitHub
 
-- **Pages**: Settings → Pages → Source: „GitHub Actions”. Pentru un depozit privat, Pages cere un abonament plătit; altfel depozitul trebuie să fie public. Pentru a trece aplicația web în producție printr-un tag, permiteți și tagurile `web/prod/v*` în Settings → Environments → `github-pages` → Deployment branches and tags.
+- **Pages**: Settings → Pages → Source: „GitHub Actions”. Pentru un depozit privat, Pages cere un abonament plătit; altfel depozitul trebuie să fie public. Pentru a urca aplicația web printr-un tag, permiteți și tagurile `web/*/v*` în Settings → Environments → `github-pages` → Deployment branches and tags.
 - **Android**: APK-ul din release-urile GitHub este semnat cu cheia de încărcare, deci nu poate actualiza o versiune instalată din Google Play (dezinstaleaz-o mai întâi). Build-urile pentru Play Store sunt semnate cu cheia de încărcare (vezi mai jos).
 - **macOS și iOS**: release-urile GitHub conțin o aplicație macOS (semnată ad hoc, dar nenotarizată: macOS cere o confirmare prima dată) și un `.ipa` iOS nesemnat, care se poate instala doar cu un instrument de sideloading ce îl semnează cu propriul cont Apple. App Store, TestFlight sau o aplicație macOS notarizată ar cere un cont Apple Developer și certificatele lui ca secrete.
 
@@ -218,8 +218,8 @@ Fiecare magazin are patru niveluri. `main` alimentează edge la fiecare push; wo
 | Nivel | Cum | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Aplicația web (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Fiecare push pe `main` | Pre-release `v<versiune>-<build>` | Testare internă | — | `edge` | `/edge/` |
-| alpha: testări închise | Tag `<store>/alpha/…` | — | Testare închisă (pista `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | — |
-| preprod: testări deschise | Tag `<store>/preprod/…` | — | Testare deschisă (pista `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | — |
+| alpha: testări închise | Tag `<store>/alpha/…` | — | Testare închisă (pista `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: testări deschise | Tag `<store>/preprod/…` | — | Testare deschisă (pista `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Cel mai recent release | Producție, cu fișa | Trimitere de producție, cu fișa | `stable` | Rădăcina site-ului |
 
 - **Fără edge în Microsoft Store**: fiecare trimitere trece prin certificare (de la ore la zile) și doar una poate fi în așteptare, deci o trimitere la fiecare push ar fi de cele mai multe ori refuzată. Nici beta publică nu are magazinul: preprod este un al doilea package flight, pentru un grup mai mare de testeri; fără `MSSTORE_PREPROD_FLIGHT_ID`, magazinul sare peste preprod.
@@ -230,7 +230,7 @@ Două moduri de a urca un build:
 - **Cu un tag** pe commit-ul build-ului, câte unul pe magazin: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
 - **Manual**: Actions → Promote → Run workflow, se alege build-ul (`latest` sau un tag de release precum `v2.1.0-95`), nivelul și magazinele. Workflow-ul creează apoi tagurile `<store>/<nivel>/<tag de release>`.
 
-Unde este fiecare build: tagurile (`git tag -l '*/prod/*'` pentru producție, `git tag -l 'play/*'` pentru un magazin, cele mai noi la final), secțiunea „Channels” adăugată fiecărui release GitHub și Deployments ale depozitului (un mediu pentru fiecare magazin și nivel: `play-edge`, `play-alpha`, …, `snap-prod`). Pot urca doar build-urile al căror pipeline a publicat un release GitHub, în cel mult 90 de zile (cât sunt păstrate artefactele fișelor). Variabilă opțională: `PLAY_PRODUCTION_ROLLOUT` (de exemplu `0.2`) pentru o lansare treptată în producție pe Google Play. Aplicația web: `https://juadde.github.io/money_converter/` servește build-ul de prod (tagul `web/prod/…` cu cel mai mare număr de build; pentru revenire, se șterg cele mai noi), `/edge/` cel mai nou build din `main`; ambele primesc cursurile BCE ale zilei în fiecare zi lucrătoare.
+Unde este fiecare build: tagurile (`git tag -l '*/prod/*'` pentru producție, `git tag -l 'play/*'` pentru un magazin, cele mai noi la final), secțiunea „Channels” adăugată fiecărui release GitHub și Deployments ale depozitului (un mediu pentru fiecare magazin și nivel: `play-edge`, `play-alpha`, …, `snap-prod`). Pot urca doar build-urile al căror pipeline a publicat un release GitHub, în cel mult 90 de zile (cât sunt păstrate artefactele fișelor). Variabilă opțională: `PLAY_PRODUCTION_ROLLOUT` (de exemplu `0.2`) pentru o lansare treptată în producție pe Google Play. Aplicația web: `https://juadde.github.io/money_converter/` servește prod, `/preprod/` și `/alpha/` testările deschise și închise, `/edge/` cel mai nou build din `main`. Fiecare adresă servește cel mai nou build ajuns la nivelul ei sau la unul superior (taguri `web/<nivel>/…`; pentru revenire, se șterg tagurile mai noi) și build-ul edge până la prima promovare; toate primesc cursurile BCE ale zilei în fiecare zi lucrătoare.
 
 **Confirmare înainte de producție** (recomandat): în Settings → Environments, pentru fiecare dintre `github-prod`, `play-prod`, `msstore-prod` și `snap-prod` (creați-le cu aceste nume dacă prima rulare nu a făcut-o încă; la fel și pentru cele de preprod):
 

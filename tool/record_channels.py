@@ -44,7 +44,11 @@ CHANNELS = {
         "preprod": "Snap Store candidate",
         "prod": "Snap Store stable",
     },
-    "web": {"prod": "Web app (root of GitHub Pages)"},
+    "web": {
+        "alpha": "Web app /alpha/",
+        "preprod": "Web app /preprod/",
+        "prod": "Web app (root of GitHub Pages)",
+    },
 }
 
 

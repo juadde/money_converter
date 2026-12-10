@@ -420,8 +420,8 @@ jobs:
           retention-days: 30
 
   # The web app, zipped for the GitHub release: GitHub Pages serves the
-  # prod build at the root and the newest one at /edge/ (reusable-pages.yml),
-  # with the rates of the day added there.
+  # newest one at /edge/, the promoted ones at /alpha/, /preprod/ and the
+  # root (reusable-pages.yml), with the rates of the day added there.
   web:
     name: Web
     needs: version
@@ -613,8 +613,8 @@ jobs:
             --prerelease
           echo "Pre-release $TAG created" >> "$GITHUB_STEP_SUMMARY"
 
-  # Edge on GitHub Pages: /edge/ serves the web app of this release, the
-  # root keeps the prod one.
+  # Edge on GitHub Pages: /edge/ serves the web app of this release; the
+  # other levels keep theirs.
   pages:
     name: GitHub Pages
     needs: [version, release]

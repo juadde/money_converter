@@ -88,7 +88,7 @@ dart run flutter_launcher_icons
 
 ### Impostazioni una tantum su GitHub
 
-- **Pages**: Settings → Pages → Source: «GitHub Actions». Su un repository privato, Pages richiede un piano a pagamento; altrimenti il repository deve essere pubblico. Per portare l'app web in produzione con un tag, consentire anche i tag `web/prod/v*` in Settings → Environments → `github-pages` → Deployment branches and tags.
+- **Pages**: Settings → Pages → Source: «GitHub Actions». Su un repository privato, Pages richiede un piano a pagamento; altrimenti il repository deve essere pubblico. Per far salire l'app web con un tag, consentire anche i tag `web/*/v*` in Settings → Environments → `github-pages` → Deployment branches and tags.
 - **Android**: l'APK delle release GitHub è firmato con la chiave di caricamento, quindi non può aggiornare una versione installata da Google Play (disinstallarla prima). Le build del Play Store sono firmate con la chiave di caricamento (vedi sotto).
 - **macOS e iOS**: le release GitHub contengono un'app macOS (firmata ad hoc ma non notarizzata: macOS chiede una conferma la prima volta) e un `.ipa` iOS non firmato, installabile solo con uno strumento di sideloading che lo firmi con il proprio account Apple. App Store, TestFlight o un'app macOS notarizzata richiederebbero un account Apple Developer e i relativi certificati come secret.
 
@@ -218,8 +218,8 @@ Ogni store ha quattro livelli. `main` alimenta edge a ogni push; il workflow `Pr
 | Livello | Come | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | App web (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Ogni push su `main` | Pre-release `v<versione>-<build>` | Test interni | — | `edge` | `/edge/` |
-| alpha: test chiusi | Tag `<store>/alpha/…` | — | Test chiuso (canale `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | — |
-| preprod: test aperti | Tag `<store>/preprod/…` | — | Test aperto (canale `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | — |
+| alpha: test chiusi | Tag `<store>/alpha/…` | — | Test chiuso (canale `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: test aperti | Tag `<store>/preprod/…` | — | Test aperto (canale `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Ultima release | Produzione, con la scheda | Invio di produzione, con la scheda | `stable` | Radice del sito |
 
 - **Nessun edge sul Microsoft Store**: ogni invio passa dalla certificazione (da ore a giorni) e può essercene uno solo in sospeso, quindi un invio a ogni push verrebbe quasi sempre rifiutato. Lo Store non ha nemmeno una beta pubblica: preprod è un secondo package flight, per un gruppo di tester più ampio; senza `MSSTORE_PREPROD_FLIGHT_ID`, lo Store salta preprod.
@@ -230,7 +230,7 @@ Due modi per far salire una build:
 - **Con un tag** sul commit della build, uno per store: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
 - **A mano**: Actions → Promote → Run workflow, scegliere la build (`latest` o un tag di release come `v2.1.0-95`), il livello e gli store. Il workflow crea allora i tag `<store>/<livello>/<tag di release>`.
 
-Dove si trova ogni build: i tag (`git tag -l '*/prod/*'` per la produzione, `git tag -l 'play/*'` per uno store, i più recenti per ultimi), la sezione «Channels» aggiunta a ogni release GitHub e i Deployments del repository (un ambiente per store e livello: `play-edge`, `play-alpha`, …, `snap-prod`). Possono salire solo le build la cui pipeline ha pubblicato una release GitHub, entro 90 giorni (la durata di conservazione degli artefatti delle schede). Variabile facoltativa: `PLAY_PRODUCTION_ROLLOUT` (ad esempio `0.2`) per un rilascio graduale in produzione su Google Play. App web: `https://juadde.github.io/money_converter/` serve la build di prod (il tag `web/prod/…` con il numero di build più alto; per tornare indietro, eliminare quelli più recenti), `/edge/` la build più recente di `main`; entrambe ricevono i tassi BCE del giorno ogni giorno lavorativo.
+Dove si trova ogni build: i tag (`git tag -l '*/prod/*'` per la produzione, `git tag -l 'play/*'` per uno store, i più recenti per ultimi), la sezione «Channels» aggiunta a ogni release GitHub e i Deployments del repository (un ambiente per store e livello: `play-edge`, `play-alpha`, …, `snap-prod`). Possono salire solo le build la cui pipeline ha pubblicato una release GitHub, entro 90 giorni (la durata di conservazione degli artefatti delle schede). Variabile facoltativa: `PLAY_PRODUCTION_ROLLOUT` (ad esempio `0.2`) per un rilascio graduale in produzione su Google Play. App web: `https://juadde.github.io/money_converter/` serve prod, `/preprod/` e `/alpha/` i test aperti e chiusi, `/edge/` la build più recente di `main`. Ogni indirizzo serve la build più recente arrivata al suo livello o a uno superiore (tag `web/<livello>/…`; per tornare indietro, eliminare i tag più recenti), e la build edge fino a una prima promozione; tutti ricevono i tassi BCE del giorno ogni giorno lavorativo.
 
 **Conferma prima della produzione** (consigliato): in Settings → Environments, per ciascuno di `github-prod`, `play-prod`, `msstore-prod` e `snap-prod` (crearli con questi nomi se la prima esecuzione non l'ha ancora fatto; vale anche per quelli di preprod):
 

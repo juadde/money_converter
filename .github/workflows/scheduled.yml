@@ -1,9 +1,9 @@
 name: Scheduled
 
 # Every working day after the ECB publication (around 16:00 CET), and by
-# hand: the site is deployed again with a fresh rates.json (the prod web app
-# at the root, the edge one at /edge/), the fallback data source of the
-# apps. Nothing is built: the web apps come from the GitHub releases. (The
+# hand: the site is deployed again with a fresh rates.json (the web apps of
+# every level: root, /preprod/, /alpha/, /edge/), the fallback data source
+# of the apps. Nothing is built: the web apps come from the GitHub releases. (The
 # weekly vulnerability scan is in security.yml.)
 
 on:

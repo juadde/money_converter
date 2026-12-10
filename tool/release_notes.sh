@@ -29,7 +29,7 @@ echo "| \`money-converter-macos.zip\` | macOS 10.15+ (Apple silicon and Intel) |
 echo "| \`money-converter-ios-unsigned.ipa\` | iOS 13+ | Not signed: only for sideloading tools that sign the app with your own Apple account. |"
 echo "| \`money-converter-web.zip\` | Web | The web app files, served by GitHub Pages; to host them elsewhere, unzip and set \`<base href>\` in \`index.html\` to their address. |"
 echo ""
-echo "Web version: https://juadde.github.io/money_converter/ (newest build of main: https://juadde.github.io/money_converter/edge/)"
+echo "Web version: https://juadde.github.io/money_converter/ (tests: https://juadde.github.io/money_converter/preprod/ and https://juadde.github.io/money_converter/alpha/; newest build of main: https://juadde.github.io/money_converter/edge/)"
 echo ""
 echo "## Software bill of materials and provenance"
 echo ""
