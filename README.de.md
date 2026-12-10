@@ -229,6 +229,11 @@ Zwei Wege, ihn zu starten:
 
 Was wo in der Produktion ist: die Tags (`git tag --list 'play/*'`, der neueste zuletzt), der Abschnitt „Production“, der jedem GitHub-Release hinzugefügt wird, und die Deployments des Repositorys (Umgebungen `play-production`, `msstore-production`, `snap-stable`, `github-release`). Nur Builds, deren Pipeline ein GitHub-Release veröffentlicht hat, können in die Produktion, innerhalb von 90 Tagen (so lange bleiben die Eintrags-Artefakte erhalten). Optionale Variable: `PLAY_PRODUCTION_ROLLOUT` (zum Beispiel `0.2`) für einen gestaffelten Rollout bei Google Play. Die Web-App hat nur eine Website: Sie folgt `main`.
 
+**Bestätigung vor der Produktion** (empfohlen): unter Settings → Environments für jedes von `play-production`, `msstore-production`, `snap-stable`, `github-release` (mit genau diesen Namen anlegen, falls der erste Lauf das noch nicht getan hat):
+
+- **Required reviewers**: sich selbst eintragen und „Prevent self-review“ nicht ankreuzen. Der Store-Job wartet dann, bis Sie im Lauf auf „Review deployments“ klicken (GitHub schickt auch eine E-Mail).
+- **Deployment branches and tags**: „Selected branches and tags“, mit dem Branch `main` (manueller Start) und dem Tag des Stores, etwa `play/v*` (Start per Tag). Keine Produktion von einem anderen Branch.
+
 ## Lizenz
 
 Copyright (C) 2026 Julien Addé

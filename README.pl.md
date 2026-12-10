@@ -229,6 +229,11 @@ Dwa sposoby uruchomienia:
 
 Co jest w produkcji i gdzie: tagi (`git tag --list 'play/*'`, najnowszy na końcu), sekcja „Production” dodawana do każdego wydania GitHub oraz Deployments repozytorium (środowiska `play-production`, `msstore-production`, `snap-stable`, `github-release`). Do produkcji mogą trafić tylko kompilacje, których pipeline opublikował wydanie GitHub, w ciągu 90 dni (tyle przechowywane są artefakty strony w sklepie). Zmienna opcjonalna: `PLAY_PRODUCTION_ROLLOUT` (np. `0.2`) dla stopniowego wdrażania w Google Play. Aplikacja web ma jedną witrynę: podąża za `main`.
 
+**Potwierdzenie przed produkcją** (zalecane): w Settings → Environments, dla każdego z `play-production`, `msstore-production`, `snap-stable`, `github-release` (utwórz je z tymi nazwami, jeśli pierwsze uruchomienie jeszcze tego nie zrobiło):
+
+- **Required reviewers**: dodaj siebie, zostawiając „Prevent self-review” niezaznaczone. Zadanie sklepu czeka wtedy, aż klikniesz „Review deployments” w uruchomieniu (GitHub wysyła też e-mail).
+- **Deployment branches and tags**: „Selected branches and tags”, z gałęzią `main` (uruchomienie ręczne) i tagiem danego sklepu, np. `play/v*` (uruchomienie tagiem). Żadnej produkcji z innej gałęzi.
+
 ## Licencja
 
 Copyright (C) 2026 Julien Addé

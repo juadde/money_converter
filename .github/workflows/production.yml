@@ -23,6 +23,10 @@ name: Production
 # Deployments (environments play-production, msstore-production,
 # snap-stable, github-release).
 #
+# Each store job runs in a GitHub environment: protect them (Settings →
+# Environments, see the README) with yourself as required reviewer and the
+# allowed refs main and <store>/v*, to confirm every production release.
+#
 # The build must be one of this workflow's era: it needs the store listing
 # artifacts of its pipeline run, kept 90 days.
 

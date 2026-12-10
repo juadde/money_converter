@@ -229,6 +229,11 @@ Two ways to start it:
 
 What is in production where: the tags (`git tag --list 'play/*'`, newest last), the "Production" section added to each GitHub release, and the repository's Deployments (environments `play-production`, `msstore-production`, `snap-stable`, `github-release`). Only builds whose pipeline published a GitHub release can go to production, within 90 days (how long the listing artifacts are kept). Optional variable: `PLAY_PRODUCTION_ROLLOUT` (for example `0.2`) for a staged rollout on Google Play. The web app has a single site: it follows `main`.
 
+**Confirmation before production** (recommended): in Settings → Environments, for each of `play-production`, `msstore-production`, `snap-stable`, `github-release` (create them with these names if the first run has not yet done so):
+
+- **Required reviewers**: add yourself, and leave "Prevent self-review" unchecked. The store job then waits until you click "Review deployments" on the run (GitHub also sends you an email).
+- **Deployment branches and tags**: "Selected branches and tags", with the `main` branch (runs by hand) and the tag of that store, such as `play/v*` (runs by tag). No production from another branch.
+
 ## License
 
 Copyright (C) 2026 Julien Addé

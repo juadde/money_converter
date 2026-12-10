@@ -229,6 +229,11 @@ Două moduri de pornire:
 
 Ce este în producție și unde: tag-urile (`git tag --list 'play/*'`, cel mai recent la final), secțiunea „Production” adăugată fiecărui release GitHub și Deployments ale depozitului (mediile `play-production`, `msstore-production`, `snap-stable`, `github-release`). Doar build-urile al căror pipeline a publicat un release GitHub pot trece în producție, în 90 de zile (cât se păstrează artefactele fișei). Variabilă opțională: `PLAY_PRODUCTION_ROLLOUT` (de exemplu `0.2`) pentru o lansare treptată pe Google Play. Aplicația web are un singur site: urmează `main`.
 
+**Confirmare înainte de producție** (recomandat): în Settings → Environments, pentru fiecare dintre `play-production`, `msstore-production`, `snap-stable`, `github-release` (creați-le cu aceste nume dacă prima rulare nu a făcut-o încă):
+
+- **Required reviewers**: adăugați-vă pe dumneavoastră, lăsând „Prevent self-review” nebifat. Jobul magazinului așteaptă atunci să apăsați „Review deployments” în rulare (GitHub trimite și un e-mail).
+- **Deployment branches and tags**: „Selected branches and tags”, cu ramura `main` (pornire manuală) și tagul magazinului, de exemplu `play/v*` (pornire prin tag). Fără producție din altă ramură.
+
 ## Licență
 
 Copyright (C) 2026 Julien Addé

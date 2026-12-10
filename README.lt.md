@@ -229,6 +229,11 @@ Du paleidimo būdai:
 
 Kas kur yra gamyboje: žymos (`git tag --list 'play/*'`, naujausia paskutinė), prie kiekvieno „GitHub“ leidimo pridedamas skyrius „Production“ ir saugyklos „Deployments“ (aplinkos `play-production`, `msstore-production`, `snap-stable`, `github-release`). Į gamybą gali patekti tik tie kompiliavimai, kurių pipeline paskelbė „GitHub“ leidimą, per 90 dienų (tiek saugomi aprašo artefaktai). Neprivalomas kintamasis: `PLAY_PRODUCTION_ROLLOUT` (pvz., `0.2`) palaipsniam išleidimui „Google Play“. Žiniatinklio programa turi vieną svetainę: ji seka `main`.
 
+**Patvirtinimas prieš gamybą** (rekomenduojama): Settings → Environments, kiekvienai iš `play-production`, `msstore-production`, `snap-stable`, `github-release` (sukurkite jas šiais pavadinimais, jei pirmasis vykdymas to dar nepadarė):
+
+- **Required reviewers**: pridėkite save, palikdami „Prevent self-review“ nepažymėtą. Parduotuvės užduotis tada laukia, kol vykdyme spustelėsite „Review deployments“ (GitHub taip pat atsiunčia el. laišką).
+- **Deployment branches and tags**: „Selected branches and tags“, su šaka `main` (paleidimas rankiniu būdu) ir tos parduotuvės žyma, pvz., `play/v*` (paleidimas žyma). Jokios gamybos iš kitos šakos.
+
 ## Licencija
 
 Copyright (C) 2026 Julien Addé
