@@ -129,6 +129,7 @@ class RecordChannelsTest(unittest.TestCase):
             for level in record_channels.LEVELS:
                 self.assertNotEqual(record_channels.describe(store, level), f"{store} {level}")
         self.assertEqual(record_channels.describe("github", "prod"), "GitHub latest release")
+        self.assertEqual(record_channels.describe("web", "prod"), "Web app (root of GitHub Pages)")
 
 
 class CheckOutdatedTest(unittest.TestCase):

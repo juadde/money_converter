@@ -44,6 +44,7 @@ CHANNELS = {
         "preprod": "Snap Store candidate",
         "prod": "Snap Store stable",
     },
+    "web": {"prod": "Web app (root of GitHub Pages)"},
 }
 
 
@@ -75,7 +76,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True)
     parser.add_argument("--level", required=True, choices=LEVELS)
-    parser.add_argument("--stores", required=True, help="comma-separated: github,play,msstore,snap")
+    parser.add_argument("--stores", required=True, help="comma-separated: github,play,msstore,snap,web")
     parser.add_argument("--date", default=datetime.date.today().isoformat())
     args = parser.parse_args()
     stores = [store for store in args.stores.split(",") if store]

@@ -1,0 +1,109 @@
+name: GitHub Pages
+
+# Puts together and deploys the site, from the web app files of the GitHub
+# releases (money-converter-web.zip), without building anything:
+#
+#   /money_converter/        prod: the build of the newest web/prod/ tag
+#                            (until the first one, the edge build)
+#   /money_converter/edge/   edge: the build of the newest release (main)
+#
+# with the privacy policy, the SBOM of each build and the ECB rates of the
+# day (rates.json, also the fallback data source of the apps). Called by the
+# pipeline (ci.yml, new edge build), the Promote workflow (new prod build)
+# and the Scheduled workflow (fresh rates every working day).
+
+on:
+  workflow_call:
+    inputs:
+      prod-tag:
+        description: Release tag of the build to serve at the root (default the newest web/prod/ tag)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    outputs:
+      prod: ${{ steps.site.outputs.prod }}
+      edge: ${{ steps.site.outputs.edge }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROD_TAG: ${{ inputs.prod-tag }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          build_of() { sed -n 's/.*-\([0-9][0-9]*\)$/\1/p' <<< "$1"; }
+          # edge: the newest release; prod: the web/prod/ tag with the
+          # highest build number (to roll back, delete the newer tags).
+          edge=$(gh release list --limit 50 --json tagName \
+            --jq '[.[].tagName | select(test("^v.+-[0-9]+$"))][0] // empty')
+          [ -n "$edge" ] || fail "No release yet."
+          prod=$PROD_TAG
+          if [ -z "$prod" ]; then
+            prod=$(gh api "repos/$GH_REPO/git/matching-refs/tags/web/prod/v" --jq '.[].ref' \
+              | sed 's|^refs/tags/web/prod/||' \
+              | while read -r tag; do echo "$(build_of "$tag") $tag"; done \
+              | sort -n -r | head -n 1 | cut -d' ' -f2)
+          fi
+          if [ -z "$prod" ]; then
+            echo "::notice::No web/prod/ tag yet: the root serves the edge build too."
+            prod=$edge
+          fi
+
+          repo=${GH_REPO#*/}
+          # The files of one build, under the base address it is served at.
+          unpack() {
+            local tag=$1 dir=$2 base=$3
+            mkdir -p "$RUNNER_TEMP/$tag" "$dir"
+            gh release download "$tag" --dir "$RUNNER_TEMP/$tag" --clobber \
+              --pattern money-converter-web.zip --pattern money-converter-web.zip.spdx.json \
+              || fail "Release $tag has no web app (money-converter-web.zip): builds before the edge site cannot be served."
+            unzip -q "$RUNNER_TEMP/$tag/money-converter-web.zip" -d "$dir"
+            grep -q "<base href=\"/$repo/\">" "$dir/index.html" || fail "Unexpected base address in $tag/index.html."
+            sed -i "s|<base href=\"/$repo/\">|<base href=\"$base\">|" "$dir/index.html"
+            cp "$RUNNER_TEMP/$tag/money-converter-web.zip.spdx.json" "$dir/sbom.spdx.json"
+          }
+          unpack "$prod" public "/$repo/"
+          unpack "$edge" public/edge "/$repo/edge/"
+          cp site/privacy.html public/privacy.html
+          python3 tool/ecb_to_json.py --output public/rates.json
+          cp public/rates.json public/edge/rates.json
+          {
+            echo "prod=$prod"
+            echo "edge=$edge"
+          } | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### GitHub Pages"
+            echo ""
+            echo "| Address | Build |"
+            echo "| --- | --- |"
+            echo "| /$repo/ (prod) | $prod |"
+            echo "| /$repo/edge/ (edge) | $edge |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+  deploy:
+    name: Deploy
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

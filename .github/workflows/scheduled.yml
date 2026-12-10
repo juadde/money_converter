@@ -1,9 +1,10 @@
 name: Scheduled
 
 # Every working day after the ECB publication (around 16:00 CET), and by
-# hand: the web app is rebuilt and redeployed with a fresh rates.json, the
-# fallback data source of the apps. (The weekly vulnerability scan is in
-# security.yml.)
+# hand: the site is deployed again with a fresh rates.json (the prod web app
+# at the root, the edge one at /edge/), the fallback data source of the
+# apps. Nothing is built: the web apps come from the GitHub releases. (The
+# weekly vulnerability scan is in security.yml.)
 
 on:
   schedule:
@@ -15,24 +16,10 @@ permissions:
   contents: read
 
 jobs:
-  web:
-    name: Web
-    uses: ./.github/workflows/reusable-web.yml
-
   pages:
     name: GitHub Pages
-    needs: web
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/reusable-pages.yml
     permissions:
+      contents: read
       pages: write
       id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5
-
