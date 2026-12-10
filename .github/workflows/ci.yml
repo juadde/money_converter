@@ -147,7 +147,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - run: flutter test --coverage
+      # Covered lines per file, least covered first, in the job summary.
+      - name: Test coverage
+        run: python3 tool/coverage_summary.py coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
       - name: ECB to JSON script
         run: |
           python3 tool/ecb_to_json.py --input test/fixtures/eurofxref-hist-sample.xml --output /tmp/rates.json
