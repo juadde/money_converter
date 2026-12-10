@@ -13,8 +13,8 @@ final ecbHistoryUri = Uri.parse(
   'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml',
 );
 
-/// JSON copy of the ECB feed, rebuilt by the `Deploy` GitHub workflow and
-/// served by GitHub Pages next to the web app.
+/// JSON copy of the ECB feed, rebuilt every working day by the `Scheduled`
+/// GitHub workflow and served by GitHub Pages next to the web app.
 const defaultFallbackUrl = 'https://juadde.github.io/money_converter/rates.json';
 
 /// Override with `--dart-define=RATES_FALLBACK_URL=...`.

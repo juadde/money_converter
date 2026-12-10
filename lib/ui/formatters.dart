@@ -7,8 +7,17 @@ String _fixed(double value, int digits, String locale) {
   return format.format(value);
 }
 
-/// A converted amount: always two decimals.
-String formatAmount(double value, String locale) => _fixed(value, 2, locale);
+/// Currencies without minor units (ISO 4217): amounts have no decimals.
+const _zeroDecimalCurrencies = {'ISK', 'JPY', 'KMF', 'KRW', 'XAF', 'XOF', 'XPF'};
+
+/// Number of decimals of an amount in [currency]: 0 for the currencies
+/// without minor units (JPY, KRW...), 2 otherwise.
+int currencyDecimals(String currency) =>
+    _zeroDecimalCurrencies.contains(currency) ? 0 : 2;
+
+/// A converted amount, with the decimals of its currency (two by default).
+String formatAmount(double value, String locale, {String? currency}) =>
+    _fixed(value, currency == null ? 2 : currencyDecimals(currency), locale);
 
 /// An exchange rate: more decimals for small values.
 String formatRate(double value, String locale) {
@@ -42,16 +51,61 @@ String formatDate(DateTime date, String locale) =>
 String formatShortDate(DateTime date, String locale) =>
     DateFormat.MMMd(locale).format(date);
 
-/// Reads what the user typed, accepting both `,` and `.` as decimal mark.
-double? parseAmount(String text) {
-  final cleaned =
-      text.replaceAll(RegExp(r'[\s  ]'), '').replaceAll(',', '.');
+/// Decimal mark of [locale]: "." in English, "," in French...
+String decimalSeparatorOf(String locale) =>
+    NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
+
+/// Reads what the user typed, accepting both `,` and `.` as decimal mark and
+/// spaces, `,` or `.` as thousands separators:
+/// - with both marks, the last one is the decimal mark (`1,234.56`,
+///   `1.234,56`);
+/// - a mark repeated between groups of three digits groups thousands
+///   (`1,000,000`);
+/// - a single mark followed by exactly three digits (`1,000`, `1.000`) groups
+///   thousands, unless it is the [decimalSeparator] of the user's language;
+/// - otherwise it is the decimal mark (`12,5`, `0,001`).
+double? parseAmount(String text, {String decimalSeparator = '.'}) {
+  final cleaned = text.replaceAll(RegExp("[\\s\u00a0\u202f'’]"), '');
   if (cleaned.isEmpty) return null;
-  final value = double.tryParse(cleaned);
+  final normalized = _normalizeMarks(cleaned, decimalSeparator);
+  if (normalized == null) return null;
+  final value = double.tryParse(normalized);
   if (value == null || value.isNaN || value.isInfinite || value < 0) {
     return null;
   }
   return value;
+}
+
+String? _normalizeMarks(String text, String decimalSeparator) {
+  if (!RegExp(r'^[0-9.,]+$').hasMatch(text)) return null;
+  final lastComma = text.lastIndexOf(',');
+  final lastDot = text.lastIndexOf('.');
+  if (lastComma >= 0 && lastDot >= 0) {
+    final decimal = lastComma > lastDot ? ',' : '.';
+    final group = decimal == ',' ? '.' : ',';
+    final integerPart = text.substring(0, text.lastIndexOf(decimal));
+    if (integerPart.contains(decimal) || !_isGrouped(integerPart, group)) {
+      return null;
+    }
+    return '${integerPart.replaceAll(group, '')}.'
+        '${text.substring(text.lastIndexOf(decimal) + 1)}';
+  }
+  if (lastComma < 0 && lastDot < 0) return text;
+  final mark = lastComma >= 0 ? ',' : '.';
+  final grouped = _isGrouped(text, mark) && text.contains(mark);
+  if (mark.allMatches(text).length > 1) {
+    return grouped ? text.replaceAll(mark, '') : null;
+  }
+  if (grouped && mark != decimalSeparator) return text.replaceAll(mark, '');
+  return text.replaceAll(mark, '.');
+}
+
+/// True when [text] is digits, possibly grouped by three with [mark]
+/// (`1,234,567`); the first group does not start with 0.
+bool _isGrouped(String text, String mark) {
+  if (!text.contains(mark)) return RegExp(r'^[0-9]+$').hasMatch(text);
+  final escaped = RegExp.escape(mark);
+  return RegExp('^[1-9][0-9]{0,2}($escaped[0-9]{3})+\$').hasMatch(text);
 }
 
 /// Country whose flag stands for a currency: the first two letters of an

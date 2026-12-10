@@ -83,9 +83,39 @@ void main() {
       expect(parseAmount('1,2,3'), isNull);
     });
 
+    test('parseAmount reads thousands separators', () {
+      // A single mark followed by three digits groups thousands, unless it
+      // is the decimal mark of the language.
+      expect(parseAmount('1,000'), 1000);
+      expect(parseAmount('1,000', decimalSeparator: ','), 1.0);
+      expect(parseAmount('1.000', decimalSeparator: ','), 1000);
+      expect(parseAmount('1.000'), 1.0);
+      // With both marks, the last one is the decimal mark.
+      expect(parseAmount('1,234.56'), 1234.56);
+      expect(parseAmount('1.234,56', decimalSeparator: ','), 1234.56);
+      expect(parseAmount('1.234.567,8'), 1234567.8);
+      expect(parseAmount('1,000,000'), 1000000);
+      expect(parseAmount("1'000"), 1000);
+      expect(parseAmount('1\u202f000,5', decimalSeparator: ','), 1000.5);
+      // A leading zero is never a thousands group.
+      expect(parseAmount('0,001'), 0.001);
+      expect(parseAmount('1,23,456.7'), isNull);
+      expect(parseAmount('12,345.6.7'), isNull);
+    });
+
+    test('decimal mark of each language', () {
+      expect(decimalSeparatorOf('en'), '.');
+      expect(decimalSeparatorOf('fr'), ',');
+      expect(decimalSeparatorOf('de'), ',');
+    });
+
     test('formats amounts and rates per locale', () {
       expect(formatAmount(1234.5, 'en'), '1,234.50');
       expect(formatAmount(0.5, 'fr'), '0,50');
+      expect(formatAmount(7712.5, 'en', currency: 'JPY'), '7,713');
+      expect(formatAmount(7712.5, 'en', currency: 'USD'), '7,712.50');
+      expect(currencyDecimals('KRW'), 0);
+      expect(currencyDecimals('EUR'), 2);
       expect(formatRate(0.051234, 'en'), '0.05123');
       expect(formatRate(1.23456, 'en'), '1.2346');
       expect(formatPercent(1.5, 'en'), '+1.50 %');
