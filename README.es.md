@@ -79,7 +79,8 @@ dart run flutter_launcher_icons
 
 ## Integración y despliegue continuos
 
-- **Pipeline** (`.github/workflows/ci.yml`), en cada PR, cada push a `main` y a mano desde la pestaña Actions (eligiendo qué publicar). En paralelo: comprobaciones (análisis, pruebas, ficha de la tienda, paquetes Dart y GitHub Actions al día), análisis de vulnerabilidades y cada build una sola vez: APK y App Bundle de Android, zip y MSIX de Windows, tar.gz y snap de Linux, zip de macOS, `.ipa` de iOS sin firmar, app web, capturas de las tiendas. Después, salvo en pull requests y solo si todo ha pasado: la release de GitHub `v<versión>-<build>`, la app web en GitHub Pages y cada tienda una vez activada (ver «Play Store» y «Windows y Linux»). Un único número de build para todas las plataformas: el número de ejecución de este workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), en cada PR, cada push a `main` y a mano desde la pestaña Actions (eligiendo qué publicar). En paralelo: comprobaciones (análisis, pruebas, pruebas unitarias de los scripts de `tool/`, ficha de la tienda, paquetes Dart y GitHub Actions al día), análisis de vulnerabilidades y cada build una sola vez: APK y App Bundle de Android, zip y MSIX de Windows, tar.gz y snap de Linux, zip de macOS, `.ipa` de iOS sin firmar, app web, capturas de las tiendas. Después, salvo en pull requests y solo si todo ha pasado: la pre-release de GitHub `v<versión>-<build>`, la app web en GitHub Pages y el canal de prueba de cada tienda una vez activado (pista de pruebas de Google Play, paquete piloto de Microsoft Store, `edge` de la Snap Store). Un único número de build para todas las plataformas: el número de ejecución de este workflow.
+- **Production** (`.github/workflows/production.yml`): pasa uno de esos builds a producción, tienda por tienda, y lo marca con una etiqueta (ver «Paso a producción»).
 - **Scheduled** (`.github/workflows/scheduled.yml`): cada día laborable tras la publicación del BCE, redespliegue web con un `rates.json` actualizado.
 - **Security** (`.github/workflows/security.yml`): análisis de vulnerabilidades cada lunes y a mano; el pipeline también lo ejecuta en cada PR y push.
 - Piezas compartidas: `.github/actions/` (instalación de Flutter, clave de subida de Android, issues de las tiendas) y el workflow reutilizable `reusable-web.yml`.
@@ -104,19 +105,19 @@ Ajuste único: Settings → Code security → activar «Private vulnerability re
 
 ## Play Store
 
-El pipeline genera un Android App Bundle (`.aab`) firmado con la clave de subida y lo publica en Google Play con [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), junto con la ficha completa: textos, novedades, icono, gráfico de funciones y capturas. El `versionCode` es el número de ejecución del workflow, así que aumenta con cada subida. El ID de la app es `com.juadde.moneyconverter`; ya no se puede cambiar una vez creada la app en Google Play.
+El pipeline genera un Android App Bundle (`.aab`) firmado con la clave de subida y lo sube con sus novedades a una pista de pruebas de Google Play con [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/). El workflow `Production` publica después ese mismo build en producción con toda la ficha: textos, icono, gráfico de funciones y capturas (ver «Paso a producción»). El `versionCode` es el número de ejecución del workflow, así que aumenta con cada subida. El ID de la app es `com.juadde.moneyconverter`; ya no puede cambiar una vez que la app existe en Google Play.
 
 | Disparador | Qué ocurre |
 | --- | --- |
-| Push a `main` | Nada mientras la variable `PLAY_STORE_ENABLED` no sea `true`; después, subida al canal `PLAY_TRACK` (`internal` por defecto) |
-| Ejecución manual (pestaña Actions) | Build y subida al canal elegido; sin cuenta de servicio, el bundle solo está disponible como artefacto de la ejecución |
+| Push a `main` | Nada mientras la variable `PLAY_STORE_ENABLED` no sea `true`; después, subida a la pista de pruebas `PLAY_TRACK` (`internal` por defecto), sin la ficha |
+| Ejecución manual (pestaña Actions) | Build y subida a la pista de pruebas elegida; sin cuenta de servicio, el bundle solo está disponible como artefacto de la ejecución |
 | Pull request | Build firmado con una clave desechable, no se sube nada |
 
 Si Google Play no acepta enviar los cambios a revisión automáticamente (app sujeta a revisión, publicación gestionada, cambios pendientes en Play Console), la versión se sube sin enviarse a revisión y un issue pide seleccionar «Enviar a revisión» en Play Console (`tool/play_publish.sh`).
 
 ### Ficha del Play Store
 
-Toda la ficha está en el repositorio y se publica con cada versión, para los 8 idiomas (`fastlane/metadata/android/<idioma>/`):
+Toda la ficha está en el repositorio y se publica con cada paso a producción, para los 8 idiomas (`fastlane/metadata/android/<idioma>/`):
 
 | Archivo | Contenido | Límite |
 | --- | --- | --- |
@@ -157,7 +158,7 @@ flutter test --update-goldens screenshots/
 
 6. **Activar las subidas automáticas** (Settings → Secrets and variables → Actions → Variables):
    - `PLAY_STORE_ENABLED` = `true`
-   - `PLAY_TRACK` (opcional): `internal`, `alpha` (prueba cerrada), `beta` (prueba abierta) o `production`
+   - `PLAY_TRACK` (opcional): `internal`, `alpha` (prueba cerrada) o `beta` (prueba abierta); la producción pasa por el workflow `Production`
    - `PLAY_RELEASE_STATUS` (opcional): `completed` por defecto; usar `draft` mientras la app no se haya publicado nunca, si no Google rechaza la subida.
 
 ### Conviene saber
@@ -176,7 +177,7 @@ Ambos paquetes están siempre disponibles como artefactos de la ejecución. La p
 
 | Disparador | Snap Store | Microsoft Store |
 | --- | --- | --- |
-| Push a `main` | Si la variable `SNAP_STORE_ENABLED` es `true` | Si la variable `MSSTORE_ENABLED` es `true` |
+| Push a `main` | Si la variable `SNAP_STORE_ENABLED` es `true`: canal `SNAP_CHANNEL` (`edge`) | Si la variable `MSSTORE_ENABLED` es `true` y hay un paquete piloto definido (`MSSTORE_FLIGHT_ID`) |
 | Ejecución manual (pestaña Actions) | Si las credenciales están configuradas | Si las credenciales están configuradas |
 | Pull request | Nunca (solo build) | Nunca (solo build) |
 
@@ -191,8 +192,8 @@ Ambos paquetes están siempre disponibles como artefactos de la ejecución. La p
 
 3. Guardar la salida en el secreto `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Activar la publicación automática: variable `SNAP_STORE_ENABLED` = `true`.
-5. Opcional: la variable `SNAP_CHANNEL` elige el canal (`edge` por defecto, después `beta`, `candidate` o `stable`).
-6. Ficha: el pipeline incluye en cada snap los textos en inglés (resumen y descripción de la ficha de Google Play), el icono, la licencia y los enlaces (`tool/snap_metadata.py`), y la tienda los aplica al publicar: comprobar que «Update metadata on release» está activado en la página de la ficha del snap. La Snap Store no tiene API para capturas: cuando cambien, subir a mano las del artefacto `snap-listing-…` (capturas y el banner de 1920 × 640 `store/snap/banner.png`).
+5. Opcional: la variable `SNAP_CHANNEL` elige el canal de prueba de `main` (`edge` por defecto, `beta` o `candidate`); `stable` pasa por el workflow `Production`.
+6. Ficha: el pipeline incluye en cada snap los textos en inglés (resumen y descripción de la ficha de Google Play), el icono, la licencia y los enlaces (`tool/snap_metadata.py`), y la tienda los aplica cuando una revisión se publica en `stable`: comprobar que «Update metadata on release» está activado en la página de la ficha del snap. La Snap Store no tiene API para capturas: cuando cambien, subir a mano las del artefacto `snap-listing-…` (capturas y el banner de 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (una sola vez)
 
@@ -206,7 +207,27 @@ Ambos paquetes están siempre disponibles como artefactos de la ejecución. La p
 4. Asociar un directorio de Microsoft Entra ID (Azure AD) a la cuenta de Partner Center, crear en él una aplicación con el rol «Manager» y guardar en **secretos** de GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Activar la publicación automática: variable `MSSTORE_ENABLED` = `true`.
 
-A partir de ahí, cada push a `main` envía un nuevo envío (versión `2.0.<número de ejecución>.0`) con toda la ficha de los 8 idiomas: textos, novedades, funciones, términos de búsqueda, capturas del día y logotipos (`tool/msstore_submit.py`, API de envío de Microsoft Store). Si un envío sigue pendiente (en certificación, publicándose o como borrador abierto en Partner Center), no se envía nada y se abre un issue: la tienda solo acepta un envío pendiente.
+La producción pasa por el workflow `Production`: un nuevo envío (versión `2.0.<build>.0`) con toda la ficha de los 8 idiomas: textos, novedades, funciones, términos de búsqueda, capturas y logotipos de ese build (`tool/msstore_submit.py`, API de envío de Microsoft Store). Si un envío sigue pendiente (en certificación, publicándose o como borrador abierto en Partner Center), no se envía nada y se abre un issue: la tienda solo acepta un envío pendiente.
+
+**Beta (paquete piloto).** Una vez publicada la app, Partner Center → la app → Paquetes piloto («Package flights») permite crear uno para un grupo de usuarios conocidos (direcciones de cuenta Microsoft de los testers). Poner su ID en la variable `MSSTORE_FLIGHT_ID`: cada push a `main` envía entonces su paquete a ese piloto (solo el paquete: los pilotos no tienen ficha). Los testers del grupo reciben esa versión desde la tienda; los demás conservan la de producción.
+
+## Paso a producción
+
+`main` solo alimenta los canales de prueba. Para pasar un build a producción, usar el workflow `Production` (`.github/workflows/production.yml`). No genera nada: publica, tienda por tienda, el mismo build que ha pasado por los canales de prueba.
+
+| Tienda (prefijo de la etiqueta) | Canal de prueba, desde `main` | Producción |
+| --- | --- | --- |
+| `github` | Pre-release `v<versión>-<build>` | Marcada como última release |
+| `play` | Pista `PLAY_TRACK` (`internal`) | Pista de producción, con la ficha de ese build (`tool/play_release.py`) |
+| `msstore` | Paquete piloto `MSSTORE_FLIGHT_ID` | Envío de producción con toda la ficha |
+| `snap` | Canal `SNAP_CHANNEL` (`edge`) | La misma revisión publicada en `stable` (`tool/snap_promote.py`) |
+
+Dos formas de lanzarlo:
+
+- **A mano**: Actions → Production → Run workflow, elegir el build (`latest`, o una etiqueta de release como `v2.0.0-87`) y las tiendas. El workflow pone entonces la etiqueta `<tienda>/<etiqueta de release>` en el commit.
+- **Con una etiqueta**: `git tag play/v2.0.0-87 v2.0.0-87 && git push origin play/v2.0.0-87` (una etiqueta por tienda, en el commit de ese build).
+
+Qué está en producción y dónde: las etiquetas (`git tag --list 'play/*'`, la más reciente al final), la sección «Production» añadida a cada release de GitHub, y los Deployments del repositorio (entornos `play-production`, `msstore-production`, `snap-stable`, `github-release`). Solo los builds cuyo pipeline publicó una release de GitHub pueden pasar a producción, en un plazo de 90 días (lo que se conservan los artefactos de la ficha). Variable opcional: `PLAY_PRODUCTION_ROLLOUT` (por ejemplo `0.2`) para un lanzamiento progresivo en Google Play. La app web tiene un único sitio: sigue `main`.
 
 ## Licencia
 

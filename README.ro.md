@@ -79,7 +79,8 @@ dart run flutter_launcher_icons
 
 ## Integrare și livrare continuă
 
-- **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz și snap Linux, zip macOS, `.ipa` iOS nesemnat, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: release-ul GitHub `v<versiune>-<build>`, aplicația web pe GitHub Pages și fiecare magazin după activare (vezi „Play Store” și „Windows și Linux”). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste, teste unitare ale scripturilor din `tool/`, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz și snap Linux, zip macOS, `.ipa` iOS nesemnat, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: pre-release-ul GitHub `v<versiune>-<build>`, aplicația web pe GitHub Pages și canalul de test al fiecărui magazin după activare (pista de testare Google Play, package flight Microsoft Store, `edge` în Snap Store). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
+- **Production** (`.github/workflows/production.yml`): trece unul dintre aceste build-uri în producție, magazin cu magazin, și îl marchează cu un tag (vezi „Lansări în producție”).
 - **Scheduled** (`.github/workflows/scheduled.yml`): în fiecare zi lucrătoare după publicarea BCE, redistribuirea web cu un `rates.json` la zi.
 - **Security** (`.github/workflows/security.yml`): scanarea vulnerabilităților în fiecare luni și manual; pipeline-ul o rulează și la fiecare PR și push.
 - Componente comune: `.github/actions/` (instalarea Flutter, cheia de încărcare Android, issue-urile magazinelor) și workflow-ul reutilizabil `reusable-web.yml`.
@@ -104,19 +105,19 @@ Setare unică: Settings → Code security → se activează „Private vulnerabi
 
 ## Play Store
 
-Pipeline-ul creează un Android App Bundle (`.aab`) semnat cu cheia de încărcare și îl publică pe Google Play cu [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), împreună cu fișa completă din magazin: texte, noutăți, pictogramă, grafică de prezentare și capturi de ecran. `versionCode` este numărul de rulare al workflow-ului, deci crește la fiecare încărcare. ID-ul aplicației este `com.juadde.moneyconverter`; nu mai poate fi schimbat după crearea aplicației pe Google Play.
+Pipeline-ul creează un Android App Bundle (`.aab`) semnat cu cheia de încărcare și îl încarcă, cu noutățile lui, pe o pistă de testare Google Play cu [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/). Workflow-ul `Production` publică apoi același build în producție, cu întreaga fișă: texte, pictogramă, imagine prezentată și capturi (vezi „Lansări în producție”). `versionCode` este numărul de rulare al workflow-ului, deci crește la fiecare încărcare. ID-ul aplicației este `com.juadde.moneyconverter`; nu se mai poate schimba după ce aplicația există pe Google Play.
 
 | Declanșator | Ce se întâmplă |
 | --- | --- |
-| Push pe `main` | Nimic cât timp variabila `PLAY_STORE_ENABLED` nu este `true`; apoi încărcare pe canalul `PLAY_TRACK` (implicit `internal`) |
-| Rulare manuală (fila Actions) | Build și încărcare pe canalul ales; fără cont de serviciu, bundle-ul este disponibil doar ca artefact al rulării |
+| Push pe `main` | Nimic cât timp variabila `PLAY_STORE_ENABLED` nu este `true`; apoi încărcare pe pista de testare `PLAY_TRACK` (implicit `internal`), fără fișă |
+| Rulare manuală (fila Actions) | Build și încărcare pe pista de testare aleasă; fără cont de serviciu, bundle-ul este disponibil doar ca artefact al rulării |
 | Pull request | Build semnat cu o cheie de unică folosință, nu se încarcă nimic |
 
 Dacă Google Play nu acceptă trimiterea automată a modificărilor la examinare (aplicație supusă examinării, publicare gestionată, modificări în așteptare în Play Console), versiunea este încărcată fără a fi trimisă la examinare, iar un issue cere selectarea opțiunii „Trimite spre examinare” în Play Console (`tool/play_publish.sh`).
 
 ### Fișa din Play Store
 
-Întreaga fișă se află în depozit și se publică odată cu fiecare versiune, pentru cele 8 limbi (`fastlane/metadata/android/<limbă>/`):
+Întreaga fișă se află în depozit și se publică la fiecare lansare în producție, pentru cele 8 limbi (`fastlane/metadata/android/<limbă>/`):
 
 | Fișier | Conținut | Limită |
 | --- | --- | --- |
@@ -157,7 +158,7 @@ flutter test --update-goldens screenshots/
 
 6. **Activarea încărcărilor automate** (Settings → Secrets and variables → Actions → Variables):
    - `PLAY_STORE_ENABLED` = `true`
-   - `PLAY_TRACK` (opțional): `internal`, `alpha` (testare închisă), `beta` (testare deschisă) sau `production`
+   - `PLAY_TRACK` (opțional): `internal`, `alpha` (testare închisă) sau `beta` (testare deschisă); producția trece prin workflow-ul `Production`
    - `PLAY_RELEASE_STATUS` (opțional): implicit `completed`; se folosește `draft` cât timp aplicația nu a fost niciodată publicată, altfel Google respinge încărcarea.
 
 ### Bine de știut
@@ -176,7 +177,7 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 
 | Declanșator | Snap Store | Microsoft Store |
 | --- | --- | --- |
-| Push pe `main` | Dacă variabila `SNAP_STORE_ENABLED` este `true` | Dacă variabila `MSSTORE_ENABLED` este `true` |
+| Push pe `main` | Când variabila `SNAP_STORE_ENABLED` este `true`: canalul `SNAP_CHANNEL` (`edge`) | Când variabila `MSSTORE_ENABLED` este `true` și este definit un package flight (`MSSTORE_FLIGHT_ID`) |
 | Rulare manuală (fila Actions) | Dacă datele de autentificare sunt configurate | Dacă datele de autentificare sunt configurate |
 | Pull request | Niciodată (doar build) | Niciodată (doar build) |
 
@@ -191,8 +192,8 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 
 3. Rezultatul se pune în secretul `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Se activează publicarea automată: variabila `SNAP_STORE_ENABLED` = `true`.
-5. Opțional: variabila `SNAP_CHANNEL` alege canalul (implicit `edge`, apoi `beta`, `candidate` sau `stable`).
-6. Fișa: pipeline-ul pune în fiecare snap textele în engleză (rezumatul și descrierea din fișa Google Play), pictograma, licența și linkurile (`tool/snap_metadata.py`), iar magazinul le aplică la publicare: se verifică faptul că „Update metadata on release” este activat pe pagina fișei snap-ului. Snap Store nu are API pentru capturi: când se schimbă, se încarcă manual cele din artefactul `snap-listing-…` (capturi și bannerul 1920 × 640 `store/snap/banner.png`).
+5. Opțional: variabila `SNAP_CHANNEL` alege canalul de test al `main` (implicit `edge`, `beta` sau `candidate`); `stable` trece prin workflow-ul `Production`.
+6. Fișa: pipeline-ul pune în fiecare snap textele în engleză (rezumatul și descrierea din fișa Google Play), pictograma, licența și linkurile (`tool/snap_metadata.py`), iar magazinul le aplică atunci când o revizie este publicată pe `stable`: se verifică faptul că „Update metadata on release” este activat pe pagina fișei snap-ului. Snap Store nu are API pentru capturi: când se schimbă, se încarcă manual cele din artefactul `snap-listing-…` (capturi și bannerul 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (o singură dată)
 
@@ -206,7 +207,27 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 4. Se asociază un director Microsoft Entra ID (Azure AD) cu contul Partner Center, se creează în el o aplicație cu rolul „Manager”, apoi se pun în **secretele** GitHub: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Se activează publicarea automată: variabila `MSSTORE_ENABLED` = `true`.
 
-De atunci, fiecare push pe `main` trimite o nouă trimitere (versiunea `2.0.<număr de rulare>.0`) cu întreaga fișă a celor 8 limbi: texte, noutăți, funcții, termeni de căutare, capturile zilei și logouri (`tool/msstore_submit.py`, API-ul de trimitere Microsoft Store). Dacă o trimitere este încă în așteptare (în certificare, în curs de publicare sau ciornă deschisă în Partner Center), nu se trimite nimic și se deschide un issue: magazinul acceptă o singură trimitere în așteptare.
+Producția trece prin workflow-ul `Production`: o nouă trimitere (versiunea `2.0.<build>.0`) cu întreaga fișă a celor 8 limbi: texte, noutăți, funcții, termeni de căutare, capturile și logourile acelui build (`tool/msstore_submit.py`, API-ul de trimitere Microsoft Store). Dacă o trimitere este încă în așteptare (în certificare, în curs de publicare sau ciornă deschisă în Partner Center), nu se trimite nimic și se deschide un issue: magazinul acceptă o singură trimitere în așteptare.
+
+**Beta (package flight).** După publicarea aplicației, Partner Center → aplicația → Package flights permite crearea unui flight pentru un grup de utilizatori cunoscuți (adresele conturilor Microsoft ale testerilor). ID-ul lui se pune în variabila `MSSTORE_FLIGHT_ID`: fiecare push pe `main` trimite atunci pachetul în acel flight (doar pachetul: flight-urile nu au fișă proprie). Testerii din grup primesc această versiune din magazin; ceilalți păstrează versiunea de producție.
+
+## Lansări în producție
+
+`main` alimentează doar canalele de test. Pentru a trece un build în producție, se folosește workflow-ul `Production` (`.github/workflows/production.yml`). Nu construiește nimic: publică, magazin cu magazin, exact build-ul care a trecut prin canalele de test.
+
+| Magazin (prefixul tag-ului) | Canal de test, din `main` | Producție |
+| --- | --- | --- |
+| `github` | Pre-release `v<versiune>-<build>` | Marcat drept cel mai recent release |
+| `play` | Pista `PLAY_TRACK` (`internal`) | Pista de producție, cu fișa acelui build (`tool/play_release.py`) |
+| `msstore` | Package flight `MSSTORE_FLIGHT_ID` | Trimitere de producție cu întreaga fișă |
+| `snap` | Canalul `SNAP_CHANNEL` (`edge`) | Aceeași revizie publicată pe `stable` (`tool/snap_promote.py`) |
+
+Două moduri de pornire:
+
+- **Manual**: Actions → Production → Run workflow, se alege build-ul (`latest` sau un tag de release, de exemplu `v2.0.0-87`) și magazinele. Workflow-ul pune apoi tag-ul `<magazin>/<tag de release>` pe commit.
+- **Cu un tag**: `git tag play/v2.0.0-87 v2.0.0-87 && git push origin play/v2.0.0-87` (un tag pentru fiecare magazin, pe commit-ul acelui build).
+
+Ce este în producție și unde: tag-urile (`git tag --list 'play/*'`, cel mai recent la final), secțiunea „Production” adăugată fiecărui release GitHub și Deployments ale depozitului (mediile `play-production`, `msstore-production`, `snap-stable`, `github-release`). Doar build-urile al căror pipeline a publicat un release GitHub pot trece în producție, în 90 de zile (cât se păstrează artefactele fișei). Variabilă opțională: `PLAY_PRODUCTION_ROLLOUT` (de exemplu `0.2`) pentru o lansare treptată pe Google Play. Aplicația web are un singur site: urmează `main`.
 
 ## Licență
 

@@ -5,30 +5,34 @@ name: Pipeline
 #   version ─┬─ checks (analysis, tests, store listing, up-to-date versions)
 #            ├─ security (vulnerability scan)
 #            ├─ android (APK + AAB)  ─┐
-#            ├─ windows (zip + MSIX)  ├─ release (GitHub release, attestations)
+#            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release, attestations)
 #            ├─ linux (tar.gz) ─ snap ├─ pages (web app)
-#            ├─ macos (zip)           ├─ play (Google Play)
-#            ├─ ios (unsigned .ipa)   ├─ msstore (Microsoft Store)
-#            ├─ web                   └─ snap (Snap Store)
+#            ├─ macos (zip)           ├─ play (Google Play testing track)
+#            ├─ ios (unsigned .ipa)   ├─ msstore (Microsoft Store package flight)
+#            ├─ web                   └─ snap (Snap Store test channel)
 #            └─ screenshots
 #
 # - pull request: checks and every build (Android signed with a throwaway
 #   key), nothing is published;
-# - push on main: everything, then the GitHub release and the web app; each
-#   store once its variable is "true" (PLAY_STORE_ENABLED, MSSTORE_ENABLED,
-#   SNAP_STORE_ENABLED) and its credentials are set;
+# - push on main: everything, then the GitHub pre-release and the web app;
+#   each store's test channel once its variable is "true"
+#   (PLAY_STORE_ENABLED, MSSTORE_ENABLED, SNAP_STORE_ENABLED) and its
+#   credentials are set: Google Play PLAY_TRACK (internal), Microsoft Store
+#   package flight MSSTORE_FLIGHT_ID, Snap Store SNAP_CHANNEL (edge);
 # - manual run (Actions tab): pick what to publish.
+#
+# Production is never reached from here: the Production workflow
+# (production.yml) puts a build of this pipeline in production, store by
+# store, and tags it <store>/v<version>-<build>.
 #
 # Nothing is published unless the checks, the scan and every build pass.
 # One build number for everything: the run number of this workflow (this
 # file keeps the name ci.yml so that it carries on from the numbers already
 # used by the stores). Version names come from pubspec.yaml.
 #
-# Store listings are sent with each version: Google Play (fastlane) and the
-# Microsoft Store (submission API) get the texts, release notes and
-# screenshots of the 8 languages; the snap carries its English texts, icon
-# and links (the Snap Store has no API for screenshots: snap-listing-<build>
-# artifact to upload by hand).
+# The store listings (texts, screenshots of the day...) are built here and
+# kept 90 days as artifacts; the Production workflow sends them with the
+# production release (the test channels share the production listing).
 #
 # A store upload that needs the owner (Microsoft Store submission already
 # pending, Google Play changes to send for review) does not fail the run: it
@@ -43,7 +47,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: GitHub release
+        description: GitHub pre-release
         type: boolean
         default: true
       web:
@@ -51,20 +55,20 @@ on:
         type: boolean
         default: true
       play:
-        description: Google Play
+        description: Google Play (testing track)
         type: boolean
         default: true
       play-track:
         description: Google Play track
         type: choice
-        options: [internal, alpha, beta, production]
+        options: [internal, alpha, beta]
         default: internal
       msstore:
-        description: Microsoft Store
+        description: Microsoft Store (package flight)
         type: boolean
         default: true
       snap:
-        description: Snap Store
+        description: Snap Store (test channel)
         type: boolean
         default: true
 
@@ -89,7 +93,9 @@ jobs:
       play: ${{ steps.plan.outputs.play }}
       play-track: ${{ steps.plan.outputs.play-track }}
       msstore: ${{ steps.plan.outputs.msstore }}
+      msstore-flight: ${{ steps.plan.outputs.msstore-flight }}
       snap: ${{ steps.plan.outputs.snap }}
+      snap-channel: ${{ steps.plan.outputs.snap-channel }}
     steps:
       - uses: actions/checkout@v7
       - id: plan
@@ -106,6 +112,8 @@ jobs:
           MSSTORE_ENABLED: ${{ vars.MSSTORE_ENABLED }}
           SNAP_ENABLED: ${{ vars.SNAP_STORE_ENABLED }}
           PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+          MSSTORE_FLIGHT_ID: ${{ vars.MSSTORE_FLIGHT_ID }}
+          SNAP_CHANNEL: ${{ vars.SNAP_CHANNEL }}
           HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
           HAS_MSSTORE: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET != '' }}
           HAS_SNAP: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
@@ -132,6 +140,21 @@ jobs:
           done
           [ "$release" = true ] || release=false
           [ "$web" = true ] || web=false
+          # Test channels only: production goes through production.yml.
+          track=${IN_TRACK:-${PLAY_TRACK:-internal}}
+          channel=${SNAP_CHANNEL:-edge}
+          if [ "$play" = true ] && [ "$track" = production ]; then
+            echo "::warning::Google Play: PLAY_TRACK is production, but production goes through the Production workflow. Set PLAY_TRACK to internal, alpha or beta; skipped."
+            play=false
+          fi
+          if [ "$msstore" = true ] && [ -z "$MSSTORE_FLIGHT_ID" ]; then
+            echo "::notice::Microsoft Store: no package flight (MSSTORE_FLIGHT_ID), nothing sent; production goes through the Production workflow."
+            msstore=false
+          fi
+          if [ "$snap" = true ] && [ "${channel##*/}" = stable ]; then
+            echo "::warning::Snap Store: SNAP_CHANNEL is stable, but stable goes through the Production workflow. Use edge, beta or candidate; skipped."
+            snap=false
+          fi
           {
             echo "name=$name"
             echo "build=$BUILD"
@@ -140,14 +163,16 @@ jobs:
             echo "release=$release"
             echo "web=$web"
             echo "play=$play"
-            echo "play-track=${IN_TRACK:-${PLAY_TRACK:-internal}}"
+            echo "play-track=$track"
             echo "msstore=$msstore"
+            echo "msstore-flight=$MSSTORE_FLIGHT_ID"
             echo "snap=$snap"
+            echo "snap-channel=$channel"
           } | tee -a "$GITHUB_OUTPUT"
           {
             echo "### Money Converter ${name}, build ${BUILD}"
             echo ""
-            echo "| GitHub release | Web app | Google Play | Microsoft Store | Snap Store |"
+            echo "| GitHub pre-release | Web app | Google Play ($track) | Microsoft Store (flight) | Snap Store ($channel) |"
             echo "| --- | --- | --- | --- | --- |"
             echo "| $release | $web | $play | $msstore | $snap |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -166,6 +191,8 @@ jobs:
           python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert len(d['days']) == 3, d"
       - name: Store listing texts and graphics
         run: python3 tool/check_store_metadata.py
+      - name: Unit tests of the tool scripts
+        run: python3 -m unittest discover -s tool/tests -v
       # Fails when a Dart package is below its newest usable version (raise
       # the constraint in pubspec.yaml) or is discontinued.
       - name: Dart packages up to date (flutter pub outdated)
@@ -283,7 +310,7 @@ jobs:
         with:
           name: windows
           path: dist
-          retention-days: 30
+          retention-days: 90
 
   linux:
     name: Linux
@@ -456,22 +483,25 @@ jobs:
         with:
           name: play-store-listing
           path: fastlane/metadata/android
-          retention-days: 30
-      # Used by the Microsoft Store job; unzipped, it also gives the
-      # msstore-listing folder to import as is in Partner Center.
+          retention-days: 90
+      # Kept 90 days for the Production workflow (Google Play and Microsoft
+      # Store listings); unzipped, it also gives the msstore-listing folder
+      # to import as is in Partner Center.
       - uses: actions/upload-artifact@v7
         with:
           name: windows-store-listing-${{ needs.version.outputs.build }}
           path: build/msstore
-          retention-days: 30
+          retention-days: 90
       - uses: actions/upload-artifact@v7
         with:
           name: snap-listing-${{ needs.version.outputs.build }}
           path: build/snap-listing
           retention-days: 30
 
+  # Every build of main is a pre-release; the Production workflow marks the
+  # one put in production as the latest release (github/ tags).
   release:
-    name: GitHub release
+    name: GitHub pre-release
     # Only when every check and every build passed: the release always has
     # all the files.
     needs: [version, checks, security, android, windows, linux, linux-snap, macos, ios]
@@ -572,8 +602,8 @@ jobs:
             --title "Money Converter ${NAME} (build ${BUILD})" \
             --notes-file notes.md \
             --target "$GITHUB_SHA" \
-            --latest
-          echo "Release $TAG created" >> "$GITHUB_STEP_SUMMARY"
+            --prerelease
+          echo "Pre-release $TAG created" >> "$GITHUB_STEP_SUMMARY"
 
   pages:
     name: GitHub Pages
@@ -593,9 +623,11 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v5
 
+  # The bundle and its release notes go to the testing track; the store
+  # listing, shared by every track, goes with production releases.
   play:
-    name: Google Play
-    needs: [version, checks, security, android, screenshots]
+    name: Google Play (testing)
+    needs: [version, checks, security, android]
     if: needs.version.outputs.play == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -604,22 +636,22 @@ jobs:
     concurrency:
       group: play-store
       cancel-in-progress: false
+    environment:
+      name: play-${{ needs.version.outputs.play-track }}
+      url: https://play.google.com/apps/testing/com.juadde.moneyconverter
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: android
           path: dist
-      - uses: actions/download-artifact@v8
-        with:
-          name: play-store-listing
-          path: fastlane/metadata/android
       - run: sudo gem install fastlane --no-document
-      - name: Publish the bundle and the store listing
+      - name: Upload the bundle to the testing track
         id: publish
         env:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           PACKAGE_NAME: com.juadde.moneyconverter
+          MODE: testing
           AAB: dist/money-converter-android.aab
           TRACK: ${{ needs.version.outputs.play-track }}
           STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
@@ -644,62 +676,64 @@ jobs:
           action: close
           token: ${{ github.token }}
 
+  # The Store's beta channel: a package flight, for the testers of its known
+  # user group. Flights have no listing; the production submission with the
+  # whole listing goes through the Production workflow.
   msstore:
-    name: Microsoft Store
-    needs: [version, checks, security, windows, screenshots]
+    name: Microsoft Store (flight)
+    needs: [version, checks, security, windows]
     if: needs.version.outputs.msstore == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
     concurrency:
-      group: msstore
+      group: msstore-flight
       cancel-in-progress: false
+    environment:
+      name: msstore-flight
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: windows
           path: dist
-      - uses: actions/download-artifact@v8
-        with:
-          name: windows-store-listing-${{ needs.version.outputs.build }}
-          path: build/msstore
-      # The package and the whole listing of the 8 languages (texts, release
-      # notes, screenshots, logos), through the Microsoft Store submission
-      # API. Only one submission can be pending: if one is, nothing is sent
-      # and an issue is opened instead of failing.
-      - name: Submit the package and the store listing
+      # Only one submission can be pending per flight: if one is, nothing
+      # is sent and an issue is opened instead of failing.
+      - name: Send the package to the flight
         id: submit
         env:
           TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
           CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
           PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          FLIGHT_ID: ${{ needs.version.outputs.msstore-flight }}
         run: >-
           python3 tool/msstore_submit.py
           --package dist/money-converter-windows-x64.msix
-          --listing build/msstore/msstore-listing
+          --flight "$FLIGHT_ID"
       - if: steps.submit.outputs.result == 'skipped'
         uses: ./.github/actions/store-issue
         with:
-          store: msstore
+          store: msstore-flight
           action: open
-          title: 'Microsoft Store: version not sent'
+          title: 'Microsoft Store: version not sent to the flight'
           body: >-
             Version ${{ needs.version.outputs.name }} (build
             ${{ needs.version.outputs.build }}) was not sent to the Microsoft
-            Store. ${{ steps.submit.outputs.reason }}
+            Store package flight. ${{ steps.submit.outputs.reason }}
           token: ${{ github.token }}
       - if: steps.submit.outputs.result == 'published'
         uses: ./.github/actions/store-issue
         with:
-          store: msstore
+          store: msstore-flight
           action: close
           token: ${{ github.token }}
 
+  # A test channel (edge by default); stable goes through the Production
+  # workflow, which releases this very revision.
   snap:
-    name: Snap Store
+    name: Snap Store (${{ needs.version.outputs.snap-channel }})
     needs: [version, checks, security, linux-snap]
     if: needs.version.outputs.snap == 'true'
     runs-on: ubuntu-latest
@@ -707,6 +741,9 @@ jobs:
     concurrency:
       group: snap-store
       cancel-in-progress: false
+    environment:
+      name: snap-${{ needs.version.outputs.snap-channel }}
+      url: https://snapcraft.io/money-converter
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -726,5 +763,5 @@ jobs:
       - name: Publish
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-          CHANNEL: ${{ vars.SNAP_CHANNEL || 'edge' }}
+          CHANNEL: ${{ needs.version.outputs.snap-channel }}
         run: snapcraft upload --release="$CHANNEL" dist/money-converter-linux-amd64.snap

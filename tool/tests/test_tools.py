@@ -1,0 +1,151 @@
+"""Unit tests of the tool/ scripts (run by the CI with
+`python3 -m unittest discover -s tool/tests`)."""
+
+import base64
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+TOOL = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(TOOL))
+
+import check_outdated  # noqa: E402
+import msstore_listing  # noqa: E402
+import msstore_submit  # noqa: E402
+import play_release  # noqa: E402
+import release_in_production  # noqa: E402
+import snap_promote  # noqa: E402
+
+
+class MsstoreSubmitTest(unittest.TestCase):
+    def test_decide(self):
+        self.assertFalse(msstore_submit.decide(None)[0])
+        for status in ("Certification", "PendingCommit", "CertificationFailed", "Weird"):
+            self.assertTrue(msstore_submit.decide(status)[0], status)
+
+    def test_flight_replaces_the_package(self):
+        package = pathlib.Path("app.msix")
+        submission = {"flightPackages": [{"fileName": "old.msix", "fileStatus": "Uploaded"}]}
+        files = msstore_submit.fill_flight(submission, package)
+        self.assertEqual(files, {"app.msix": package})
+        self.assertEqual([p["fileStatus"] for p in submission["flightPackages"]],
+                         ["PendingDelete", "PendingUpload"])
+
+    def test_production_submission_has_every_listing_and_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            listing = pathlib.Path(tmp)
+            for locale in msstore_listing.LOCALES.values():
+                (listing / locale).mkdir()
+                for name in msstore_listing.SCREENSHOTS:
+                    (listing / locale / f"{name}.png").write_bytes(b"png")
+            for logo in msstore_listing.LOGOS:
+                (listing / logo).write_bytes(b"png")
+            package = listing / "app.msix"
+            package.write_bytes(b"msix")
+            submission = {
+                "applicationPackages": [{"fileName": "old.msix", "fileStatus": "Uploaded"}],
+                "listings": {"en-us": {"baseListing": {
+                    "title": "Kept", "images": [{"id": "1", "fileName": "a.png"}]}}},
+            }
+            files = msstore_submit.fill(submission, listing, package)
+        self.assertEqual(len(submission["listings"]), len(msstore_listing.LOCALES))
+        english = submission["listings"]["en-us"]["baseListing"]
+        self.assertEqual(english["title"], "Kept")
+        self.assertEqual(english["images"][0]["fileStatus"], "PendingDelete")
+        self.assertTrue(english["releaseNotes"])
+        expected = 1 + len(msstore_listing.LOCALES) * len(msstore_listing.SCREENSHOTS) \
+            + len(msstore_listing.LOGOS)
+        self.assertEqual(len(files), expected)
+
+
+class PlayReleaseTest(unittest.TestCase):
+    def test_jwt_is_signed_with_the_service_account_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            key = pathlib.Path(tmp) / "key.pem"
+            public = pathlib.Path(tmp) / "public.pem"
+            subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-out", str(key),
+                            "-pkeyopt", "rsa_keygen_bits:2048"], check=True, capture_output=True)
+            subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-out", str(public)],
+                           check=True, capture_output=True)
+            account = {"client_email": "ci@example.iam.gserviceaccount.com",
+                       "private_key": key.read_text()}
+            jwt = play_release.signed_jwt(account, now=1000)
+            header, claims, signature = jwt.split(".")
+            padded = claims + "=" * (-len(claims) % 4)
+            data = json.loads(base64.urlsafe_b64decode(padded))
+            self.assertEqual(data["iss"], account["client_email"])
+            self.assertEqual(data["exp"], 4600)
+            sig = pathlib.Path(tmp) / "sig"
+            sig.write_bytes(base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4)))
+            check = subprocess.run(
+                ["openssl", "dgst", "-sha256", "-verify", str(public), "-signature", str(sig)],
+                input=f"{header}.{claims}".encode(), capture_output=True)
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_release_notes_of_every_language(self):
+        notes = play_release.release_notes(TOOL.parent / "fastlane/metadata/android")
+        self.assertEqual(len(notes), 8)
+        self.assertTrue(all(0 < len(n["text"]) <= 500 for n in notes))
+
+    def test_track_body(self):
+        body = play_release.track_body("production", 87, [], None)
+        self.assertEqual(body["releases"][0],
+                         {"versionCodes": ["87"], "releaseNotes": [], "status": "completed"})
+        staged = play_release.track_body("production", 87, [], 0.2)["releases"][0]
+        self.assertEqual((staged["status"], staged["userFraction"]), ("inProgress", 0.2))
+
+
+class SnapPromoteTest(unittest.TestCase):
+    LISTING = """Rev.    Uploaded              Arches    Version    Channels
+13      2026-12-10T10:00:00Z  amd64     2.0.0+88   latest/edge*
+12      2026-12-09T10:00:00Z  amd64     2.0.0+87   -
+"""
+
+    def test_finds_the_revision_of_a_version(self):
+        self.assertEqual(snap_promote.find_revision(self.LISTING, "2.0.0+87"), 12)
+        self.assertIsNone(snap_promote.find_revision(self.LISTING, "2.0.0+1"))
+        self.assertIsNone(snap_promote.find_revision(self.LISTING, "2.0.0+87", arch="arm64"))
+        self.assertIsNone(snap_promote.find_revision("", "2.0.0+87"))
+
+
+class ReleaseInProductionTest(unittest.TestCase):
+    def test_adds_each_store_once(self):
+        body = "**Title**\n\n## Downloads\n\nfiles\n"
+        body = release_in_production.add_entries(body, ["play"], "2026-12-10")
+        body = release_in_production.add_entries(body, ["play", "snap"], "2026-12-10")
+        self.assertEqual(body.count("Google Play"), 1)
+        self.assertIn("- 2026-12-10: Snap Store (stable)", body)
+        self.assertTrue(body.index("## Downloads") < body.index("## Production"))
+
+
+class CheckOutdatedTest(unittest.TestCase):
+    def run_check(self, packages):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as file:
+            json.dump({"packages": packages}, file)
+        return check_outdated.main(file.name)
+
+    def test_direct_dependency_behind_fails(self):
+        self.assertEqual(self.run_check([{
+            "package": "a", "kind": "direct", "current": {"version": "1.0.0"},
+            "resolvable": {"version": "2.0.0"}, "latest": {"version": "2.0.0"}}]), 1)
+
+    def test_transitive_or_sdk_pinned_only_notices(self):
+        self.assertEqual(self.run_check([
+            {"package": "t", "kind": "transitive", "current": {"version": "1.0.0"},
+             "resolvable": {"version": "1.1.0"}, "latest": {"version": "1.1.0"}},
+            {"package": "intl", "kind": "direct", "current": {"version": "0.20.2"},
+             "resolvable": {"version": "0.20.2"}, "latest": {"version": "0.21.0"}},
+        ]), 0)
+
+    def test_discontinued_fails(self):
+        self.assertEqual(self.run_check([{
+            "package": "d", "kind": "transitive", "isDiscontinued": True,
+            "current": {"version": "1.0.0"}, "resolvable": {"version": "1.0.0"},
+            "latest": {"version": "1.0.0"}}]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

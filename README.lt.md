@@ -79,7 +79,8 @@ dart run flutter_launcher_icons
 
 ## Nuolatinė integracija ir diegimas
 
-- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ ir kiekviena parduotuvė, kai įjungta (žr. „Play Store“ ir „Windows ir Linux“). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
+- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai, `tool/` scenarijų vienetų testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ išankstinis leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ ir kiekvienos parduotuvės bandomasis kanalas, kai įjungta („Google Play“ bandymų takelis, „Microsoft Store“ package flight, „Snap Store“ `edge`). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
+- **Production** (`.github/workflows/production.yml`): perkelia vieną iš šių kompiliavimų į gamybą, parduotuvę po parduotuvės, ir pažymi jį žyma (žr. „Leidimai į gamybą“).
 - **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo žiniatinklio programa iš naujo išdiegiama su atnaujintu `rates.json`.
 - **Security** (`.github/workflows/security.yml`): pažeidžiamumų patikra kiekvieną pirmadienį ir rankiniu būdu; pipeline ją taip pat paleidžia kiekvienam PR ir pakeitimui.
 - Bendros dalys: `.github/actions/` („Flutter“ diegimas, „Android“ įkėlimo raktas, parduotuvių „issue“) ir pakartotinai naudojama darbo eiga `reusable-web.yml`.
@@ -104,19 +105,19 @@ Vienkartinis nustatymas: Settings → Code security → įjungti „Private vuln
 
 ## Play Store
 
-Pipeline sukuria įkėlimo raktu pasirašytą „Android App Bundle“ (`.aab`) ir su [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/) paskelbia jį „Google Play“ kartu su visu parduotuvės aprašu: tekstais, naujovėmis, piktograma, reklamine grafika ir ekrano kopijomis. `versionCode` yra darbo eigos paleidimo numeris, todėl jis didėja su kiekvienu įkėlimu. Programos ID yra `com.juadde.moneyconverter`; sukūrus programą „Google Play“, jo pakeisti nebegalima.
+Pipeline sukuria įkėlimo raktu pasirašytą „Android App Bundle“ (`.aab`) ir su naujovėmis įkelia jį į „Google Play“ bandymų takelį naudodama [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/). Darbo eiga `Production` vėliau tą patį kompiliavimą paskelbia gamyboje su visu aprašu: tekstais, piktograma, funkcijų grafika ir ekrano kopijomis (žr. „Leidimai į gamybą“). `versionCode` yra darbo eigos paleidimo numeris, todėl jis didėja su kiekvienu įkėlimu. Programos ID yra `com.juadde.moneyconverter`; jo nebegalima pakeisti, kai programa jau yra „Google Play“.
 
 | Paleidiklis | Kas vyksta |
 | --- | --- |
-| `main` pakeitimas | Nieko, kol kintamasis `PLAY_STORE_ENABLED` nėra `true`; vėliau įkeliama į kanalą `PLAY_TRACK` (numatytasis `internal`) |
-| Paleidimas rankiniu būdu (skirtukas „Actions“) | Kompiliavimas ir įkėlimas į pasirinktą kanalą; be paslaugos paskyros paketas pasiekiamas tik kaip paleidimo artefaktas |
+| `main` pakeitimas | Nieko, kol kintamasis `PLAY_STORE_ENABLED` nėra `true`; vėliau įkėlimas į bandymų takelį `PLAY_TRACK` (numatytasis `internal`), be aprašo |
+| Paleidimas rankiniu būdu (skirtukas „Actions“) | Kompiliavimas ir įkėlimas į pasirinktą bandymų takelį; be paslaugos paskyros bundle pasiekiamas tik kaip paleidimo artefaktas |
 | Pull request | Kompiliavimas pasirašytas vienkartiniu raktu, niekas neįkeliama |
 
 Jei „Google Play“ nepriima automatinio pakeitimų siuntimo peržiūrai (programai taikoma peržiūra, valdomas skelbimas, laukiantys pakeitimai „Play Console“), versija įkeliama neišsiunčiant peržiūrai, o „issue“ paprašo „Play Console“ pasirinkti „Siųsti peržiūrai“ (`tool/play_publish.sh`).
 
 ### „Play Store“ aprašas
 
-Visas aprašas laikomas saugykloje ir skelbiamas su kiekviena versija, 8 kalbomis (`fastlane/metadata/android/<kalba>/`):
+Visas aprašas yra saugykloje ir skelbiamas su kiekvienu leidimu į gamybą, 8 kalbomis (`fastlane/metadata/android/<kalba>/`):
 
 | Failas | Turinys | Riba |
 | --- | --- | --- |
@@ -157,7 +158,7 @@ flutter test --update-goldens screenshots/
 
 6. **Įjungti automatinius įkėlimus** (Settings → Secrets and variables → Actions → Variables):
    - `PLAY_STORE_ENABLED` = `true`
-   - `PLAY_TRACK` (neprivaloma): `internal`, `alpha` (uždaras testavimas), `beta` (atviras testavimas) arba `production`
+   - `PLAY_TRACK` (neprivaloma): `internal`, `alpha` (uždaras bandymas) arba `beta` (atviras bandymas); gamyba vyksta per darbo eigą `Production`
    - `PLAY_RELEASE_STATUS` (neprivaloma): numatytoji `completed`; naudoti `draft`, kol programa dar niekada nebuvo paskelbta, kitaip „Google“ atmes įkėlimą.
 
 ### Verta žinoti
@@ -176,7 +177,7 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 
 | Paleidiklis | Snap Store | Microsoft Store |
 | --- | --- | --- |
-| `main` pakeitimas | Kai kintamasis `SNAP_STORE_ENABLED` yra `true` | Kai kintamasis `MSSTORE_ENABLED` yra `true` |
+| `main` pakeitimas | Kai kintamasis `SNAP_STORE_ENABLED` yra `true`: kanalas `SNAP_CHANNEL` (`edge`) | Kai kintamasis `MSSTORE_ENABLED` yra `true` ir nustatytas package flight (`MSSTORE_FLIGHT_ID`) |
 | Paleidimas rankiniu būdu (skirtukas „Actions“) | Kai nustatyti prisijungimo duomenys | Kai nustatyti prisijungimo duomenys |
 | Pull request | Niekada (tik kompiliavimas) | Niekada (tik kompiliavimas) |
 
@@ -191,8 +192,8 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 
 3. Rezultatą įrašyti į slaptąją reikšmę `SNAPCRAFT_STORE_CREDENTIALS`.
 4. Įjungti automatinį skelbimą: kintamasis `SNAP_STORE_ENABLED` = `true`.
-5. Neprivaloma: kintamasis `SNAP_CHANNEL` parenka kanalą (numatytasis `edge`, toliau `beta`, `candidate` arba `stable`).
-6. Aprašas: pipeline į kiekvieną snap įdeda angliškus tekstus („Google Play“ aprašo santrauką ir aprašymą), piktogramą, licenciją ir nuorodas (`tool/snap_metadata.py`), o parduotuvė juos pritaiko paskelbiant: patikrinti, ar snap aprašo puslapyje įjungta „Update metadata on release“. „Snap Store“ neturi API ekrano kopijoms: kai jos pasikeičia, rankiniu būdu įkelti artefakto `snap-listing-…` kopijas (ekrano kopijas ir 1920 × 640 reklamjuostę `store/snap/banner.png`).
+5. Neprivaloma: kintamasis `SNAP_CHANNEL` pasirenka `main` bandomąjį kanalą (numatytasis `edge`, `beta` arba `candidate`); `stable` vyksta per darbo eigą `Production`.
+6. Aprašas: pipeline į kiekvieną snap įdeda angliškus tekstus („Google Play“ aprašo santrauką ir aprašymą), piktogramą, licenciją ir nuorodas (`tool/snap_metadata.py`), o parduotuvė juos pritaiko, kai revizija paskelbiama `stable`: patikrinti, ar snap aprašo puslapyje įjungta „Update metadata on release“. „Snap Store“ neturi API ekrano kopijoms: kai jos pasikeičia, rankiniu būdu įkelti artefakto `snap-listing-…` kopijas (ekrano kopijas ir 1920 × 640 reklamjuostę `store/snap/banner.png`).
 
 ### Microsoft Store (vieną kartą)
 
@@ -206,7 +207,27 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 4. Susieti „Microsoft Entra ID“ („Azure AD“) katalogą su „Partner Center“ paskyra, jame sukurti programą su vaidmeniu „Manager“, tada įrašyti į „GitHub“ **slaptąsias reikšmes**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
 5. Įjungti automatinį skelbimą: kintamasis `MSSTORE_ENABLED` = `true`.
 
-Nuo tada kiekvienas `main` pakeitimas išsiunčia naują pateikimą (versija `2.0.<paleidimo numeris>.0`) su visu 8 kalbų aprašu: tekstais, naujovėmis, funkcijomis, paieškos žodžiais, dienos ekrano kopijomis ir logotipais (`tool/msstore_submit.py`, „Microsoft Store“ pateikimo API). Jei pateikimas dar laukia (sertifikuojamas, skelbiamas ar „Partner Center“ atidarytas juodraštis), nieko nesiunčiama ir atidaromas „issue“: parduotuvė priima tik vieną laukiantį pateikimą.
+Gamyba vyksta per darbo eigą `Production`: naujas pateikimas (versija `2.0.<build>.0`) su visu 8 kalbų aprašu: tekstais, naujovėmis, funkcijomis, paieškos žodžiais, to kompiliavimo ekrano kopijomis ir logotipais (`tool/msstore_submit.py`, „Microsoft Store“ pateikimo API). Jei pateikimas dar laukia (sertifikuojamas, skelbiamas ar „Partner Center“ atidarytas juodraštis), nieko nesiunčiama ir atidaromas „issue“: parduotuvė priima tik vieną laukiantį pateikimą.
+
+**Beta (package flight).** Paskelbus programą, „Partner Center“ → programa → „Package flights“ leidžia sukurti flight žinomų naudotojų grupei (testuotojų „Microsoft“ paskyrų adresai). Jo ID įrašyti į kintamąjį `MSSTORE_FLIGHT_ID`: tada kiekvienas `main` pakeitimas siunčia paketą į tą flight (tik paketą: flight neturi savo aprašo). Grupės testuotojai gauna šią versiją iš parduotuvės; visi kiti lieka su gamybine versija.
+
+## Leidimai į gamybą
+
+`main` tiekia tik bandomuosius kanalus. Norint perkelti kompiliavimą į gamybą, naudoti darbo eigą `Production` (`.github/workflows/production.yml`). Ji nieko nekompiliuoja: parduotuvę po parduotuvės paskelbia būtent tą kompiliavimą, kuris praėjo bandomuosius kanalus.
+
+| Parduotuvė (žymos priešdėlis) | Bandomasis kanalas, iš `main` | Gamyba |
+| --- | --- | --- |
+| `github` | Išankstinis leidimas `v<versija>-<build>` | Pažymimas kaip naujausias leidimas |
+| `play` | Takelis `PLAY_TRACK` (`internal`) | Gamybos takelis su to kompiliavimo aprašu (`tool/play_release.py`) |
+| `msstore` | Package flight `MSSTORE_FLIGHT_ID` | Gamybinis pateikimas su visu aprašu |
+| `snap` | Kanalas `SNAP_CHANNEL` (`edge`) | Ta pati revizija paskelbta `stable` (`tool/snap_promote.py`) |
+
+Du paleidimo būdai:
+
+- **Rankiniu būdu**: „Actions“ → „Production“ → „Run workflow“, pasirinkti kompiliavimą (`latest` arba leidimo žymą, pvz., `v2.0.0-87`) ir parduotuves. Tada darbo eiga pažymi commit žyma `<parduotuvė>/<leidimo žyma>`.
+- **Žyma**: `git tag play/v2.0.0-87 v2.0.0-87 && git push origin play/v2.0.0-87` (po vieną žymą kiekvienai parduotuvei, ant to kompiliavimo commit).
+
+Kas kur yra gamyboje: žymos (`git tag --list 'play/*'`, naujausia paskutinė), prie kiekvieno „GitHub“ leidimo pridedamas skyrius „Production“ ir saugyklos „Deployments“ (aplinkos `play-production`, `msstore-production`, `snap-stable`, `github-release`). Į gamybą gali patekti tik tie kompiliavimai, kurių pipeline paskelbė „GitHub“ leidimą, per 90 dienų (tiek saugomi aprašo artefaktai). Neprivalomas kintamasis: `PLAY_PRODUCTION_ROLLOUT` (pvz., `0.2`) palaipsniam išleidimui „Google Play“. Žiniatinklio programa turi vieną svetainę: ji seka `main`.
 
 ## Licencija
 

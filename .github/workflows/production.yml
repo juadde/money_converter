@@ -1,0 +1,382 @@
+name: Production
+
+# Puts a build of the pipeline (ci.yml) in production, store by store,
+# without building it again: the very build that went through the test
+# channels (Google Play testing track, Microsoft Store package flight, Snap
+# Store edge, GitHub pre-release).
+#
+# Two ways to start it:
+# - push a tag <store>/<release tag> on the commit of that build, e.g.
+#     git tag play/v2.0.0-87 v2.0.0-87 && git push origin play/v2.0.0-87
+# - run it by hand from the Actions tab: pick the build (its GitHub release
+#   tag, or "latest") and the stores; it then creates the tags itself.
+#
+# Stores (tag prefix):
+# - github: the GitHub release becomes the latest one (no longer a pre-release);
+# - play: Google Play production, with the store listing of that build
+#   (texts, screenshots...) and its release notes;
+# - msstore: Microsoft Store production submission, with the whole listing;
+# - snap: Snap Store stable channel (the store listing follows the snap).
+#
+# What is in production where: the tags (git tag --list 'play/*'), the
+# "Production" section of each GitHub release, and the repository's
+# Deployments (environments play-production, msstore-production,
+# snap-stable, github-release).
+#
+# The build must be one of this workflow's era: it needs the store listing
+# artifacts of its pipeline run, kept 90 days.
+
+on:
+  push:
+    tags: ['github/v*', 'play/v*', 'msstore/v*', 'snap/v*']
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build to put in production (GitHub release tag such as v2.0.0-87, or latest)
+        type: string
+        default: latest
+      github:
+        description: 'GitHub: make it the latest release'
+        type: boolean
+        default: false
+      play:
+        description: 'Google Play: production'
+        type: boolean
+        default: false
+      msstore:
+        description: 'Microsoft Store: production'
+        type: boolean
+        default: false
+      snap:
+        description: 'Snap Store: stable'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Build and stores
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      name: ${{ steps.plan.outputs.name }}
+      build: ${{ steps.plan.outputs.build }}
+      sha: ${{ steps.plan.outputs.sha }}
+      run-id: ${{ steps.plan.outputs.run-id }}
+      github: ${{ steps.plan.outputs.github }}
+      play: ${{ steps.plan.outputs.play }}
+      msstore: ${{ steps.plan.outputs.msstore }}
+      snap: ${{ steps.plan.outputs.snap }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_BUILD: ${{ inputs.build }}
+          IN_GITHUB: ${{ inputs.github }}
+          IN_PLAY: ${{ inputs.play }}
+          IN_MSSTORE: ${{ inputs.msstore }}
+          IN_SNAP: ${{ inputs.snap }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          github=false play=false msstore=false snap=false
+          if [ "$EVENT" = push ]; then
+            store=${REF_NAME%%/*}
+            tag=${REF_NAME#*/}
+            printf -v "$store" true
+          else
+            tag=${IN_BUILD:-latest}
+            [ "$IN_GITHUB" = true ] && github=true
+            [ "$IN_PLAY" = true ] && play=true
+            [ "$IN_MSSTORE" = true ] && msstore=true
+            [ "$IN_SNAP" = true ] && snap=true
+            if [ "$tag" = latest ]; then
+              tag=$(gh release list --limit 50 --json tagName \
+                --jq '[.[].tagName | select(test("^v.+-[0-9]+$"))][0] // empty')
+            fi
+          fi
+          [ "$github$play$msstore$snap" != falsefalsefalsefalse ] || fail "No store selected."
+          [[ "$tag" =~ ^v(.+)-([0-9]+)$ ]] || fail "\"$tag\" is not a build tag (v<version>-<build>)."
+          name=${BASH_REMATCH[1]}
+          build=${BASH_REMATCH[2]}
+          gh release view "$tag" >/dev/null 2>&1 \
+            || fail "No GitHub release $tag: only builds whose pipeline published a release (every build passed) can go to production."
+          sha=$(git rev-parse "refs/tags/$tag^{commit}") || fail "Tag $tag not found."
+          if [ "$EVENT" = push ]; then
+            tagged=$(git rev-parse "refs/tags/$REF_NAME^{commit}")
+            [ "$tagged" = "$sha" ] \
+              || fail "$REF_NAME points at $tagged, not at the commit of $tag ($sha): tag that commit (git tag $REF_NAME $tag)."
+          fi
+          run_id=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100" \
+            --jq ".workflow_runs[] | select(.run_number == $build) | .id" | head -n 1)
+          [ -n "$run_id" ] || fail "Pipeline run $build of commit $sha not found."
+          {
+            echo "tag=$tag"
+            echo "name=$name"
+            echo "build=$build"
+            echo "sha=$sha"
+            echo "run-id=$run_id"
+            echo "github=$github"
+            echo "play=$play"
+            echo "msstore=$msstore"
+            echo "snap=$snap"
+          } | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### Production: Money Converter $name, build $build ($tag)"
+            echo ""
+            echo "| GitHub release | Google Play | Microsoft Store | Snap Store |"
+            echo "| --- | --- | --- | --- |"
+            echo "| $github | $play | $msstore | $snap |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  github:
+    name: GitHub (latest release)
+    needs: plan
+    if: needs.plan.outputs.github == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment:
+      name: github-release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make it the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: gh release edit "$TAG" --prerelease=false --latest
+      - uses: ./.github/actions/production-tag
+        with:
+          store: github
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  play:
+    name: Google Play (production)
+    needs: plan
+    if: needs.plan.outputs.play == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    concurrency:
+      group: play-store
+      cancel-in-progress: false
+    environment:
+      name: play-production
+      url: https://play.google.com/store/apps/details?id=com.juadde.moneyconverter
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      PACKAGE_NAME: com.juadde.moneyconverter
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      # The listing of that build: texts, and screenshots of its run.
+      - uses: actions/download-artifact@v8
+        with:
+          name: play-store-listing
+          path: fastlane/metadata/android
+          run-id: ${{ needs.plan.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - run: sudo gem install fastlane --no-document
+      - name: Store listing (texts, graphics, screenshots of the 8 languages)
+        id: listing
+        env:
+          MODE: listing
+        run: bash tool/play_publish.sh
+      - name: Release the build in production
+        id: release
+        env:
+          VERSION_CODE: ${{ needs.plan.outputs.build }}
+          ROLLOUT: ${{ vars.PLAY_PRODUCTION_ROLLOUT }}
+        run: |
+          python3 tool/play_release.py --version-code "$VERSION_CODE" --track production \
+            --metadata fastlane/metadata/android ${ROLLOUT:+--rollout "$ROLLOUT"}
+      - if: steps.listing.outputs.result == 'not-sent-for-review' || steps.release.outputs.result == 'not-sent-for-review'
+        uses: ./.github/actions/store-issue
+        with:
+          store: play
+          action: open
+          title: 'Google Play: changes to send for review'
+          body: >-
+            Version ${{ needs.plan.outputs.name }} (versionCode
+            ${{ needs.plan.outputs.build }}) is set for production with its
+            store listing, but Google Play did not accept sending it for
+            review automatically. Open the Play Console, Publishing overview,
+            and select "Send for review".
+          token: ${{ github.token }}
+      - if: steps.listing.outputs.result == 'published' && steps.release.outputs.result == 'published'
+        uses: ./.github/actions/store-issue
+        with:
+          store: play
+          action: close
+          token: ${{ github.token }}
+      - uses: ./.github/actions/production-tag
+        with:
+          store: play
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  msstore:
+    name: Microsoft Store (production)
+    needs: plan
+    if: needs.plan.outputs.msstore == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    concurrency:
+      group: msstore
+      cancel-in-progress: false
+    environment:
+      name: msstore-production
+      url: https://apps.microsoft.com/detail/${{ vars.MSSTORE_PRODUCT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+          run-id: ${{ needs.plan.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-store-listing-${{ needs.plan.outputs.build }}
+          path: build/msstore
+          run-id: ${{ needs.plan.outputs.run-id }}
+          github-token: ${{ github.token }}
+      # The package and the whole listing of the 8 languages. Only one
+      # submission can be pending: if one is, nothing is sent, an issue is
+      # opened and the job fails (re-run it once that submission is done).
+      - name: Production submission with the store listing
+        id: submit
+        env:
+          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: >-
+          python3 tool/msstore_submit.py
+          --package dist/money-converter-windows-x64.msix
+          --listing build/msstore/msstore-listing
+      - if: steps.submit.outputs.result == 'skipped'
+        uses: ./.github/actions/store-issue
+        with:
+          store: msstore
+          action: open
+          title: 'Microsoft Store: version not sent to production'
+          body: >-
+            Version ${{ needs.plan.outputs.name }} (build
+            ${{ needs.plan.outputs.build }}) was not sent to the Microsoft
+            Store. ${{ steps.submit.outputs.reason }} Then re-run the failed
+            jobs of the Production run.
+          token: ${{ github.token }}
+      - if: steps.submit.outputs.result == 'skipped'
+        run: |
+          echo "::error::Not sent to the Microsoft Store (see the issue)."
+          exit 1
+      - uses: ./.github/actions/store-issue
+        with:
+          store: msstore
+          action: close
+          token: ${{ github.token }}
+      - uses: ./.github/actions/production-tag
+        with:
+          store: msstore
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  snap:
+    name: Snap Store (stable)
+    needs: plan
+    if: needs.plan.outputs.snap == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: snap-store
+      cancel-in-progress: false
+    environment:
+      name: snap-stable
+      url: https://snapcraft.io/money-converter
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      # The Snap Store sometimes drops downloads from the runners.
+      - name: Snap tools (with retries)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if timeout 300 sudo snap install snapcraft --classic; then exit 0; fi
+            echo "::warning::Snap Store download failed (attempt $attempt of 5), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
+      - uses: canonical/craft-actions/snapcraft/setup@v1
+      # The revision uploaded by the pipeline for that build (version
+      # <version>+<build>), released to stable without uploading it again.
+      - name: Release the revision to stable
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          VERSION: ${{ needs.plan.outputs.name }}+${{ needs.plan.outputs.build }}
+        run: python3 tool/snap_promote.py --version "$VERSION" --channel stable
+      - uses: ./.github/actions/production-tag
+        with:
+          store: snap
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  # The "Production" section of the GitHub release: when it went to which store.
+  record:
+    name: Release notes
+    needs: [plan, github, play, msstore, snap]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-notes
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          RESULTS: >-
+            github=${{ needs.github.result }}
+            play=${{ needs.play.result }}
+            msstore=${{ needs.msstore.result }}
+            snap=${{ needs.snap.result }}
+        run: |
+          stores=""
+          for pair in $RESULTS; do
+            [ "${pair#*=}" = success ] && stores="$stores,${pair%%=*}"
+          done
+          stores=${stores#,}
+          echo "In production: ${stores:-none}" >> "$GITHUB_STEP_SUMMARY"
+          python3 tool/release_in_production.py --tag "$TAG" --stores "$stores"

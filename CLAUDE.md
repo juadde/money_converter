@@ -13,9 +13,10 @@
   - the Microsoft Store listing (`tool/msstore_listing.py`) reuses those texts; update its
     features, captions and search terms when a feature changes;
   - run `python3 tool/check_store_metadata.py`.
-  - the listings are sent with every version: Google Play (fastlane, all fields and screenshots),
-    Microsoft Store (`tool/msstore_submit.py`, all fields and screenshots), Snap Store (English
-    texts, icon and links in the snap via `tool/snap_metadata.py`; its screenshots and banner
+  - the listings go out with production releases (`production.yml`): Google Play (fastlane, all
+    fields and screenshots), Microsoft Store (`tool/msstore_submit.py`, all fields and
+    screenshots), Snap Store (English texts, icon and links in the snap via
+    `tool/snap_metadata.py`, applied on release to stable; its screenshots and banner
     `store/snap/banner.png` are uploaded by hand from the `snap-listing-<build>` artifact).
 - The README exists in the 8 languages (`README.md` in English, `README.<lang>.md` for the
   others), with a language bar at the top: change them all together.
@@ -27,3 +28,8 @@
   weekly), `scheduled.yml` (daily rates) and the reusable `reusable-web.yml`; shared steps live in
   `.github/actions/`.
   Build each platform once in its job; publishing jobs only download artifacts.
+- Releases: `main` feeds only the test channels (GitHub pre-release, Play `PLAY_TRACK`, Microsoft
+  Store package flight, Snap `edge`). Production goes through `.github/workflows/production.yml`
+  (manual run or `<store>/v<version>-<build>` tags), which promotes an existing build without
+  rebuilding it. Never publish to a production channel from `ci.yml`.
+- `tool/` scripts have unit tests in `tool/tests/` (run by the CI); add tests with new scripts.
