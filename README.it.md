@@ -227,6 +227,7 @@ Ogni store ha quattro livelli. `main` alimenta edge a ogni push; il workflow `Pr
 
 - **Nessun edge sul Microsoft Store**: ogni invio passa dalla certificazione (da ore a giorni) e può essercene uno solo in sospeso, quindi un invio a ogni push verrebbe quasi sempre rifiutato. Lo Store non ha nemmeno una beta pubblica: preprod è un secondo package flight, per un gruppo di tester più ampio; senza `MSSTORE_PREPROD_FLIGHT_ID`, lo Store salta preprod.
 - **Schede**: Google Play e il Microsoft Store hanno una sola scheda per tutti i canali, quindi i testi e gli screenshot di una build partono solo con prod; i canali di test ricevono le sue novità.
+- **I canali Snap seguono verso il basso**: i canali Snap sono indipendenti, quindi una promozione pubblica la revisione anche in ogni canale inferiore (fino a `edge`) che contiene una build più vecchia; un canale inferiore con una build più recente la mantiene. Senza questo, chi segue `beta` resterebbe su una build più vecchia di `stable`. I tester di Google Play ricevono già la versione più alta dei canali a cui hanno accesso, e l'app web fa lo stesso con i suoi indirizzi.
 
 Due modi per far salire una build:
 

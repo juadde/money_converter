@@ -129,6 +129,32 @@ class SnapPromoteTest(unittest.TestCase):
         self.assertIsNone(snap_promote.find_revision(self.LISTING, "2.0.0+87", arch="arm64"))
         self.assertIsNone(snap_promote.find_revision("", "2.0.0+87"))
 
+    MAP = """Rev.    Uploaded              Arches    Version    Channels
+20      2026-12-12T10:00:00Z  amd64     2.1.0+125  latest/edge*
+18      2026-12-11T10:00:00Z  amd64     2.1.0+120  latest/beta*, latest/edge
+15      2026-12-10T10:00:00Z  amd64     2.1.0+110  latest/stable*, latest/candidate*, latest/beta
+"""
+
+    def test_current_builds(self):
+        self.assertEqual(snap_promote.current_builds(self.MAP),
+                         {"edge": 125, "beta": 120, "stable": 110, "candidate": 110})
+
+    def test_cascades_only_down_and_only_newer(self):
+        current = snap_promote.current_builds(self.MAP)
+        # prod of 122: stable and candidate (110) and beta (120) get it, edge keeps 125.
+        self.assertEqual(snap_promote.channels_to_release("stable", 122, current),
+                         (["stable", "candidate", "beta"], [("edge", 125)]))
+        # preprod of 120: candidate only; beta already holds 120, edge 125.
+        self.assertEqual(snap_promote.channels_to_release("candidate", 120, current),
+                         (["candidate"], [("beta", 120), ("edge", 125)]))
+        # alpha of 126 when edge did not get it: beta and edge.
+        self.assertEqual(snap_promote.channels_to_release("beta", 126, current),
+                         (["beta", "edge"], []))
+        # Rollback of stable to 100: lower channels get it only if they hold no build.
+        self.assertEqual(snap_promote.channels_to_release("stable", 100, {"stable": 110}),
+                         (["stable", "candidate", "beta", "edge"], []))
+        self.assertEqual(snap_promote.build_number("2.1.0+120"), 120)
+
 
 class RecordChannelsTest(unittest.TestCase):
     def test_adds_each_store_and_level_once(self):

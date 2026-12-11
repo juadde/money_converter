@@ -227,6 +227,7 @@ Kiekviena parduotuvė turi keturis lygius. `main` kiekvienu pakeitimu maitina ed
 
 - **„Microsoft Store“ neturi edge**: kiekvienas pateikimas sertifikuojamas (nuo valandų iki dienų) ir laukti gali tik vienas, todėl pateikimas po kiekvieno pakeitimo dažniausiai būtų atmestas. Viešos beta versijos parduotuvė taip pat neturi: preprod yra antrasis package flight didesnei testuotojų grupei; be `MSSTORE_PREPROD_FLIGHT_ID` parduotuvė praleidžia preprod.
 - **Aprašai**: „Google Play“ ir „Microsoft Store“ turi vieną aprašą visiems kanalams, todėl kompiliavimo tekstai ir ekrano kopijos išsiunčiami tik su prod; testavimo kanalai gauna jo naujoves.
+- **Snap kanalai seka žemyn**: Snap kanalai nepriklausomi, todėl pakėlimas paskelbia reviziją ir kiekviename žemesniame kanale (iki `edge`), kuriame yra senesnis kompiliavimas; žemesnis kanalas su naujesniu kompiliavimu jį pasilieka. Kitaip `beta` sekantis naudotojas liktų su senesniu kompiliavimu nei `stable`. „Google Play“ testuotojai ir taip gauna aukščiausią versiją iš takelių, prie kurių turi prieigą, o žiniatinklio programa tą patį daro savo adresais.
 
 Du būdai pakelti kompiliavimą:
 

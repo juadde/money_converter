@@ -227,6 +227,7 @@ Każdy sklep ma cztery poziomy. `main` zasila edge przy każdym pushu; workflow 
 
 - **Brak edge w Microsoft Store**: każde zgłoszenie przechodzi certyfikację (od godzin do dni) i tylko jedno może oczekiwać, więc zgłoszenie przy każdym pushu byłoby zwykle odrzucane. Sklep nie ma też publicznej bety: preprod to drugi package flight, dla większej grupy testerów; bez `MSSTORE_PREPROD_FLIGHT_ID` sklep pomija preprod.
 - **Strony w sklepach**: Google Play i Microsoft Store mają jedną stronę dla wszystkich kanałów, więc teksty i zrzuty ekranu kompilacji wychodzą tylko z prod; kanały testowe dostają jej nowości.
+- **Kanały Snap podążają w dół**: kanały Snap są niezależne, więc przeniesienie publikuje rewizję także w każdym niższym kanale (aż do `edge`), który zawiera starszą kompilację; niższy kanał z nowszą kompilacją ją zachowuje. Bez tego ktoś śledzący `beta` zostałby na starszej kompilacji niż `stable`. Testerzy Google Play i tak dostają najwyższą wersję ze ścieżek, do których mają dostęp, a aplikacja web robi to samo swoimi adresami.
 
 Dwa sposoby przeniesienia kompilacji:
 

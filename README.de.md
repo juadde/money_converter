@@ -227,6 +227,7 @@ Jeder Store hat vier Stufen. `main` speist bei jedem Push edge; der Workflow `Pr
 
 - **Kein Edge im Microsoft Store**: Jede Einreichung durchläuft die Zertifizierung (Stunden bis Tage), und nur eine kann ausstehen; eine Einreichung bei jedem Push würde also meist abgelehnt. Eine öffentliche Beta hat der Store auch nicht: preprod ist ein zweiter Paket-Flight für eine größere Testergruppe; ohne `MSSTORE_PREPROD_FLIGHT_ID` überspringt der Store preprod.
 - **Store-Einträge**: Google Play und der Microsoft Store haben einen einzigen Eintrag für alle Kanäle, daher gehen Texte und Screenshots eines Builds nur mit prod hinaus; die Testkanäle erhalten seine Neuerungen.
+- **Snap-Kanäle ziehen nach unten nach**: Snap-Kanäle sind unabhängig, daher veröffentlicht eine Weitergabe die Revision auch in jedem niedrigeren Kanal (bis `edge`), der einen älteren Build enthält; ein niedrigerer Kanal mit einem neueren Build behält ihn. Sonst bliebe, wer `beta` folgt, auf einem älteren Build als `stable`. Google-Play-Tester erhalten ohnehin die höchste Version der Tracks, auf die sie Zugriff haben, und die Web-App macht es über ihre Adressen genauso.
 
 Zwei Wege, einen Build weiterzugeben:
 

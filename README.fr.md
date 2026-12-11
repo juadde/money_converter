@@ -227,6 +227,7 @@ Chaque store a quatre niveaux. `main` alimente edge à chaque push ; le workflow
 
 - **Pas d'edge sur le Microsoft Store** : chaque soumission passe en certification (de quelques heures à quelques jours) et une seule peut être en attente, donc une soumission à chaque push serait le plus souvent refusée. Le Store n'a pas non plus de bêta publique : preprod est une seconde version d'évaluation de package, pour un groupe de testeurs plus large ; sans `MSSTORE_PREPROD_FLIGHT_ID`, le Store saute preprod.
 - **Fiches** : Google Play et le Microsoft Store ont une seule fiche pour tous les canaux, donc les textes et captures d'un build ne partent qu'avec prod ; les canaux de test reçoivent ses nouveautés.
+- **Les canaux Snap suivent vers le bas** : les canaux Snap sont indépendants, donc une promotion publie aussi la révision dans chaque canal inférieur (jusqu'à `edge`) qui contient un build plus ancien ; un canal inférieur qui a un build plus récent le garde. Sans ça, quelqu'un abonné à `beta` resterait sur un build plus vieux que `stable`. Les testeurs Google Play reçoivent déjà la version la plus élevée des pistes auxquelles ils ont accès, et l'appli web fait de même avec ses adresses.
 
 Deux façons de faire monter un build :
 

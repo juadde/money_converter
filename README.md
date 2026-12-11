@@ -227,6 +227,7 @@ Each store has four levels. `main` feeds edge on every push; the `Promote` workf
 
 - **No edge on the Microsoft Store**: every submission goes through certification (hours to days) and only one can be pending, so a submission on every push would mostly be refused. The Store has no public beta either: preprod is a second package flight, for a larger group of testers; without `MSSTORE_PREPROD_FLIGHT_ID`, the Store skips preprod.
 - **Listings**: Google Play and the Microsoft Store have one listing for every channel, so the texts and screenshots of a build go out with prod only; the test channels get its release notes.
+- **Snap channels follow down**: snap channels are independent, so a promotion also releases the revision to each lower channel (down to `edge`) that holds an older build number; a lower channel holding a newer build keeps it. Without that, someone tracking `beta` would stay on an older build than `stable`. Google Play testers already get the highest version of the tracks they can use, and the web app does the same through its addresses.
 
 Two ways to move a build up:
 

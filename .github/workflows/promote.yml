@@ -419,7 +419,9 @@ jobs:
           exit 1
       - uses: canonical/craft-actions/snapcraft/setup@v1
       # The revision uploaded to edge by the pipeline for that build (version
-      # <version>+<build>), released to the channel without uploading it again.
+      # <version>+<build>), released to the channel without uploading it again,
+      # and to each lower channel holding an older build (snap channels are
+      # independent: someone tracking beta would otherwise stay behind).
       - name: Release the revision to the channel
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
