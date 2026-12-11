@@ -19,8 +19,11 @@ license: GPL-3.0-or-later
 section: utils
 
 contents:
-  - src: build/linux/x64/release/bundle/
-    dst: /usr/lib/money-converter/
+  # The whole folder, keeping its layout (two files share the name
+  # ink_sparkle.frag in different subfolders).
+  - src: build/linux/x64/release/bundle
+    dst: /usr/lib/money-converter
+    type: tree
   - src: /usr/lib/money-converter/moneyconverter
     dst: /usr/bin/money-converter
     type: symlink
