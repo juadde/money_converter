@@ -15,6 +15,7 @@ Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base
 - Swap the pair, search a currency by code or by name.
 - Recently used currencies first in the list, the amount also converted into them, and a tap on the result copies it.
 - Amounts typed with thousands separators (1,000 or 1 000) are understood; currencies without cents (JPY, KRW, CFA francs…) are shown without decimals.
+- Links to a conversion (`?from=EUR&to=JPY&amount=50`): the app copies one to share; the web app opens on it and keeps its address up to date.
 - Rates of the day and a chart of past values (1 week, 1 month, 3 months); touching the chart shows the value of a day.
 - Works offline with the last saved rates.
 - SVG flags (`country_flags` package), visible on every platform, Windows and Linux included.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Folder | Content |
 | --- | --- |
 | `lib/models` | Rates of a day, snapshot, history of a pair, euro parities |
-| `lib/data` | ECB XML and JSON parsing, HTTP sources, cache, repository with fallback |
-| `lib/state` | Riverpod providers (rates, remembered pair, amount and language) |
+| `lib/data` | ECB XML and JSON parsing, HTTP sources, cache, repository with fallback, links to a conversion |
+| `lib/state` | Riverpod providers (rates, remembered pair, amount, language and recent currencies) |
 | `lib/ui` | Main screen, currency picker, chart, flags |
 | `lib/l10n` | Texts in the 8 languages |
 | `screenshots` | Store screenshot generator |

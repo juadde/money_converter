@@ -15,6 +15,7 @@ Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Code
 - Währungspaar tauschen, Währung nach Code oder Name suchen.
 - Zuletzt verwendete Währungen oben in der Liste, Betrag auch in sie umgerechnet, Ergebnis mit einem Tippen kopieren.
 - Beträge mit Tausendertrennzeichen (1.000 oder 1 000) werden verstanden; Währungen ohne Untereinheit (JPY, KRW, CFA-Franc…) ohne Nachkommastellen.
+- Links zu einer Umrechnung (`?from=EUR&to=JPY&amount=50`): die App kopiert einen zum Teilen; die Web-App öffnet sich damit und hält ihre Adresse aktuell.
 - Kurse des Tages und ein Diagramm der vergangenen Werte (1 Woche, 1 Monat, 3 Monate); ein Tippen auf das Diagramm zeigt den Wert eines Tages.
 - Funktioniert offline mit den zuletzt gespeicherten Kursen.
 - SVG-Flaggen (Paket `country_flags`), auf allen Plattformen sichtbar, auch unter Windows und Linux.
@@ -69,8 +70,8 @@ dart run flutter_launcher_icons
 | Ordner | Inhalt |
 | --- | --- |
 | `lib/models` | Kurse eines Tages, Momentaufnahme, Verlauf eines Paares, Euro-Paritäten |
-| `lib/data` | Einlesen des EZB-XML und des JSON, HTTP-Quellen, Cache, Repository mit Ersatz |
-| `lib/state` | Riverpod-Provider (Kurse, gespeichertes Paar, Betrag und Sprache) |
+| `lib/data` | Einlesen des EZB-XML und des JSON, HTTP-Quellen, Cache, Repository mit Ersatz, Links zu einer Umrechnung |
+| `lib/state` | Riverpod-Provider (Kurse, gespeichertes Paar, Betrag, Sprache und zuletzt verwendete Währungen) |
 | `lib/ui` | Hauptbildschirm, Währungsauswahl, Diagramm, Flaggen |
 | `lib/l10n` | Texte in den 8 Sprachen |
 | `screenshots` | Erzeugung der Store-Screenshots |

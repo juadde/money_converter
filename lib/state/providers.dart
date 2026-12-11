@@ -1,13 +1,18 @@
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/config.dart';
+import '../data/conversion_link.dart';
 import '../data/rates_cache.dart';
 import '../data/rates_repository.dart';
 import '../l10n/app_strings.dart';
 import '../models/rates.dart';
+import '../ui/formatters.dart';
 
 /// Overridden in `main()` with the real instance.
 /// For [ProviderScope.retry]: no automatic retry when a provider fails.
@@ -72,6 +77,14 @@ class ConverterState {
       );
 }
 
+/// Conversion asked by the address of the web app (`?from=EUR&to=JPY&amount=50`),
+/// null elsewhere or without one.
+final conversionLinkProvider = Provider<ConversionLink?>((ref) {
+  if (!kIsWeb) return null;
+  final link = ConversionLink.parse(Uri.base);
+  return link.isEmpty ? null : link;
+});
+
 final converterProvider =
     NotifierProvider<ConverterController, ConverterState>(
   ConverterController.new,
@@ -88,11 +101,46 @@ class ConverterController extends Notifier<ConverterState> {
   @override
   ConverterState build() {
     final prefs = ref.watch(sharedPreferencesProvider);
-    return ConverterState(
-      from: prefs.getString(_fromKey) ?? 'EUR',
-      to: prefs.getString(_toKey) ?? 'AUD',
-      amountText: prefs.getString(_amountKey) ?? '100',
+    var from = prefs.getString(_fromKey) ?? 'EUR';
+    var to = prefs.getString(_toKey) ?? 'AUD';
+    var amountText = prefs.getString(_amountKey) ?? '100';
+
+    // A link to a conversion wins over the remembered one, and is remembered.
+    final link = ref.read(conversionLinkProvider);
+    if (link != null) {
+      // A link naming only one currency keeps the other, swapping the pair
+      // when it names the other one.
+      final linkFrom = link.from ?? (link.to == from ? to : from);
+      final linkTo = link.to ?? (link.from == to ? from : to);
+      if (linkFrom != linkTo) {
+        from = linkFrom;
+        to = linkTo;
+      }
+      if (link.amount case final amount?) {
+        // Typed as in the app language, so that it is read back the same way.
+        amountText = plainAmount(amount)
+            .replaceFirst('.', decimalSeparatorOf(_languageCode()));
+      }
+      prefs
+        ..setString(_fromKey, from)
+        ..setString(_toKey, to)
+        ..setString(_amountKey, amountText);
+    }
+    return ConverterState(from: from, to: to, amountText: amountText);
+  }
+
+  String _languageCode() =>
+      ref.read(languageProvider)?.languageCode ??
+      AppStrings.resolve(PlatformDispatcher.instance.locales).languageCode;
+
+  /// [page] with the current conversion as its query.
+  Uri link(Uri page, {bool keepFragment = false}) {
+    final amount = parseAmount(
+      state.amountText,
+      decimalSeparator: decimalSeparatorOf(_languageCode()),
     );
+    return ConversionLink(from: state.from, to: state.to, amount: amount)
+        .applyTo(page, keepFragment: keepFragment);
   }
 
   void setAmount(String text) {

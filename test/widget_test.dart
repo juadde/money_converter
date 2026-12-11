@@ -123,6 +123,30 @@ void main() {
     expect(find.text('Copied: 200.00'), findsOneWidget);
   });
 
+  testWidgets('copies a link to the conversion', (tester) async {
+    String? clipboard;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+
+    await tester.tap(find.byKey(const Key('copy-link')));
+    await tester.pump();
+
+    expect(
+      clipboard,
+      'https://juadde.github.io/money_converter/?from=EUR&to=USD&amount=100',
+    );
+    expect(find.text('Link copied'), findsOneWidget);
+  });
+
   testWidgets('puts recent currencies first and converts into them',
       (tester) async {
     // A tall window, so that the whole page stays built.

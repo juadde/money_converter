@@ -1,13 +1,16 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/conversion_link.dart';
 import '../l10n/app_strings.dart';
 import '../models/euro_pegs.dart';
 import '../models/rates.dart';
 import '../state/providers.dart';
+import 'address_bar.dart';
 import 'currency_picker.dart';
 import 'flag_icon.dart';
 import 'formatters.dart';
@@ -29,6 +32,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.initState();
     _amountController =
         TextEditingController(text: ref.read(converterProvider).amountText);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showInAddressBar());
   }
 
   @override
@@ -49,10 +53,32 @@ class _HomePageState extends ConsumerState<HomePage> {
       ..showSnackBar(SnackBar(content: Text(strings.copied(value))));
   }
 
+  /// Puts a link to the current conversion in the clipboard.
+  Future<void> _copyLink(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final strings = AppStrings.of(context);
+    final link = ref
+        .read(converterProvider.notifier)
+        .link(kIsWeb ? Uri.base : webAppUri);
+    await Clipboard.setData(ClipboardData(text: link.toString()));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(strings.linkCopied)));
+  }
+
+  /// Keeps the conversion in the address of the web app, ready to share or
+  /// bookmark.
+  void _showInAddressBar() {
+    if (!kIsWeb || !mounted) return;
+    final controller = ref.read(converterProvider.notifier);
+    replaceAddressBarUrl((page) => controller.link(page, keepFragment: true));
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final rates = ref.watch(ratesProvider);
+    ref.listen(converterProvider, (_, __) => _showInAddressBar());
     final width = MediaQuery.sizeOf(context).width;
     final padding = EdgeInsets.symmetric(
       horizontal: math.max(16.0, (width - 560) / 2),
@@ -63,6 +89,12 @@ class _HomePageState extends ConsumerState<HomePage> {
       appBar: AppBar(
         title: Text(strings.appTitle),
         actions: [
+          IconButton(
+            key: const Key('copy-link'),
+            icon: const Icon(Icons.link),
+            tooltip: strings.copyLink,
+            onPressed: () => _copyLink(context),
+          ),
           const _LanguageMenu(),
           IconButton(
             icon: const Icon(Icons.refresh),
