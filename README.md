@@ -79,7 +79,8 @@ dart run flutter_launcher_icons
 
 ## Continuous integration and deployment
 
-- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub release `v<version>-<build>`, the web app on GitHub Pages, and each store once enabled (see "Play Store" and "Windows and Linux"). One build number for every platform: the run number of this workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests, unit tests of the `tool/` scripts, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub pre-release `v<version>-<build>`, the web app on GitHub Pages, and the edge level of each store once enabled (Google Play internal testing, Snap Store `edge`). One build number for every platform: the run number of this workflow.
+- **Promote** (`.github/workflows/promote.yml`): moves one of these builds to the closed tests, the open tests or production, store by store, and tags it (see "Release channels").
 - **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, web redeployment with an up-to-date `rates.json`.
 - **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
 - Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-web.yml`.
@@ -104,19 +105,20 @@ One-time setting: Settings → Code security → enable "Private vulnerability r
 
 ## Play Store
 
-The pipeline builds an Android App Bundle (`.aab`) signed with the upload key and publishes it to Google Play with [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/), together with the whole store listing: texts, release notes, icon, feature graphic and screenshots. The `versionCode` is the workflow run number, so it increases with every upload. The app ID is `com.juadde.moneyconverter`; it can no longer change once the app exists on Google Play.
+The pipeline builds an Android App Bundle (`.aab`) signed with the upload key and uploads it with its release notes to Google Play internal testing with [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/). The `Promote` workflow then moves that same build to closed testing, open testing and production, the latter with the whole store listing: texts, icon, feature graphic and screenshots (see "Release channels"). The `versionCode` is the workflow run number, so it increases with every upload. The app ID is `com.juadde.moneyconverter`; it can no longer change once the app exists on Google Play.
 
 | Trigger | What happens |
 | --- | --- |
-| Push on `main` | Nothing until the `PLAY_STORE_ENABLED` variable is `true`; then upload to the `PLAY_TRACK` track (`internal` by default) |
-| Manual run (Actions tab) | Build and upload to the chosen track; without a service account, the bundle is only available as a run artifact |
+| Push on `main` | Nothing until the `PLAY_STORE_ENABLED` variable is `true`; then upload to internal testing (edge), without the store listing |
+| Manual run (Actions tab) | Build and upload to internal testing; without a service account, the bundle is only available as a run artifact |
+| `Promote` workflow | Closed testing, open testing, production (see "Release channels") |
 | Pull request | Build signed with a throwaway key, nothing is uploaded |
 
 If Google Play does not accept sending the changes for review automatically (app under review, managed publishing, changes pending in the Play Console), the version is uploaded without being sent for review and an issue asks you to select "Send for review" in the Play Console (`tool/play_publish.sh`).
 
 ### Play Store listing
 
-The whole listing lives in the repository and is published with every release, for the 8 languages (`fastlane/metadata/android/<locale>/`):
+The whole listing lives in the repository and is published with every production release, for the 8 languages (`fastlane/metadata/android/<locale>/`):
 
 | File | Content | Limit |
 | --- | --- | --- |
@@ -153,16 +155,15 @@ flutter test --update-goldens screenshots/
 
 4. **First upload by hand** (required by Google): run the `Pipeline` workflow from the Actions tab, download the `android` (`money-converter-android.aab`) artifact, then upload it in the Play Console to the "Internal testing" track.
 
-5. **Service account** for automatic uploads: in Google Cloud, create a service account and a JSON key, enable the Google Play Android Developer API, then invite the service account address in the Play Console (Users and permissions) with permission to release to testing tracks. Put the JSON content in the `PLAY_SERVICE_ACCOUNT_JSON` secret.
+5. **Service account** for automatic uploads: in Google Cloud, create a service account and a JSON key, enable the Google Play Android Developer API, then invite the service account address in the Play Console (Users and permissions) with permission to release to testing tracks and to production. Put the JSON content in the `PLAY_SERVICE_ACCOUNT_JSON` secret.
 
 6. **Enable automatic uploads** (Settings → Secrets and variables → Actions → Variables):
    - `PLAY_STORE_ENABLED` = `true`
-   - `PLAY_TRACK` (optional): `internal`, `alpha` (closed testing), `beta` (open testing) or `production`
    - `PLAY_RELEASE_STATUS` (optional): `completed` by default; use `draft` as long as the app has never been published, otherwise Google rejects the upload.
 
 ### Good to know
 
-- On a personal developer account created after November 13, 2023, Google requires a closed test with at least 12 testers opted in for 14 days in a row before opening production. Internal testing does not count: use the `alpha` track for this closed test.
+- On a personal developer account created after November 13, 2023, Google requires a closed test with at least 12 testers opted in for 14 days in a row before opening production. Internal testing does not count: promote builds to the `alpha` level (closed testing track) for this closed test.
 - **"Signed with the wrong key" in the Play Console**: compare the fingerprints of your keystore, printed on your computer by `keytool -list -v -keystore upload-keystore.jks -alias upload` (the run logs are public, so they never show them), with Play Console → Test and release → App integrity → Upload key certificate. Only upload `android` artifacts: `android-dry-run` ones come from pull requests and are signed with a throwaway key. If the key registered with Google is not yours, request an upload key reset there with the certificate exported by `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
 
 ## Windows and Linux
@@ -176,8 +177,9 @@ Both packages are always available as run artifacts. Publishing follows the same
 
 | Trigger | Snap Store | Microsoft Store |
 | --- | --- | --- |
-| Push on `main` | When the `SNAP_STORE_ENABLED` variable is `true` | When the `MSSTORE_ENABLED` variable is `true` |
-| Manual run (Actions tab) | When the credentials are set | When the credentials are set |
+| Push on `main` | When the `SNAP_STORE_ENABLED` variable is `true`: `edge` channel | Never: no edge on the Microsoft Store (see "Release channels") |
+| Manual run (Actions tab) | When the credentials are set: `edge` channel | Never |
+| `Promote` workflow | `beta`, `candidate`, `stable` | Package flights, production |
 | Pull request | Never (build only) | Never (build only) |
 
 ### Snap Store (once)
@@ -191,8 +193,8 @@ Both packages are always available as run artifacts. Publishing follows the same
 
 3. Put the output in the `SNAPCRAFT_STORE_CREDENTIALS` secret.
 4. Enable automatic publishing: variable `SNAP_STORE_ENABLED` = `true`.
-5. Optional: the `SNAP_CHANNEL` variable picks the channel (`edge` by default, then `beta`, `candidate` or `stable`).
-6. Listing: the pipeline puts the English texts (summary and description of the Google Play listing), the icon, the license and the links in every snap (`tool/snap_metadata.py`), and the store applies them on release: check that "Update metadata on release" is on in the snap's listing page. The Snap Store has no API for screenshots: when they change, upload those of the `snap-listing-…` artifact by hand (screenshots and the 1920 × 640 banner `store/snap/banner.png`).
+5. The pipeline only publishes to `edge`; `beta`, `candidate` and `stable` go through the `Promote` workflow (see "Release channels").
+6. Listing: the pipeline puts the English texts (summary and description of the Google Play listing), the icon, the license and the links in every snap (`tool/snap_metadata.py`), and the store applies them when a revision is released to `stable`: check that "Update metadata on release" is on in the snap's listing page. The Snap Store has no API for screenshots: when they change, upload those of the `snap-listing-…` artifact by hand (screenshots and the 1920 × 640 banner `store/snap/banner.png`).
 
 ### Microsoft Store (once)
 
@@ -204,9 +206,36 @@ Both packages are always available as run artifacts. Publishing follows the same
    - `MSSTORE_PRODUCT_ID` (Store ID, 12 characters)
 3. Make the **first submission by hand** (required by Microsoft): run the `Pipeline` workflow, download the `windows` (`money-converter-windows-x64.msix`) artifact and upload it in a Partner Center submission, with the listing, the screenshots and the age rating. The `windows-store-listing-…` artifact of the same run holds the whole listing for the 8 languages (texts, desktop screenshots 1920 × 1080, logos): unzip it and import the `msstore-listing` folder in Store listings → Import listing. It is built by `tool/msstore_listing.py` from the Google Play texts and from `store/windows/listing_template.csv` (the layout exported from Partner Center).
 4. Associate a Microsoft Entra ID (Azure AD) directory with the Partner Center account, create an application with the "Manager" role there, then put into GitHub **secrets**: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
-5. Enable automatic publishing: variable `MSSTORE_ENABLED` = `true`.
 
-From then on, every push on `main` sends a new submission (version `2.0.<run number>.0`) with the whole listing of the 8 languages: texts, release notes, features, search terms, screenshots of the day and logos (`tool/msstore_submit.py`, Microsoft Store submission API). If a submission is still pending (in certification, being published, or a draft opened in Partner Center), nothing is sent and an issue is opened: the Store accepts only one pending submission.
+Production goes through the `Promote` workflow (`prod` level): a new submission (version `2.0.<build>.0`) with the whole listing of the 8 languages: texts, release notes, features, search terms, screenshots and logos of that build (`tool/msstore_submit.py`, Microsoft Store submission API). If a submission is still pending (in certification, being published, or a draft opened in Partner Center), nothing is sent and an issue is opened: the Store accepts only one pending submission.
+
+**Closed and open tests (package flights).** Once the app is published, Partner Center → the app → Package flights lets you create flights for known user groups (the testers' Microsoft account addresses). Put the ID of the closed-test flight in the `MSSTORE_ALPHA_FLIGHT_ID` variable, and optionally that of a flight for a larger group in `MSSTORE_PREPROD_FLIGHT_ID` (the Store has no public beta). The `Promote` workflow then sends the package of a build to the flight of its level (the package only: flights have no listing). Testers in a group get that version from the Store; everyone else keeps the production one.
+
+## Release channels
+
+Each store has four levels. `main` feeds edge on every push; the `Promote` workflow (`.github/workflows/promote.yml`) moves a build up the next levels. It builds nothing: each level gets the very build that went through the previous ones.
+
+| Level | How | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
+| --- | --- | --- | --- | --- | --- |
+| edge | Every push on `main` | Pre-release `v<version>-<build>` | Internal testing | — | `edge` |
+| alpha: closed tests | Tag `<store>/alpha/…` | Pre-release, title ending `· alpha` | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| prod | Tag `<store>/prod/…` | Latest release | Production, with the store listing | Production submission, with the store listing | `stable` |
+
+- **No edge on the Microsoft Store**: every submission goes through certification (hours to days) and only one can be pending, so a submission on every push would mostly be refused. The Store has no public beta either: preprod is a second package flight, for a larger group of testers; without `MSSTORE_PREPROD_FLIGHT_ID`, the Store skips preprod.
+- **Listings**: Google Play and the Microsoft Store have one listing for every channel, so the texts and screenshots of a build go out with prod only; the test channels get its release notes.
+
+Two ways to move a build up:
+
+- **With a tag** on the commit of the build, one per store: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
+- **By hand**: Actions → Promote → Run workflow, pick the build (`latest`, or a release tag such as `v2.1.0-95`), the level and the stores. The workflow then creates the tags `<store>/<level>/<release tag>`.
+
+Where each build is: the tags (`git tag -l '*/prod/*'` for production, `git tag -l 'play/*'` for one store, newest last), the "Channels" section added to each GitHub release, and the repository's Deployments (one environment per store and level: `play-edge`, `play-alpha`, …, `snap-prod`). Only builds whose pipeline published a GitHub release can move up, within 90 days (how long the listing artifacts are kept). Optional variable: `PLAY_PRODUCTION_ROLLOUT` (for example `0.2`) for a staged rollout in production on Google Play. The web app has a single site: it follows `main`.
+
+**Confirmation before production** (recommended): in Settings → Environments, for each of `github-prod`, `play-prod`, `msstore-prod` and `snap-prod` (create them with these names if the first run has not yet done so; the same works for the preprod ones):
+
+- **Required reviewers**: add yourself, and leave "Prevent self-review" unchecked. The store job then waits until you click "Review deployments" on the run (GitHub also sends you an email).
+- **Deployment branches and tags**: "Selected branches and tags", with the `main` branch (runs by hand) and the tags of that store and level, such as `play/prod/v*` (runs by tag). No production from another branch.
 
 ## License
 

@@ -79,7 +79,8 @@ dart run flutter_launcher_icons
 
 ## Kontinuierliche Integration und Bereitstellung
 
-- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Release `v<Version>-<Build>`, die Web-App auf GitHub Pages und jeder Store nach Aktivierung (siehe „Play Store“ und „Windows und Linux“). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
+- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests, Unit-Tests der Skripte in `tool/`, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Pre-Release `v<Version>-<Build>`, die Web-App auf GitHub Pages und die Edge-Stufe jedes Stores nach Aktivierung (interner Test bei Google Play, `edge` im Snap Store). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
+- **Promote** (`.github/workflows/promote.yml`): bringt einen dieser Builds Store für Store in den geschlossenen Test, den offenen Test oder die Produktion und markiert ihn mit einem Tag (siehe „Veröffentlichungskanäle“).
 - **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung erneute Web-Bereitstellung mit aktueller `rates.json`.
 - **Security** (`.github/workflows/security.yml`): Schwachstellenprüfung jeden Montag und manuell; die Pipeline führt sie außerdem bei jedem PR und Push aus.
 - Gemeinsame Bausteine: `.github/actions/` (Flutter-Einrichtung, Android-Upload-Schlüssel, Store-Issues) und der wiederverwendbare Workflow `reusable-web.yml`.
@@ -104,19 +105,20 @@ Einmalige Einstellung: Settings → Code security → „Private vulnerability r
 
 ## Play Store
 
-Die Pipeline erstellt ein mit dem Upload-Schlüssel signiertes Android App Bundle (`.aab`) und veröffentlicht es mit [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/) bei Google Play, zusammen mit dem vollständigen Store-Eintrag: Texte, Neuerungen, Symbol, Vorstellungsgrafik und Screenshots. Der `versionCode` ist die Laufnummer des Workflows und steigt daher bei jedem Upload. Die App-ID ist `com.juadde.moneyconverter`; sie lässt sich nicht mehr ändern, sobald die App bei Google Play angelegt ist.
+Die Pipeline erstellt ein mit dem Upload-Schlüssel signiertes Android App Bundle (`.aab`) und lädt es mit seinen Neuerungen per [fastlane](https://docs.fastlane.tools/actions/upload_to_play_store/) in den internen Test von Google Play hoch. Der Workflow `Promote` bringt danach genau diesen Build in den geschlossenen Test, den offenen Test und die Produktion, Letztere mit dem gesamten Store-Eintrag: Texte, Symbol, Funktionsgrafik und Screenshots (siehe „Veröffentlichungskanäle“). Der `versionCode` ist die Laufnummer des Workflows und steigt daher bei jedem Upload. Die App-ID ist `com.juadde.moneyconverter`; sie lässt sich nicht mehr ändern, sobald die App bei Google Play existiert.
 
 | Auslöser | Was passiert |
 | --- | --- |
-| Push auf `main` | Nichts, solange die Variable `PLAY_STORE_ENABLED` nicht `true` ist; danach Upload in den Track `PLAY_TRACK` (standardmäßig `internal`) |
-| Manueller Start (Tab Actions) | Build und Upload in den gewählten Track; ohne Dienstkonto steht das Bundle nur als Artefakt des Laufs bereit |
+| Push auf `main` | Nichts, solange die Variable `PLAY_STORE_ENABLED` nicht `true` ist; danach Upload in den internen Test (edge), ohne Store-Eintrag |
+| Manueller Start (Tab Actions) | Build und Upload in den internen Test; ohne Dienstkonto ist das Bundle nur als Artefakt des Laufs verfügbar |
+| Workflow `Promote` | Geschlossener Test, offener Test, Produktion (siehe „Veröffentlichungskanäle“) |
 | Pull Request | Build mit Wegwerfschlüssel signiert, nichts wird hochgeladen |
 
 Akzeptiert Google Play das automatische Senden der Änderungen zur Prüfung nicht (App mit Prüfpflicht, verwaltete Veröffentlichung, ausstehende Änderungen in der Play Console), wird die Version ohne Prüfungsanfrage hochgeladen und ein Issue bittet Sie, in der Play Console „Zur Prüfung senden“ auszuwählen (`tool/play_publish.sh`).
 
 ### Eintrag im Play Store
 
-Der gesamte Eintrag liegt im Repository und wird mit jeder Version veröffentlicht, für die 8 Sprachen (`fastlane/metadata/android/<sprache>/`):
+Der gesamte Eintrag liegt im Repository und wird mit jeder Veröffentlichung in der Produktion übertragen, für die 8 Sprachen (`fastlane/metadata/android/<Sprache>/`):
 
 | Datei | Inhalt | Grenze |
 | --- | --- | --- |
@@ -153,16 +155,15 @@ flutter test --update-goldens screenshots/
 
 4. **Erster Upload von Hand** (von Google verlangt): den Workflow `Pipeline` im Tab Actions starten, das Artefakt `android` (`money-converter-android.aab`) herunterladen und in der Play Console im Track „Interner Test“ hochladen.
 
-5. **Dienstkonto** für automatische Uploads: in Google Cloud ein Dienstkonto und einen JSON-Schlüssel erstellen, die Google Play Android Developer API aktivieren und die Adresse des Dienstkontos in der Play Console (Nutzer und Berechtigungen) mit dem Recht einladen, in Test-Tracks zu veröffentlichen. Den JSON-Inhalt im Secret `PLAY_SERVICE_ACCOUNT_JSON` speichern.
+5. **Dienstkonto** für automatische Uploads: in Google Cloud ein Dienstkonto und einen JSON-Schlüssel erstellen, die Google Play Android Developer API aktivieren und die Adresse des Dienstkontos in der Play Console (Nutzer und Berechtigungen) mit dem Recht einladen, in Test-Tracks und in der Produktion zu veröffentlichen. Den JSON-Inhalt im Secret `PLAY_SERVICE_ACCOUNT_JSON` speichern.
 
 6. **Automatische Uploads aktivieren** (Settings → Secrets and variables → Actions → Variables):
    - `PLAY_STORE_ENABLED` = `true`
-   - `PLAY_TRACK` (optional): `internal`, `alpha` (geschlossener Test), `beta` (offener Test) oder `production`
    - `PLAY_RELEASE_STATUS` (optional): standardmäßig `completed`; `draft` verwenden, solange die App nie veröffentlicht wurde, sonst lehnt Google den Upload ab.
 
 ### Gut zu wissen
 
-- Bei einem privaten Entwicklerkonto, das nach dem 13. November 2023 erstellt wurde, verlangt Google vor der Freigabe der Produktion einen geschlossenen Test mit mindestens 12 Testern, die 14 Tage am Stück angemeldet sind. Interne Tests zählen nicht: Verwenden Sie für diesen geschlossenen Test den Track `alpha`.
+- Bei einem privaten Entwicklerkonto, das nach dem 13. November 2023 erstellt wurde, verlangt Google vor der Freigabe der Produktion einen geschlossenen Test mit mindestens 12 Testern, die 14 Tage am Stück angemeldet sind. Interne Tests zählen nicht: Bringen Sie die Builds für diesen geschlossenen Test auf die Stufe `alpha` (Track für geschlossene Tests).
 - **„Mit dem falschen Schlüssel signiert“ in der Play Console**: Die Fingerabdrücke Ihres Keystores, auf Ihrem Computer mit `keytool -list -v -keystore upload-keystore.jks -alias upload` ausgegeben (die Protokolle der Läufe sind öffentlich und zeigen sie nie), mit Play Console → Testen und veröffentlichen → App-Integrität → Zertifikat des Uploadschlüssels vergleichen. Nur Artefakte `android` hochladen: `android-dry-run` stammen aus Pull-Requests und sind mit einem Wegwerfschlüssel signiert. Ist bei Google nicht Ihr Schlüssel hinterlegt, dort das Zurücksetzen des Uploadschlüssels beantragen, mit dem Zertifikat aus `keytool -export -rfc -keystore upload-keystore.jks -alias upload -file upload_certificate.pem`.
 
 ## Windows und Linux
@@ -176,8 +177,9 @@ Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung 
 
 | Auslöser | Snap Store | Microsoft Store |
 | --- | --- | --- |
-| Push auf `main` | Wenn die Variable `SNAP_STORE_ENABLED` `true` ist | Wenn die Variable `MSSTORE_ENABLED` `true` ist |
-| Manueller Start (Tab Actions) | Wenn die Zugangsdaten hinterlegt sind | Wenn die Zugangsdaten hinterlegt sind |
+| Push auf `main` | Wenn die Variable `SNAP_STORE_ENABLED` `true` ist: Kanal `edge` | Nie: kein Edge im Microsoft Store (siehe „Veröffentlichungskanäle“) |
+| Manueller Start (Tab Actions) | Wenn die Zugangsdaten hinterlegt sind: Kanal `edge` | Nie |
+| Workflow `Promote` | `beta`, `candidate`, `stable` | Paket-Flights, Produktion |
 | Pull Request | Nie (nur Build) | Nie (nur Build) |
 
 ### Snap Store (einmalig)
@@ -191,8 +193,8 @@ Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung 
 
 3. Die Ausgabe im Secret `SNAPCRAFT_STORE_CREDENTIALS` speichern.
 4. Automatische Veröffentlichung aktivieren: Variable `SNAP_STORE_ENABLED` = `true`.
-5. Optional: Die Variable `SNAP_CHANNEL` wählt den Kanal (standardmäßig `edge`, dann `beta`, `candidate` oder `stable`).
-6. Store-Eintrag: Die Pipeline legt die englischen Texte (Kurzbeschreibung und Beschreibung des Google-Play-Eintrags), das Symbol, die Lizenz und die Links in jeden Snap (`tool/snap_metadata.py`), und der Store übernimmt sie bei der Veröffentlichung: Prüfen, dass „Update metadata on release“ auf der Eintragsseite des Snaps aktiviert ist. Der Snap Store hat keine API für Screenshots: Wenn sie sich ändern, die aus dem Artefakt `snap-listing-…` von Hand hochladen (Screenshots und das Banner 1920 × 640 `store/snap/banner.png`).
+5. Die Pipeline veröffentlicht nur in `edge`; `beta`, `candidate` und `stable` laufen über den Workflow `Promote` (siehe „Veröffentlichungskanäle“).
+6. Store-Eintrag: Die Pipeline legt die englischen Texte (Kurzbeschreibung und Beschreibung des Google-Play-Eintrags), das Symbol, die Lizenz und die Links in jeden Snap (`tool/snap_metadata.py`), und der Store übernimmt sie, wenn eine Revision in `stable` veröffentlicht wird: Prüfen, dass „Update metadata on release“ auf der Eintragsseite des Snaps aktiviert ist. Der Snap Store hat keine API für Screenshots: Wenn sie sich ändern, die aus dem Artefakt `snap-listing-…` von Hand hochladen (Screenshots und das Banner 1920 × 640 `store/snap/banner.png`).
 
 ### Microsoft Store (einmalig)
 
@@ -204,9 +206,36 @@ Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung 
    - `MSSTORE_PRODUCT_ID` (Store-ID, 12 Zeichen)
 3. Die **erste Einreichung von Hand** vornehmen (von Microsoft verlangt): den Workflow `Pipeline` starten, das Artefakt `windows` (`money-converter-windows-x64.msix`) herunterladen und in einer Partner-Center-Einreichung hochladen, mit Eintrag, Screenshots und Altersfreigabe. Das Artefakt `windows-store-listing-…` desselben Laufs enthält den gesamten Eintrag für die 8 Sprachen (Texte, Desktop-Screenshots 1920 × 1080, Logos): entpacken und den Ordner `msstore-listing` unter Store-Einträge → Eintrag importieren einlesen. Es wird von `tool/msstore_listing.py` aus den Google-Play-Texten und `store/windows/listing_template.csv` (der aus dem Partner Center exportierten Vorlage) erzeugt.
 4. Ein Microsoft-Entra-ID-Verzeichnis (Azure AD) mit dem Partner-Center-Konto verknüpfen, dort eine Anwendung mit der Rolle „Manager“ erstellen und dann in GitHub-**Secrets** speichern: `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET`.
-5. Automatische Veröffentlichung aktivieren: Variable `MSSTORE_ENABLED` = `true`.
 
-Danach sendet jeder Push auf `main` eine neue Einreichung (Version `2.0.<Laufnummer>.0`) mit dem gesamten Eintrag der 8 Sprachen: Texte, Neuerungen, Funktionen, Suchbegriffe, Screenshots des Tages und Logos (`tool/msstore_submit.py`, Microsoft-Store-Übermittlungs-API). Ist noch eine Einreichung ausstehend (in der Zertifizierung, in der Veröffentlichung oder als in Partner Center geöffneter Entwurf), wird nichts gesendet und ein Issue eröffnet: Der Store akzeptiert nur eine ausstehende Einreichung.
+Die Produktion läuft über den Workflow `Promote` (Stufe `prod`): eine neue Einreichung (Version `2.0.<Build>.0`) mit dem gesamten Eintrag der 8 Sprachen: Texte, Neuerungen, Funktionen, Suchbegriffe, Screenshots und Logos dieses Builds (`tool/msstore_submit.py`, Microsoft-Store-Übermittlungs-API). Ist noch eine Einreichung ausstehend (in der Zertifizierung, in der Veröffentlichung oder als in Partner Center geöffneter Entwurf), wird nichts gesendet und ein Issue eröffnet: Der Store akzeptiert nur eine ausstehende Einreichung.
+
+**Geschlossene und offene Tests (Paket-Flights).** Sobald die App veröffentlicht ist, lassen sich in Partner Center → App → Paket-Flights („Package flights“) Flights für Gruppen bekannter Benutzer anlegen (Microsoft-Konto-Adressen der Tester). Die ID des Flights für den geschlossenen Test in die Variable `MSSTORE_ALPHA_FLIGHT_ID` eintragen, optional die eines Flights für eine größere Gruppe in `MSSTORE_PREPROD_FLIGHT_ID` (der Store hat keine öffentliche Beta). Der Workflow `Promote` sendet dann das Paket eines Builds an den Flight seiner Stufe (nur das Paket: Flights haben keinen eigenen Eintrag). Die Tester einer Gruppe erhalten diese Version über den Store; alle anderen behalten die Produktionsversion.
+
+## Veröffentlichungskanäle
+
+Jeder Store hat vier Stufen. `main` speist bei jedem Push edge; der Workflow `Promote` (`.github/workflows/promote.yml`) bringt einen Build in die weiteren Stufen. Er baut nichts: Jede Stufe erhält genau den Build, der die vorherigen durchlaufen hat.
+
+| Stufe | Wie | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
+| --- | --- | --- | --- | --- | --- |
+| edge | Jeder Push auf `main` | Pre-Release `v<Version>-<Build>` | Interner Test | — | `edge` |
+| alpha: geschlossene Tests | Tag `<store>/alpha/…` | Pre-Release, Titel endet auf `· alpha` | Geschlossener Test (Track `alpha`) | Paket-Flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: offene Tests | Tag `<store>/preprod/…` | Pre-Release, Titel endet auf `· preprod` | Offener Test (Track `beta`) | Paket-Flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| prod | Tag `<store>/prod/…` | Neuestes Release | Produktion, mit Store-Eintrag | Produktionseinreichung, mit Store-Eintrag | `stable` |
+
+- **Kein Edge im Microsoft Store**: Jede Einreichung durchläuft die Zertifizierung (Stunden bis Tage), und nur eine kann ausstehen; eine Einreichung bei jedem Push würde also meist abgelehnt. Eine öffentliche Beta hat der Store auch nicht: preprod ist ein zweiter Paket-Flight für eine größere Testergruppe; ohne `MSSTORE_PREPROD_FLIGHT_ID` überspringt der Store preprod.
+- **Store-Einträge**: Google Play und der Microsoft Store haben einen einzigen Eintrag für alle Kanäle, daher gehen Texte und Screenshots eines Builds nur mit prod hinaus; die Testkanäle erhalten seine Neuerungen.
+
+Zwei Wege, einen Build weiterzugeben:
+
+- **Mit einem Tag** auf dem Commit des Builds, einer pro Store: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
+- **Manuell**: Actions → Promote → Run workflow, den Build (`latest` oder ein Release-Tag wie `v2.1.0-95`), die Stufe und die Stores wählen. Der Workflow legt dann die Tags `<store>/<stufe>/<release-tag>` an.
+
+Wo welcher Build ist: die Tags (`git tag -l '*/prod/*'` für die Produktion, `git tag -l 'play/*'` für einen Store, neueste zuletzt), der Abschnitt „Channels“ in jedem GitHub-Release und die Deployments des Repositorys (eine Umgebung pro Store und Stufe: `play-edge`, `play-alpha`, …, `snap-prod`). Nur Builds, deren Pipeline ein GitHub-Release veröffentlicht hat, können weitergegeben werden, innerhalb von 90 Tagen (so lange bleiben die Artefakte der Store-Einträge erhalten). Optionale Variable: `PLAY_PRODUCTION_ROLLOUT` (zum Beispiel `0.2`) für eine schrittweise Einführung in der Produktion bei Google Play. Die Web-App hat nur eine Seite: Sie folgt `main`.
+
+**Bestätigung vor der Produktion** (empfohlen): unter Settings → Environments für jedes von `github-prod`, `play-prod`, `msstore-prod` und `snap-prod` (mit genau diesen Namen anlegen, falls der erste Lauf das noch nicht getan hat; das geht ebenso für die preprod-Umgebungen):
+
+- **Required reviewers**: sich selbst eintragen und „Prevent self-review“ nicht ankreuzen. Der Store-Job wartet dann, bis Sie im Lauf auf „Review deployments“ klicken (GitHub schickt auch eine E-Mail).
+- **Deployment branches and tags**: „Selected branches and tags“, mit dem Branch `main` (manueller Start) und den Tags dieses Stores und dieser Stufe, etwa `play/prod/v*` (Start per Tag). Keine Produktion von einem anderen Branch.
 
 ## Lizenz
 

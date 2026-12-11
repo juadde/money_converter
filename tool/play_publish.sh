@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Uploads the Android App Bundle and the whole store listing to Google Play
-# with fastlane supply.
+# Sends to Google Play with fastlane supply, in one of two modes (MODE):
+#
+# - testing (default): uploads the Android App Bundle to the TRACK testing
+#   track with its release notes (changelogs/default.txt), without touching
+#   the store listing, which is shared by every track;
+# - listing: uploads the whole store listing (texts, icon, feature graphic
+#   and screenshots of the 8 languages) without any bundle; used with a
+#   production release (tool/play_release.py).
 #
 # When Google refuses to send the changes for review automatically (app
 # under review requirements, managed publishing, or changes pending in the
@@ -8,27 +14,43 @@
 # Console: result=not-sent-for-review in $GITHUB_OUTPUT, the owner then
 # clicks "Send for review". Otherwise result=published.
 #
-# Environment: PLAY_JSON (service account key), AAB, TRACK, STATUS, PACKAGE_NAME.
+# Environment: PLAY_JSON (service account key), PACKAGE_NAME, MODE, and for
+# the testing mode AAB, TRACK, STATUS.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+mode="${MODE:-testing}"
 key="$RUNNER_TEMP/play.json"
 log="$RUNNER_TEMP/supply.log"
 trap 'rm -f "$key"' EXIT
 printf '%s' "$PLAY_JSON" > "$key"
 
+case "$mode" in
+  testing)
+    if [ "${TRACK:-}" = production ]; then
+      echo "::error::Production goes through the Promote workflow (play/prod/ tags), not the edge upload." >&2
+      exit 1
+    fi
+    args=(--aab "$AAB" --track "$TRACK" --release_status "$STATUS"
+          --skip_upload_metadata true --skip_upload_images true
+          --skip_upload_screenshots true)
+    ;;
+  listing)
+    args=(--skip_upload_apk true --skip_upload_aab true --skip_upload_changelogs true
+          --sync_image_upload true)
+    ;;
+  *)
+    echo "Unknown MODE: $mode" >&2
+    exit 2
+    ;;
+esac
+
 supply() {
-  # Texts, release notes (changelogs/default.txt), icon, feature graphic and
-  # screenshots; only the changed images are re-uploaded.
   fastlane supply \
     --package_name "$PACKAGE_NAME" \
-    --aab "$AAB" \
-    --track "$TRACK" \
-    --release_status "$STATUS" \
     --json_key "$key" \
     --metadata_path fastlane/metadata/android \
-    --sync_image_upload true \
-    "$@" 2>&1 | tee "$log"
+    "${args[@]}" "$@" 2>&1 | tee "$log"
 }
 
 if supply; then
