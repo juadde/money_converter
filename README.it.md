@@ -218,8 +218,8 @@ Ogni store ha quattro livelli. `main` alimenta edge a ogni push; il workflow `Pr
 | Livello | Come | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | App web (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Ogni push su `main` | Pre-release `v<versione>-<build>` | Test interni | — | `edge` | `/edge/` |
-| alpha: test chiusi | Tag `<store>/alpha/…` | — | Test chiuso (canale `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod: test aperti | Tag `<store>/preprod/…` | — | Test aperto (canale `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| alpha: test chiusi | Tag `<store>/alpha/…` | Pre-release, titolo che termina con `· alpha` | Test chiuso (canale `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: test aperti | Tag `<store>/preprod/…` | Pre-release, titolo che termina con `· preprod` | Test aperto (canale `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Ultima release | Produzione, con la scheda | Invio di produzione, con la scheda | `stable` | Radice del sito |
 
 - **Nessun edge sul Microsoft Store**: ogni invio passa dalla certificazione (da ore a giorni) e può essercene uno solo in sospeso, quindi un invio a ogni push verrebbe quasi sempre rifiutato. Lo Store non ha nemmeno una beta pubblica: preprod è un secondo package flight, per un gruppo di tester più ampio; senza `MSSTORE_PREPROD_FLIGHT_ID`, lo Store salta preprod.

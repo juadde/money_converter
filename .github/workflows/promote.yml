@@ -3,11 +3,14 @@ name: Promote
 # Moves a build of the pipeline (ci.yml) up the release channels, store by
 # store, without building it again: the very build that went through edge.
 #
-#   level    GitHub          Google Play        Microsoft Store            Snap Store  Web (GitHub Pages)
-#   edge     pre-release     internal testing   -                          edge        /edge/     (ci.yml, every push on main)
-#   alpha    -               closed testing     flight MSSTORE_ALPHA_...   beta        /alpha/    (closed tests)
-#   preprod  -               open testing       flight MSSTORE_PREPROD_... candidate   /preprod/  (open tests)
-#   prod     latest release  production         production submission     stable      root
+#   level    GitHub                 Google Play        Microsoft Store            Snap Store  Web (GitHub Pages)
+#   edge     pre-release            internal testing   -                          edge        /edge/     (ci.yml, every push on main)
+#   alpha    pre-release · alpha    closed testing     flight MSSTORE_ALPHA_...   beta        /alpha/    (closed tests)
+#   preprod  pre-release · preprod  open testing       flight MSSTORE_PREPROD_... candidate   /preprod/  (open tests)
+#   prod     latest release · prod  production         production submission     stable      root
+#
+# GitHub has only pre-releases and a latest release: the level goes at the
+# end of the release title, so the list of releases shows where each build is.
 #
 # Production also sends the store listing of that build (texts, screenshots
 # of its run...): Google Play and the Microsoft Store have one listing for
@@ -152,9 +155,6 @@ jobs:
             prod) track=production channel=stable flight="" ;;
             *) fail "Unknown level \"$level\": alpha, preprod or prod." ;;
           esac
-          if [ "$github" = true ] && [ "$level" != prod ]; then
-            unsupported github "GitHub has no $level channel: every build is already a pre-release, prod makes it the latest release."
-          fi
           if [ "$msstore" = true ] && [ "$level" != prod ] && [ -z "$flight" ]; then
             unsupported msstore "Microsoft Store: no package flight for $level (variable MSSTORE_${level^^}_FLIGHT_ID, see the README)."
           fi
@@ -193,7 +193,7 @@ jobs:
           {
             echo "### $level: Money Converter $name, build $build ($tag)"
             echo ""
-            echo "| GitHub (latest release) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
+            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
             echo "| --- | --- | --- | --- | --- |"
             echo "| $github | $play | $msstore | $snap | $web |"
           } >> "$GITHUB_STEP_SUMMARY"
