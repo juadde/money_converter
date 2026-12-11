@@ -1,1 +1,1 @@
-Pirmoji versija: valiutų konvertavimas realiuoju laiku tarp 38 valiutų pagal ECB orientacinius kursus, kitimo grafikas, valiutos su fiksuotu kursu, veikimas be ryšio ir 8 kalbos.
+Pirmoji versija: valiutų konvertavimas realiuoju laiku tarp 38 valiutų pagal ECB orientacinius kursus, kitimo grafikas, valiutos su fiksuotu kursu, veikimas be ryšio ir 8 kalbos. Sumos su tūkstančių skyrikliais (1 000, 1.000) nuskaitomos teisingai, o valiutos be centų (JPY, KRW…) rodomos be dešimtainių.

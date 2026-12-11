@@ -95,10 +95,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     final to = currencies.contains(converter.to) ? converter.to : 'EUR';
 
     final rate = snapshot.latest.rate(from, to);
-    final amount = parseAmount(converter.amountText);
+    final amount = parseAmount(
+      converter.amountText,
+      decimalSeparator: decimalSeparatorOf(locale),
+    );
     final resultText = (rate == null || amount == null)
         ? '—'
-        : '${formatAmount(amount * rate, locale)} $to';
+        : '${formatAmount(amount * rate, locale, currency: to)} $to';
 
     Future<void> pick(String current, void Function(String) onPicked) async {
       final code = await showCurrencyPicker(
@@ -175,14 +178,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                         labelText: strings.result,
                         border: const OutlineInputBorder(),
                       ),
-                      child: Text(
-                        resultText,
-                        key: const Key('result'),
-                        textAlign: TextAlign.end,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      // Read again by screen readers whenever it changes.
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          resultText,
+                          key: const Key('result'),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),

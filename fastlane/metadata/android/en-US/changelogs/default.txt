@@ -1,1 +1,1 @@
-First release: live conversion between 38 currencies with the ECB reference rates, history chart, currencies pegged to the euro, offline mode and 8 languages.
+First release: live conversion between 38 currencies with the ECB reference rates, history chart, currencies pegged to the euro, offline mode and 8 languages. Amounts typed with thousands separators (1,000) are read correctly, and currencies without cents (JPY, KRW…) show whole amounts.

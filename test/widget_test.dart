@@ -66,6 +66,14 @@ void main() {
     expect(resultText(tester), '—');
   });
 
+  testWidgets('reads thousands separators', (tester) async {
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+
+    await tester.enterText(find.byKey(const Key('amount')), '1,000');
+    await tester.pump();
+    expect(resultText(tester), '2,000.00 USD');
+  });
+
   testWidgets('draws the European flag for the euro', (tester) async {
     await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
 

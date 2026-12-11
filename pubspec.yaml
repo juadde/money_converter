@@ -53,7 +53,7 @@ flutter_launcher_icons:
 
 # Windows package (MSIX) for the Microsoft Store. The Store identity
 # (identity name, publisher, publisher display name) is passed by the
-# "Desktop" workflow from the repository variables, see the README.
+# pipeline (ci.yml) from the repository variables, see the README.
 msix_config:
   # Must match the name reserved in Partner Center.
   display_name: Money Converter (ECB)
