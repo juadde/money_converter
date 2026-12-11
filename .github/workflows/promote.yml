@@ -1,0 +1,502 @@
+name: Promote
+
+# Moves a build of the pipeline (ci.yml) up the release channels, store by
+# store, without building it again: the very build that went through edge.
+#
+#   level    GitHub                 Google Play        Microsoft Store            Snap Store  Web (GitHub Pages)
+#   edge     pre-release            internal testing   -                          edge        /edge/     (ci.yml, every push on main)
+#   alpha    pre-release · alpha    closed testing     flight MSSTORE_ALPHA_...   beta        /alpha/    (closed tests)
+#   preprod  pre-release · preprod  open testing       flight MSSTORE_PREPROD_... candidate   /preprod/  (open tests)
+#   prod     latest release · prod  production         production submission     stable      root
+#
+# GitHub has only pre-releases and a latest release: the level goes at the
+# end of the release title, so the list of releases shows where each build is.
+#
+# Production also sends the store listing of that build (texts, screenshots
+# of its run...): Google Play and the Microsoft Store have one listing for
+# every channel, so it changes only with production. The Microsoft Store has
+# no edge: every submission goes through certification (hours to days) and
+# only one can be pending, so it is never sent on every push.
+#
+# Two ways to start it:
+# - push a tag <store>/<level>/<release tag> on the commit of that build:
+#     git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95
+# - run it by hand from the Actions tab: pick the build (its GitHub release
+#   tag, or "latest"), the level and the stores; it then creates the tags.
+#
+# Where each build is: the tags (git tag -l '*/prod/*', git tag -l 'play/*'),
+# the "Channels" section of each GitHub release, and the repository's
+# Deployments (one environment per store and level: play-alpha, snap-prod...;
+# github-pages for the web app, which must allow the web/*/v* tags).
+# Protect the prod environments (Settings → Environments, see the README)
+# with yourself as required reviewer and the allowed refs main and
+# <store>/prod/v*, to confirm every production release.
+#
+# The build must be one of this workflow's era: it needs the store listing
+# artifacts of its pipeline run, kept 90 days.
+
+on:
+  push:
+    tags: ['*/alpha/v*', '*/preprod/v*', '*/prod/v*']
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build to promote (GitHub release tag such as v2.1.0-95, or latest)
+        type: string
+        default: latest
+      level:
+        description: 'Level: alpha (closed tests), preprod (open tests) or prod'
+        type: choice
+        options: [alpha, preprod, prod]
+        default: alpha
+      github:
+        description: 'GitHub release (level in the title; prod makes it the latest release)'
+        type: boolean
+        default: false
+      play:
+        description: Google Play
+        type: boolean
+        default: false
+      msstore:
+        description: Microsoft Store
+        type: boolean
+        default: false
+      snap:
+        description: Snap Store
+        type: boolean
+        default: false
+      web:
+        description: 'Web app: /alpha/, /preprod/ or the root of the GitHub Pages site'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Build, level and stores
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      name: ${{ steps.plan.outputs.name }}
+      build: ${{ steps.plan.outputs.build }}
+      sha: ${{ steps.plan.outputs.sha }}
+      run-id: ${{ steps.plan.outputs.run-id }}
+      level: ${{ steps.plan.outputs.level }}
+      github: ${{ steps.plan.outputs.github }}
+      play: ${{ steps.plan.outputs.play }}
+      play-track: ${{ steps.plan.outputs.play-track }}
+      msstore: ${{ steps.plan.outputs.msstore }}
+      msstore-flight: ${{ steps.plan.outputs.msstore-flight }}
+      snap: ${{ steps.plan.outputs.snap }}
+      snap-channel: ${{ steps.plan.outputs.snap-channel }}
+      web: ${{ steps.plan.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_BUILD: ${{ inputs.build }}
+          IN_LEVEL: ${{ inputs.level }}
+          IN_GITHUB: ${{ inputs.github }}
+          IN_PLAY: ${{ inputs.play }}
+          IN_MSSTORE: ${{ inputs.msstore }}
+          IN_SNAP: ${{ inputs.snap }}
+          IN_WEB: ${{ inputs.web }}
+          ALPHA_FLIGHT: ${{ vars.MSSTORE_ALPHA_FLIGHT_ID }}
+          PREPROD_FLIGHT: ${{ vars.MSSTORE_PREPROD_FLIGHT_ID }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          # A store without that level: the run fails when a tag asked for
+          # it, and only skips that store when started by hand.
+          unsupported() {
+            [ "$EVENT" = push ] && fail "$2"
+            echo "::notice::$2 Skipped."
+            printf -v "$1" false
+          }
+          github=false play=false msstore=false snap=false web=false
+          if [ "$EVENT" = push ]; then
+            store=${REF_NAME%%/*}
+            rest=${REF_NAME#*/}
+            level=${rest%%/*}
+            tag=${rest#*/}
+            case $store in
+              github|play|msstore|snap|web) printf -v "$store" true ;;
+              *) fail "Unknown store \"$store\" in $REF_NAME: github, play, msstore, snap or web." ;;
+            esac
+          else
+            level=$IN_LEVEL
+            tag=${IN_BUILD:-latest}
+            [ "$IN_GITHUB" = true ] && github=true
+            [ "$IN_PLAY" = true ] && play=true
+            [ "$IN_MSSTORE" = true ] && msstore=true
+            [ "$IN_SNAP" = true ] && snap=true
+            [ "$IN_WEB" = true ] && web=true
+            if [ "$tag" = latest ]; then
+              tag=$(gh release list --limit 50 --json tagName \
+                --jq '[.[].tagName | select(test("^v.+-[0-9]+$"))][0] // empty')
+            fi
+          fi
+
+          # What each store does at that level.
+          case $level in
+            alpha) track=alpha channel=beta flight=$ALPHA_FLIGHT ;;
+            preprod) track=beta channel=candidate flight=$PREPROD_FLIGHT ;;
+            prod) track=production channel=stable flight="" ;;
+            *) fail "Unknown level \"$level\": alpha, preprod or prod." ;;
+          esac
+          if [ "$msstore" = true ] && [ "$level" != prod ] && [ -z "$flight" ]; then
+            unsupported msstore "Microsoft Store: no package flight for $level (variable MSSTORE_${level^^}_FLIGHT_ID, see the README)."
+          fi
+          [ "$github$play$msstore$snap$web" != falsefalsefalsefalsefalse ] || fail "No store to promote to."
+
+          [[ "$tag" =~ ^v(.+)-([0-9]+)$ ]] || fail "\"$tag\" is not a build tag (v<version>-<build>)."
+          name=${BASH_REMATCH[1]}
+          build=${BASH_REMATCH[2]}
+          gh release view "$tag" >/dev/null 2>&1 \
+            || fail "No GitHub release $tag: only builds whose pipeline published a release (every build passed) can be promoted."
+          sha=$(git rev-parse "refs/tags/$tag^{commit}") || fail "Tag $tag not found."
+          if [ "$EVENT" = push ]; then
+            tagged=$(git rev-parse "refs/tags/$REF_NAME^{commit}")
+            [ "$tagged" = "$sha" ] \
+              || fail "$REF_NAME points at $tagged, not at the commit of $tag ($sha): tag that commit (git tag $REF_NAME $tag)."
+          fi
+          run_id=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100" \
+            --jq ".workflow_runs[] | select(.run_number == $build) | .id" | head -n 1)
+          [ -n "$run_id" ] || fail "Pipeline run $build of commit $sha not found."
+          {
+            echo "tag=$tag"
+            echo "name=$name"
+            echo "build=$build"
+            echo "sha=$sha"
+            echo "run-id=$run_id"
+            echo "level=$level"
+            echo "github=$github"
+            echo "play=$play"
+            echo "play-track=$track"
+            echo "msstore=$msstore"
+            echo "msstore-flight=$flight"
+            echo "snap=$snap"
+            echo "snap-channel=$channel"
+            echo "web=$web"
+          } | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### $level: Money Converter $name, build $build ($tag)"
+            echo ""
+            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "| $github | $play | $msstore | $snap | $web |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  github:
+    name: GitHub release
+    needs: plan
+    if: needs.plan.outputs.github == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment:
+      name: github-${{ needs.plan.outputs.level }}
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      # "Money Converter 2.1.0 (build 95) · alpha": the level replaces the
+      # one already in the title. prod also makes it the latest release.
+      - name: Level in the title
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          LEVEL: ${{ needs.plan.outputs.level }}
+        run: |
+          title=$(gh release view "$TAG" --json name --jq .name)
+          title="$(sed -E 's/ · (alpha|preprod|prod)$//' <<< "$title") · $LEVEL"
+          if [ "$LEVEL" = prod ]; then
+            gh release edit "$TAG" --title "$title" --prerelease=false --latest
+          else
+            gh release edit "$TAG" --title "$title"
+          fi
+          echo "Release title: **$title**" >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/promotion-tag
+        with:
+          store: github
+          level: ${{ needs.plan.outputs.level }}
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  play:
+    name: Google Play
+    needs: plan
+    if: needs.plan.outputs.play == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    concurrency:
+      group: play-store
+      cancel-in-progress: false
+    environment:
+      name: play-${{ needs.plan.outputs.level }}
+      url: ${{ needs.plan.outputs.level == 'prod' && 'https://play.google.com/store/apps/details?id=com.juadde.moneyconverter' || 'https://play.google.com/apps/testing/com.juadde.moneyconverter' }}
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      PACKAGE_NAME: com.juadde.moneyconverter
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      # The listing of that build: release notes for every track, and for
+      # production the texts and the screenshots of its run.
+      - uses: actions/download-artifact@v8
+        with:
+          name: play-store-listing
+          path: fastlane/metadata/android
+          run-id: ${{ needs.plan.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.level == 'prod'
+        run: sudo gem install fastlane --no-document
+      - if: needs.plan.outputs.level == 'prod'
+        name: Store listing (texts, graphics, screenshots of the 8 languages)
+        id: listing
+        env:
+          MODE: listing
+        run: bash tool/play_publish.sh
+      - name: Release the build on the track
+        id: release
+        env:
+          VERSION_CODE: ${{ needs.plan.outputs.build }}
+          TRACK: ${{ needs.plan.outputs.play-track }}
+          ROLLOUT: ${{ needs.plan.outputs.level == 'prod' && vars.PLAY_PRODUCTION_ROLLOUT || '' }}
+        run: |
+          python3 tool/play_release.py --version-code "$VERSION_CODE" --track "$TRACK" \
+            --metadata fastlane/metadata/android ${ROLLOUT:+--rollout "$ROLLOUT"}
+      - if: steps.listing.outputs.result == 'not-sent-for-review' || steps.release.outputs.result == 'not-sent-for-review'
+        uses: ./.github/actions/store-issue
+        with:
+          store: play
+          action: open
+          title: 'Google Play: changes to send for review'
+          body: >-
+            Version ${{ needs.plan.outputs.name }} (versionCode
+            ${{ needs.plan.outputs.build }}) is set on the
+            ${{ needs.plan.outputs.play-track }} track, but Google Play did
+            not accept sending it for review automatically. Open the Play
+            Console, Publishing overview, and select "Send for review".
+          token: ${{ github.token }}
+      - if: steps.release.outputs.result == 'published' && steps.listing.outputs.result != 'not-sent-for-review'
+        uses: ./.github/actions/store-issue
+        with:
+          store: play
+          action: close
+          token: ${{ github.token }}
+      - uses: ./.github/actions/promotion-tag
+        with:
+          store: play
+          level: ${{ needs.plan.outputs.level }}
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  msstore:
+    name: Microsoft Store
+    needs: plan
+    if: needs.plan.outputs.msstore == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    concurrency:
+      group: msstore
+      cancel-in-progress: false
+    environment:
+      name: msstore-${{ needs.plan.outputs.level }}
+      url: https://apps.microsoft.com/detail/${{ vars.MSSTORE_PRODUCT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+          run-id: ${{ needs.plan.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.level == 'prod'
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-store-listing-${{ needs.plan.outputs.build }}
+          path: build/msstore
+          run-id: ${{ needs.plan.outputs.run-id }}
+          github-token: ${{ github.token }}
+      # Production: the package and the whole listing of the 8 languages.
+      # alpha and preprod: the package only, to the package flight of that
+      # level (flights have no listing). Only one submission can be pending:
+      # if one is, nothing is sent, an issue is opened and the job fails
+      # (re-run it once that submission is done).
+      - name: Submission
+        id: submit
+        env:
+          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          FLIGHT_ID: ${{ needs.plan.outputs.msstore-flight }}
+        run: |
+          if [ -n "$FLIGHT_ID" ]; then
+            target=(--flight "$FLIGHT_ID")
+          else
+            target=(--listing build/msstore/msstore-listing)
+          fi
+          python3 tool/msstore_submit.py --package dist/money-converter-windows-x64.msix "${target[@]}"
+      - if: steps.submit.outputs.result == 'skipped'
+        uses: ./.github/actions/store-issue
+        with:
+          store: msstore-${{ needs.plan.outputs.level }}
+          action: open
+          title: 'Microsoft Store: version not sent (${{ needs.plan.outputs.level }})'
+          body: >-
+            Version ${{ needs.plan.outputs.name }} (build
+            ${{ needs.plan.outputs.build }}) was not sent to the Microsoft
+            Store (${{ needs.plan.outputs.level }}).
+            ${{ steps.submit.outputs.reason }} Then re-run the failed jobs of
+            the Promote run.
+          token: ${{ github.token }}
+      - if: steps.submit.outputs.result == 'skipped'
+        run: |
+          echo "::error::Not sent to the Microsoft Store (see the issue)."
+          exit 1
+      - uses: ./.github/actions/store-issue
+        with:
+          store: msstore-${{ needs.plan.outputs.level }}
+          action: close
+          token: ${{ github.token }}
+      - uses: ./.github/actions/promotion-tag
+        with:
+          store: msstore
+          level: ${{ needs.plan.outputs.level }}
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  snap:
+    name: Snap Store
+    needs: plan
+    if: needs.plan.outputs.snap == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: snap-store
+      cancel-in-progress: false
+    environment:
+      name: snap-${{ needs.plan.outputs.level }}
+      url: https://snapcraft.io/money-converter
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      # The Snap Store sometimes drops downloads from the runners.
+      - name: Snap tools (with retries)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if timeout 300 sudo snap install snapcraft --classic; then exit 0; fi
+            echo "::warning::Snap Store download failed (attempt $attempt of 5), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
+      - uses: canonical/craft-actions/snapcraft/setup@v1
+      # The revision uploaded to edge by the pipeline for that build (version
+      # <version>+<build>), released to the channel without uploading it again.
+      - name: Release the revision to the channel
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          VERSION: ${{ needs.plan.outputs.name }}+${{ needs.plan.outputs.build }}
+          CHANNEL: ${{ needs.plan.outputs.snap-channel }}
+        run: python3 tool/snap_promote.py --version "$VERSION" --channel "$CHANNEL"
+      - uses: ./.github/actions/promotion-tag
+        with:
+          store: snap
+          level: ${{ needs.plan.outputs.level }}
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  # The GitHub Pages site serves the web app of that build at the address
+  # of the level (/alpha/, /preprod/, or the root for prod).
+  web:
+    name: Web app
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    uses: ./.github/workflows/reusable-pages.yml
+    with:
+      promote-level: ${{ needs.plan.outputs.level }}
+      promote-tag: ${{ needs.plan.outputs.tag }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  web-tag:
+    name: Web app tag
+    needs: [plan, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/promotion-tag
+        with:
+          store: web
+          level: ${{ needs.plan.outputs.level }}
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
+  # The "Channels" section of the GitHub release: when it reached which
+  # channel of which store.
+  record:
+    name: Release notes
+    needs: [plan, github, play, msstore, snap, web-tag]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-notes
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          LEVEL: ${{ needs.plan.outputs.level }}
+          RESULTS: >-
+            github=${{ needs.github.result }}
+            play=${{ needs.play.result }}
+            msstore=${{ needs.msstore.result }}
+            snap=${{ needs.snap.result }}
+            web=${{ needs.web-tag.result }}
+        run: |
+          stores=""
+          for pair in $RESULTS; do
+            [ "${pair#*=}" = success ] && stores="$stores,${pair%%=*}"
+          done
+          stores=${stores#,}
+          echo "Promoted to $LEVEL: ${stores:-none}" >> "$GITHUB_STEP_SUMMARY"
+          python3 tool/record_channels.py --tag "$TAG" --level "$LEVEL" --stores "$stores"

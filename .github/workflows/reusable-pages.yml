@@ -1,0 +1,137 @@
+name: GitHub Pages
+
+# Puts together and deploys the site, from the web app files of the GitHub
+# releases (money-converter-web.zip), without building anything:
+#
+#   /money_converter/           prod
+#   /money_converter/preprod/   preprod (open tests)
+#   /money_converter/alpha/     alpha (closed tests)
+#   /money_converter/edge/      edge: the newest release (main)
+#
+# Each level serves the newest build promoted to it or to a higher level
+# (web/<level>/ tags: a build put straight in prod is also the newest
+# preprod and alpha one); a level nothing reached yet serves the edge build.
+# To roll a level back, delete its newer tags. Each build comes with its
+# SBOM and the ECB rates of the day (rates.json, also the fallback data
+# source of the apps); the privacy policy is at the root.
+#
+# Called by the pipeline (ci.yml, new edge build), the Promote workflow
+# (web target) and the Scheduled workflow (fresh rates every working day).
+
+on:
+  workflow_call:
+    inputs:
+      promote-level:
+        description: Level a build is being promoted to (alpha, preprod or prod), before its tag exists
+        type: string
+        default: ''
+      promote-tag:
+        description: Release tag of that build
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROMOTE_LEVEL: ${{ inputs.promote-level }}
+          PROMOTE_TAG: ${{ inputs.promote-tag }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          build_of() { sed -n 's/.*-\([0-9][0-9]*\)$/\1/p' <<< "$1"; }
+          edge=$(gh release list --limit 50 --json tagName \
+            --jq '[.[].tagName | select(test("^v.+-[0-9]+$"))][0] // empty')
+          [ -n "$edge" ] || fail "No release yet."
+
+          # The promotions of the web app: "<level> <release tag>" per line.
+          promotions="$RUNNER_TEMP/web-promotions"
+          gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/web/" --jq '.[].ref' \
+            | sed -n 's#^refs/tags/web/\(alpha\|preprod\|prod\)/\(v.*-[0-9][0-9]*\)$#\1 \2#p' \
+            > "$promotions"
+          if [ -n "$PROMOTE_TAG" ]; then
+            echo "$PROMOTE_LEVEL $PROMOTE_TAG" >> "$promotions"
+          fi
+          # The newest build promoted to one of the given levels.
+          newest() {
+            local levels=" $* " level tag
+            while read -r level tag; do
+              if [[ "$levels" == *" $level "* ]]; then echo "$(build_of "$tag") $tag"; fi
+            done < "$promotions" | sort -n -r | head -n 1 | cut -d' ' -f2
+          }
+          prod=$(newest prod)
+          preprod=$(newest preprod prod)
+          alpha=$(newest alpha preprod prod)
+          if [ -n "$PROMOTE_TAG" ] && [ "${!PROMOTE_LEVEL}" != "$PROMOTE_TAG" ]; then
+            echo "::warning::$PROMOTE_TAG is promoted to $PROMOTE_LEVEL, but the $PROMOTE_LEVEL web app stays ${!PROMOTE_LEVEL}: a newer build already reached that level or a higher one."
+          fi
+          for level in prod preprod alpha; do
+            if [ -z "${!level}" ]; then
+              echo "::notice::Nothing promoted to $level yet: it serves the edge build."
+              printf -v "$level" %s "$edge"
+            fi
+          done
+
+          repo=${GH_REPO#*/}
+          # The files of one build, under the address it is served at.
+          unpack() {
+            local tag=$1 dir=$2 base=$3 files="$RUNNER_TEMP/$1"
+            if [ ! -f "$files/money-converter-web.zip" ]; then
+              mkdir -p "$files"
+              gh release download "$tag" --dir "$files" \
+                --pattern money-converter-web.zip --pattern money-converter-web.zip.spdx.json \
+                || fail "Release $tag has no web app (money-converter-web.zip): builds before the edge site cannot be served."
+            fi
+            mkdir -p "$dir"
+            unzip -q "$files/money-converter-web.zip" -d "$dir"
+            grep -q "<base href=\"/$repo/\">" "$dir/index.html" || fail "Unexpected base address in the index.html of $tag."
+            sed -i "s|<base href=\"/$repo/\">|<base href=\"$base\">|" "$dir/index.html"
+            cp "$files/money-converter-web.zip.spdx.json" "$dir/sbom.spdx.json"
+          }
+          unpack "$prod" public "/$repo/"
+          for level in preprod alpha edge; do
+            unpack "${!level}" "public/$level" "/$repo/$level/"
+          done
+          cp site/privacy.html public/privacy.html
+          python3 tool/ecb_to_json.py --output public/rates.json
+          for level in preprod alpha edge; do
+            cp public/rates.json "public/$level/rates.json"
+          done
+          {
+            echo "### GitHub Pages"
+            echo ""
+            echo "| Address | Level | Build |"
+            echo "| --- | --- | --- |"
+            echo "| /$repo/ | prod | $prod |"
+            echo "| /$repo/preprod/ | preprod | $preprod |"
+            echo "| /$repo/alpha/ | alpha | $alpha |"
+            echo "| /$repo/edge/ | edge | $edge |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+  deploy:
+    name: Deploy
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
