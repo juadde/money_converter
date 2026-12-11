@@ -1,0 +1,53 @@
+# .deb, .rpm and Arch Linux packages of the Linux bundle (flutter build
+# linux), made with nFPM by the pipeline (ci.yml, linux-packages job):
+#   nfpm package -f linux/packaging/nfpm.yaml -p deb|rpm|archlinux -t dist/
+# The bundle goes to /usr/lib/money-converter, with a money-converter command,
+# a menu entry and its icon. VERSION and RELEASE (the build number) come from
+# the environment.
+name: money-converter
+arch: amd64
+platform: linux
+version: ${VERSION}
+release: ${RELEASE}
+maintainer: juadde <https://github.com/juadde>
+description: |-
+  Convert currencies with the official ECB reference rates, even offline.
+  Live conversion between 38 currencies, history chart, currencies pegged
+  to the euro, 8 languages. No ads, no account, no trackers.
+homepage: https://juadde.github.io/money_converter/
+license: GPL-3.0-or-later
+section: utils
+
+contents:
+  - src: build/linux/x64/release/bundle/
+    dst: /usr/lib/money-converter/
+  - src: /usr/lib/money-converter/moneyconverter
+    dst: /usr/bin/money-converter
+    type: symlink
+  - src: linux/packaging/money-converter.desktop
+    dst: /usr/share/applications/money-converter.desktop
+  - src: snap/gui/icon.png
+    dst: /usr/share/icons/hicolor/512x512/apps/money-converter.png
+  - src: LICENSE
+    dst: /usr/share/licenses/money-converter/LICENSE
+    packager: archlinux
+  - src: LICENSE
+    dst: /usr/share/doc/money-converter/copyright
+    packager: deb
+  - src: LICENSE
+    dst: /usr/share/licenses/money-converter/LICENSE
+    type: license
+    packager: rpm
+
+# GTK 3 brings the rest (GLib, Cairo, Pango…); libstdc++ is part of every
+# base system.
+overrides:
+  deb:
+    depends:
+      - libgtk-3-0t64 | libgtk-3-0
+  rpm:
+    depends:
+      - gtk3
+  archlinux:
+    depends:
+      - gtk3

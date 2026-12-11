@@ -82,7 +82,7 @@ dart run flutter_launcher_icons
 
 ## Continuous integration and deployment
 
-- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests with their coverage in the run summary, unit tests of the `tool/` scripts, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub pre-release `v<version>-<build>`, the web app at `/edge/` on GitHub Pages, and the edge level of each store once enabled (Google Play internal testing, Snap Store `edge`). One build number for every platform: the run number of this workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests with their coverage in the run summary, unit tests of the `tool/` scripts, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz, snap, .deb, .rpm and Arch Linux packages, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub pre-release `v<version>-<build>`, the web app at `/edge/` on GitHub Pages, and the edge level of each store once enabled (Google Play internal testing, Snap Store `edge`). One build number for every platform: the run number of this workflow.
 - **Promote** (`.github/workflows/promote.yml`): moves one of these builds to the closed tests, the open tests or production, store by store, and tags it (see "Release channels").
 - **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, the site is deployed again with an up-to-date `rates.json`, without building anything: the web apps come from the GitHub releases.
 - **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
@@ -173,7 +173,7 @@ flutter test --update-goldens screenshots/
 
 The `Pipeline` workflow builds, on every push on `main` (or by hand from the Actions tab):
 
-- **Linux**: a snap (`money-converter`, `core24` base, GNOME extension);
+- **Linux**: a snap (`money-converter`, `core24` base, GNOME extension), plus `.deb`, `.rpm` and Arch Linux (`.pkg.tar.zst`) packages made with [nFPM](https://nfpm.goreleaser.com/) from `linux/packaging/` and attached to every GitHub release (the app in `/usr/lib/money-converter`, a `money-converter` command and a menu entry; the `.deb` is installed and checked in the pipeline);
 - **Windows**: an MSIX package for the Microsoft Store.
 
 Both packages are always available as run artifacts. Publishing follows the same logic as the Play Store:

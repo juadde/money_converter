@@ -6,7 +6,8 @@ name: Pipeline
 #            ├─ security (vulnerability scan)
 #            ├─ android (APK + AAB)  ─┐
 #            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release) ─ pages (web app at /edge/)
-#            ├─ linux (tar.gz) ─ snap ├─ play (Google Play internal testing)
+#            ├─ linux (tar.gz) ─┬ snap├─ play (Google Play internal testing)
+#            │                  └ deb, rpm, Arch Linux packages
 #            ├─ macos (zip)           └─ snap (Snap Store edge)
 #            ├─ ios (unsigned .ipa)
 #            ├─ web (zip)
@@ -361,6 +362,64 @@ jobs:
           path: snap-dist
           retention-days: 30
 
+  # .deb (Debian, Ubuntu…), .rpm (Fedora, openSUSE…) and Arch Linux
+  # packages of the Linux bundle above, made with nFPM
+  # (linux/packaging/nfpm.yaml): the app in /usr/lib/money-converter, a
+  # money-converter command, a menu entry and its icon.
+  linux-packages:
+    name: Linux packages
+    needs: [version, linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: in
+      - name: Bundle
+        run: |
+          mkdir -p build/linux/x64/release/bundle
+          tar -xzf in/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle
+      - name: nFPM
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Packages
+        env:
+          VERSION: ${{ needs.version.outputs.name }}
+          RELEASE: ${{ needs.version.outputs.build }}
+        run: |
+          mkdir -p dist
+          nfpm package -f linux/packaging/nfpm.yaml -p deb -t dist/money-converter-linux-amd64.deb
+          nfpm package -f linux/packaging/nfpm.yaml -p rpm -t dist/money-converter-linux-x86_64.rpm
+          nfpm package -f linux/packaging/nfpm.yaml -p archlinux -t dist/money-converter-linux-x86_64.pkg.tar.zst
+          ls -l dist
+      # The .deb installs here, and the app finds every library it needs.
+      - name: Check the .deb
+        run: |
+          sudo apt-get install -y ./dist/money-converter-linux-amd64.deb
+          test -x /usr/bin/money-converter
+          test -f /usr/share/applications/money-converter.desktop
+          missing=$(ldd /usr/lib/money-converter/moneyconverter | grep "not found" || true)
+          [ -z "$missing" ] || { echo "::error::Missing libraries: $missing"; exit 1; }
+          tar --zstd -tf dist/money-converter-linux-x86_64.pkg.tar.zst | grep -q '^usr/bin/money-converter$'
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-linux-amd64.deb.spdx.json
+          upload-artifact: false
+      - name: SBOM of each package
+        run: |
+          cp dist/money-converter-linux-amd64.deb.spdx.json dist/money-converter-linux-x86_64.rpm.spdx.json
+          cp dist/money-converter-linux-amd64.deb.spdx.json dist/money-converter-linux-x86_64.pkg.tar.zst.spdx.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-packages
+          path: dist
+          retention-days: 30
+
   # macOS app, universal (Apple silicon and Intel). Signed ad hoc only: not
   # notarized by Apple (that needs an Apple Developer account).
   macos:
@@ -502,7 +561,7 @@ jobs:
     name: GitHub pre-release
     # Only when every check and every build passed: the release always has
     # all the files.
-    needs: [version, checks, security, android, windows, linux, linux-snap, macos, ios, web]
+    needs: [version, checks, security, android, windows, linux, linux-snap, linux-packages, macos, ios, web]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -529,6 +588,10 @@ jobs:
           path: all
       - uses: actions/download-artifact@v8
         with:
+          name: linux-packages
+          path: all
+      - uses: actions/download-artifact@v8
+        with:
           name: macos
           path: all
       - uses: actions/download-artifact@v8
@@ -545,6 +608,8 @@ jobs:
           mkdir dist sbom
           for f in money-converter-android.apk money-converter-windows-x64.zip \
                    money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap \
+                   money-converter-linux-amd64.deb money-converter-linux-x86_64.rpm \
+                   money-converter-linux-x86_64.pkg.tar.zst \
                    money-converter-macos.zip money-converter-ios-unsigned.ipa \
                    money-converter-web.zip; do
             cp "all/$f" dist/
@@ -578,6 +643,14 @@ jobs:
         with:
           subject-path: dist/money-converter-linux-amd64.snap
           sbom-path: sbom/money-converter-linux-amd64.snap.spdx.json
+      - name: SBOM attestation (deb, rpm, Arch Linux)
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/money-converter-linux-amd64.deb
+            dist/money-converter-linux-x86_64.rpm
+            dist/money-converter-linux-x86_64.pkg.tar.zst
+          sbom-path: sbom/money-converter-linux-amd64.deb.spdx.json
       - name: SBOM attestation (macOS)
         uses: actions/attest@v4
         with:
