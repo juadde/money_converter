@@ -5,17 +5,17 @@ name: Pipeline
 #   version ─┬─ checks (analysis, tests, store listing, up-to-date versions)
 #            ├─ security (vulnerability scan)
 #            ├─ android (APK + AAB)  ─┐
-#            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release, attestations)
-#            ├─ linux (tar.gz) ─ snap ├─ pages (web app)
-#            ├─ macos (zip)           ├─ play (Google Play internal testing)
-#            ├─ ios (unsigned .ipa)   └─ snap (Snap Store edge)
-#            ├─ web
+#            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release) ─ pages (web app at /edge/)
+#            ├─ linux (tar.gz) ─ snap ├─ play (Google Play internal testing)
+#            ├─ macos (zip)           └─ snap (Snap Store edge)
+#            ├─ ios (unsigned .ipa)
+#            ├─ web (zip)
 #            └─ screenshots
 #
 # - pull request: checks and every build (Android signed with a throwaway
 #   key), nothing is published;
 # - push on main: everything, then the edge level: the GitHub pre-release,
-#   the web app, and each store once its variable is "true"
+#   the web app at /edge/ on GitHub Pages, and each store once its variable is "true"
 #   (PLAY_STORE_ENABLED, SNAP_STORE_ENABLED) and its credentials are set:
 #   Google Play internal testing, Snap Store edge. The Microsoft Store has no
 #   edge: every submission is certified (hours to days), one at a time;
@@ -120,6 +120,11 @@ jobs:
           done
           [ "$release" = true ] || release=false
           [ "$web" = true ] || web=false
+          # The site takes the web app from the release.
+          if [ "$web" = true ] && [ "$release" != true ]; then
+            echo "::warning::Web app: /edge/ serves the web app of the GitHub release, which is not created in this run; skipped."
+            web=false
+          fi
           {
             echo "name=$name"
             echo "build=$BUILD"
@@ -414,12 +419,37 @@ jobs:
           path: dist
           retention-days: 30
 
+  # The web app, zipped for the GitHub release: GitHub Pages serves the
+  # newest one at /edge/, the promoted ones at /alpha/, /preprod/ and the
+  # root (reusable-pages.yml), with the rates of the day added there.
   web:
     name: Web
     needs: version
-    uses: ./.github/workflows/reusable-web.yml
-    with:
-      build-number: ${{ needs.version.outputs.build }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build
+        run: >-
+          flutter build web --release
+          --base-href "/${{ github.event.repository.name }}/"
+          --build-number ${{ needs.version.outputs.build }}
+      - name: zip
+        run: |
+          mkdir -p dist
+          (cd build/web && zip -qr ../../dist/money-converter-web.zip .)
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/money-converter-web.zip.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: dist
+          retention-days: 30
 
   # Store screenshots with the real ECB rates of the day (Google Play and
   # Microsoft Store), and the Microsoft Store listing folder to import in
@@ -472,7 +502,7 @@ jobs:
     name: GitHub pre-release
     # Only when every check and every build passed: the release always has
     # all the files.
-    needs: [version, checks, security, android, windows, linux, linux-snap, macos, ios]
+    needs: [version, checks, security, android, windows, linux, linux-snap, macos, ios, web]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -505,13 +535,18 @@ jobs:
         with:
           name: ios
           path: all
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: all
       # dist: the files of the release; sbom: their SBOMs.
       - name: Release files
         run: |
           mkdir dist sbom
           for f in money-converter-android.apk money-converter-windows-x64.zip \
                    money-converter-linux-x64.tar.gz money-converter-linux-amd64.snap \
-                   money-converter-macos.zip money-converter-ios-unsigned.ipa; do
+                   money-converter-macos.zip money-converter-ios-unsigned.ipa \
+                   money-converter-web.zip; do
             cp "all/$f" dist/
             cp "all/$f.spdx.json" sbom/
           done
@@ -553,6 +588,11 @@ jobs:
         with:
           subject-path: dist/money-converter-ios-unsigned.ipa
           sbom-path: sbom/money-converter-ios-unsigned.ipa.spdx.json
+      - name: SBOM attestation (web)
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/money-converter-web.zip
+          sbom-path: sbom/money-converter-web.zip.spdx.json
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -573,23 +613,17 @@ jobs:
             --prerelease
           echo "Pre-release $TAG created" >> "$GITHUB_STEP_SUMMARY"
 
+  # Edge on GitHub Pages: /edge/ serves the web app of this release; the
+  # other levels keep theirs.
   pages:
     name: GitHub Pages
-    needs: [version, checks, security, web]
+    needs: [version, release]
     if: needs.version.outputs.web == 'true'
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/reusable-pages.yml
     permissions:
+      contents: read
       pages: write
       id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5
 
   # Edge: the bundle and its release notes go to internal testing (no
   # review by Google). The store listing, shared by every track, goes with

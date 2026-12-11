@@ -25,13 +25,15 @@
   Dependabot (`.github/dependabot.yml`) and the security scan cover the dependencies.
 - CI/CD: one pipeline, `.github/workflows/ci.yml` (keep this file name: its run number is the build
   number of every platform and must keep increasing for the stores), plus `security.yml` (also
-  weekly), `scheduled.yml` (daily rates) and the reusable `reusable-web.yml`; shared steps live in
-  `.github/actions/`.
+  weekly), `scheduled.yml` (daily rates) and the reusable `reusable-pages.yml` (the GitHub Pages
+  site, put together from the `money-converter-web.zip` of the releases: prod web app at the root,
+  `/preprod/`, `/alpha/` and `/edge/`, each with the rates of the day); shared steps live in `.github/actions/`.
   Build each platform once in its job; publishing jobs only download artifacts.
 - Release levels: `ci.yml` publishes every push on `main` to **edge** only (GitHub pre-release,
-  Play internal testing, Snap `edge`; no Microsoft Store). `.github/workflows/promote.yml` (manual
+  Play internal testing, Snap `edge`, web app at `/edge/`; no Microsoft Store). `.github/workflows/promote.yml` (manual
   run or `<store>/<level>/v<version>-<build>` tags) moves an existing build, without rebuilding it,
   to **alpha** (closed tests: Play `alpha`, Store flight `MSSTORE_ALPHA_FLIGHT_ID`, Snap `beta`),
   **preprod** (open tests: Play `beta`, flight `MSSTORE_PREPROD_FLIGHT_ID`, Snap `candidate`) or
-  **prod** (with the listings). Never publish beyond edge from `ci.yml`.
+  **prod** (with the listings). The web app has the same levels (`web/<level>/` tags: `/alpha/`,
+  `/preprod/`, root). Never publish beyond edge from `ci.yml`.
 - `tool/` scripts have unit tests in `tool/tests/` (run by the CI); add tests with new scripts.

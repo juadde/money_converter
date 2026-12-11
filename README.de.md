@@ -79,16 +79,16 @@ dart run flutter_launcher_icons
 
 ## Kontinuierliche Integration und Bereitstellung
 
-- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests mit ihrer Abdeckung in der Zusammenfassung des Laufs, Unit-Tests der Skripte in `tool/`, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Pre-Release `v<Version>-<Build>`, die Web-App auf GitHub Pages und die Edge-Stufe jedes Stores nach Aktivierung (interner Test bei Google Play, `edge` im Snap Store). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
+- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests mit ihrer Abdeckung in der Zusammenfassung des Laufs, Unit-Tests der Skripte in `tool/`, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Pre-Release `v<Version>-<Build>`, die Web-App unter `/edge/` auf GitHub Pages und die Edge-Stufe jedes Stores nach Aktivierung (interner Test bei Google Play, `edge` im Snap Store). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
 - **Promote** (`.github/workflows/promote.yml`): bringt einen dieser Builds Store für Store in den geschlossenen Test, den offenen Test oder die Produktion und markiert ihn mit einem Tag (siehe „Veröffentlichungskanäle“).
-- **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung erneute Web-Bereitstellung mit aktueller `rates.json`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung wird die Website mit aktueller `rates.json` neu bereitgestellt, ohne etwas zu bauen: Die Web-Apps stammen aus den GitHub-Releases.
 - **Security** (`.github/workflows/security.yml`): Schwachstellenprüfung jeden Montag und manuell; die Pipeline führt sie außerdem bei jedem PR und Push aus.
-- Gemeinsame Bausteine: `.github/actions/` (Flutter-Einrichtung, Android-Upload-Schlüssel, Store-Issues) und der wiederverwendbare Workflow `reusable-web.yml`.
+- Gemeinsame Bausteine: `.github/actions/` (Flutter-Einrichtung, Android-Upload-Schlüssel, Store-Issues) und der wiederverwendbare Workflow `reusable-pages.yml` (die GitHub-Pages-Website).
 - Ein Store-Upload, der Ihr Eingreifen erfordert (Microsoft-Store-Einreichung noch ausstehend, Google-Play-Änderungen zur Prüfung zu senden), lässt den Lauf nicht fehlschlagen: Er eröffnet ein GitHub-Issue mit dem Label `store:<Store>`, sodass Sie eine E-Mail erhalten; die nächste Veröffentlichung in diesem Store schließt es.
 
 ### Einmalige Einstellungen auf GitHub
 
-- **Pages**: Settings → Pages → Source: „GitHub Actions“. Bei einem privaten Repository erfordert Pages ein kostenpflichtiges Abo; sonst muss das Repository öffentlich sein.
+- **Pages**: Settings → Pages → Source: „GitHub Actions“. Bei einem privaten Repository erfordert Pages ein kostenpflichtiges Abo; sonst muss das Repository öffentlich sein. Um die Web-App per Tag weiterzugeben, zusätzlich die Tags `web/*/v*` unter Settings → Environments → `github-pages` → Deployment branches and tags erlauben.
 - **Android**: Das APK der GitHub-Releases ist mit dem Upload-Schlüssel signiert und kann daher keine aus Google Play installierte Version aktualisieren (diese zuerst deinstallieren). Die Play-Store-Builds werden mit dem Upload-Schlüssel signiert (siehe unten).
 - **macOS und iOS**: Die GitHub-Releases enthalten eine macOS-App (ad hoc signiert, aber nicht notarisiert: macOS fragt beim ersten Start nach einer Bestätigung) und eine unsignierte iOS-`.ipa`, die nur mit einem Sideloading-Werkzeug installierbar ist, das sie mit dem eigenen Apple-Konto signiert. App Store, TestFlight oder eine notarisierte macOS-App würden ein Apple-Developer-Konto und dessen Zertifikate als Secrets erfordern.
 
@@ -215,12 +215,12 @@ Die Produktion läuft über den Workflow `Promote` (Stufe `prod`): eine neue Ein
 
 Jeder Store hat vier Stufen. `main` speist bei jedem Push edge; der Workflow `Promote` (`.github/workflows/promote.yml`) bringt einen Build in die weiteren Stufen. Er baut nichts: Jede Stufe erhält genau den Build, der die vorherigen durchlaufen hat.
 
-| Stufe | Wie | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
-| --- | --- | --- | --- | --- | --- |
-| edge | Jeder Push auf `main` | Pre-Release `v<Version>-<Build>` | Interner Test | — | `edge` |
-| alpha: geschlossene Tests | Tag `<store>/alpha/…` | Pre-Release, Titel endet auf `· alpha` | Geschlossener Test (Track `alpha`) | Paket-Flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: offene Tests | Tag `<store>/preprod/…` | Pre-Release, Titel endet auf `· preprod` | Offener Test (Track `beta`) | Paket-Flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
-| prod | Tag `<store>/prod/…` | Neuestes Release | Produktion, mit Store-Eintrag | Produktionseinreichung, mit Store-Eintrag | `stable` |
+| Stufe | Wie | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Web-App (`web`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| edge | Jeder Push auf `main` | Pre-Release `v<Version>-<Build>` | Interner Test | — | `edge` | `/edge/` |
+| alpha: geschlossene Tests | Tag `<store>/alpha/…` | Pre-Release, Titel endet auf `· alpha` | Geschlossener Test (Track `alpha`) | Paket-Flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: offene Tests | Tag `<store>/preprod/…` | Pre-Release, Titel endet auf `· preprod` | Offener Test (Track `beta`) | Paket-Flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| prod | Tag `<store>/prod/…` | Neuestes Release | Produktion, mit Store-Eintrag | Produktionseinreichung, mit Store-Eintrag | `stable` | Wurzel der Website |
 
 - **Kein Edge im Microsoft Store**: Jede Einreichung durchläuft die Zertifizierung (Stunden bis Tage), und nur eine kann ausstehen; eine Einreichung bei jedem Push würde also meist abgelehnt. Eine öffentliche Beta hat der Store auch nicht: preprod ist ein zweiter Paket-Flight für eine größere Testergruppe; ohne `MSSTORE_PREPROD_FLIGHT_ID` überspringt der Store preprod.
 - **Store-Einträge**: Google Play und der Microsoft Store haben einen einzigen Eintrag für alle Kanäle, daher gehen Texte und Screenshots eines Builds nur mit prod hinaus; die Testkanäle erhalten seine Neuerungen.
@@ -230,7 +230,7 @@ Zwei Wege, einen Build weiterzugeben:
 - **Mit einem Tag** auf dem Commit des Builds, einer pro Store: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
 - **Manuell**: Actions → Promote → Run workflow, den Build (`latest` oder ein Release-Tag wie `v2.1.0-95`), die Stufe und die Stores wählen. Der Workflow legt dann die Tags `<store>/<stufe>/<release-tag>` an.
 
-Wo welcher Build ist: die Tags (`git tag -l '*/prod/*'` für die Produktion, `git tag -l 'play/*'` für einen Store, neueste zuletzt), der Abschnitt „Channels“ in jedem GitHub-Release und die Deployments des Repositorys (eine Umgebung pro Store und Stufe: `play-edge`, `play-alpha`, …, `snap-prod`). Nur Builds, deren Pipeline ein GitHub-Release veröffentlicht hat, können weitergegeben werden, innerhalb von 90 Tagen (so lange bleiben die Artefakte der Store-Einträge erhalten). Optionale Variable: `PLAY_PRODUCTION_ROLLOUT` (zum Beispiel `0.2`) für eine schrittweise Einführung in der Produktion bei Google Play. Die Web-App hat nur eine Seite: Sie folgt `main`.
+Wo welcher Build ist: die Tags (`git tag -l '*/prod/*'` für die Produktion, `git tag -l 'play/*'` für einen Store, neueste zuletzt), der Abschnitt „Channels“ in jedem GitHub-Release und die Deployments des Repositorys (eine Umgebung pro Store und Stufe: `play-edge`, `play-alpha`, …, `snap-prod`). Nur Builds, deren Pipeline ein GitHub-Release veröffentlicht hat, können weitergegeben werden, innerhalb von 90 Tagen (so lange bleiben die Artefakte der Store-Einträge erhalten). Optionale Variable: `PLAY_PRODUCTION_ROLLOUT` (zum Beispiel `0.2`) für eine schrittweise Einführung in der Produktion bei Google Play. Web-App: `https://juadde.github.io/money_converter/` liefert prod, `/preprod/` und `/alpha/` die offenen und geschlossenen Tests, `/edge/` den neuesten Build von `main`. Jede Adresse liefert den neuesten Build, der ihre Stufe oder eine höhere erreicht hat (Tags `web/<stufe>/…`; zum Zurückrollen die neueren Tags löschen), und bis zur ersten Weitergabe den Edge-Build; alle erhalten an jedem Arbeitstag die EZB-Kurse des Tages.
 
 **Bestätigung vor der Produktion** (empfohlen): unter Settings → Environments für jedes von `github-prod`, `play-prod`, `msstore-prod` und `snap-prod` (mit genau diesen Namen anlegen, falls der erste Lauf das noch nicht getan hat; das geht ebenso für die preprod-Umgebungen):
 

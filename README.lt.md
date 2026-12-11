@@ -79,16 +79,16 @@ dart run flutter_launcher_icons
 
 ## Nuolatinė integracija ir diegimas
 
-- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai su jų aprėptimi vykdymo suvestinėje, `tool/` scenarijų vienetų testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ išankstinis leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ ir kiekvienos parduotuvės edge lygis, kai įjungta („Google Play“ vidinis testavimas, „Snap Store“ `edge`). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
+- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai su jų aprėptimi vykdymo suvestinėje, `tool/` scenarijų vienetų testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ išankstinis leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ adresu `/edge/` ir kiekvienos parduotuvės edge lygis, kai įjungta („Google Play“ vidinis testavimas, „Snap Store“ `edge`). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
 - **Promote** (`.github/workflows/promote.yml`): perkelia vieną iš šių kompiliavimų į uždarą testavimą, atvirą testavimą ar gamybą, parduotuvę po parduotuvės, ir pažymi jį žyma (žr. „Leidimo kanalai“).
-- **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo žiniatinklio programa iš naujo išdiegiama su atnaujintu `rates.json`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo svetainė iš naujo išdiegiama su atnaujintu `rates.json`, nieko nekompiliuojant: žiniatinklio programos paimamos iš „GitHub“ leidimų.
 - **Security** (`.github/workflows/security.yml`): pažeidžiamumų patikra kiekvieną pirmadienį ir rankiniu būdu; pipeline ją taip pat paleidžia kiekvienam PR ir pakeitimui.
-- Bendros dalys: `.github/actions/` („Flutter“ diegimas, „Android“ įkėlimo raktas, parduotuvių „issue“) ir pakartotinai naudojama darbo eiga `reusable-web.yml`.
+- Bendros dalys: `.github/actions/` („Flutter“ diegimas, „Android“ įkėlimo raktas, parduotuvių „issue“) ir pakartotinai naudojama darbo eiga `reusable-pages.yml` („GitHub Pages“ svetainė).
 - Įkėlimas į parduotuvę, kuriam reikia jūsų veiksmų („Microsoft Store“ pateikimas dar laukia, „Google Play“ pakeitimus reikia išsiųsti peržiūrai), nesukelia paleidimo klaidos: atidaromas „GitHub“ „issue“ su žyma `store:<parduotuvė>`, todėl gaunate el. laišką, o kitas paskelbimas toje parduotuvėje jį uždaro.
 
 ### Vienkartiniai „GitHub“ nustatymai
 
-- **Pages**: Settings → Pages → Source: „GitHub Actions“. Privačiai saugyklai „Pages“ reikalingas mokamas planas; kitu atveju saugykla turi būti vieša.
+- **Pages**: Settings → Pages → Source: „GitHub Actions“. Privačiai saugyklai „Pages“ reikalingas mokamas planas; kitu atveju saugykla turi būti vieša. Kad žiniatinklio programą būtų galima kelti žyma, taip pat leiskite žymas `web/*/v*` skiltyje Settings → Environments → `github-pages` → Deployment branches and tags.
 - **Android**: „GitHub“ leidimų APK pasirašytas įkėlimo raktu, todėl juo negalima atnaujinti iš „Google Play“ įdiegtos versijos (pirmiausia ją pašalinkite). „Play Store“ paketai pasirašomi įkėlimo raktu (žr. toliau).
 - **„macOS“ ir „iOS“**: „GitHub“ leidimuose yra „macOS“ programa (pasirašyta ad hoc, bet nenotarizuota: pirmą kartą „macOS“ paprašo patvirtinimo) ir nepasirašytas „iOS“ `.ipa`, kurį galima įdiegti tik su įkėlimo įrankiu, pasirašančiu jį savo „Apple“ paskyra. „App Store“, „TestFlight“ ar notarizuotai „macOS“ programai reikėtų „Apple Developer“ paskyros ir jos sertifikatų kaip slaptųjų reikšmių.
 
@@ -215,12 +215,12 @@ Gamyba vyksta per darbo eigą `Promote` (lygis `prod`): naujas pateikimas (versi
 
 Kiekviena parduotuvė turi keturis lygius. `main` kiekvienu pakeitimu maitina edge; darbo eiga `Promote` (`.github/workflows/promote.yml`) kelia kompiliavimą į kitus lygius. Ji nieko nekompiliuoja: kiekvienas lygis gauna būtent tą kompiliavimą, kuris praėjo ankstesnius.
 
-| Lygis | Kaip | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
-| --- | --- | --- | --- | --- | --- |
-| edge | Kiekvienas `main` pakeitimas | Išankstinis leidimas `v<versija>-<build>` | Vidinis testavimas | — | `edge` |
-| alpha: uždari testavimai | Žyma `<store>/alpha/…` | Išankstinis leidimas, pavadinimas baigiasi `· alpha` | Uždaras testavimas (takelis `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: atviri testavimai | Žyma `<store>/preprod/…` | Išankstinis leidimas, pavadinimas baigiasi `· preprod` | Atviras testavimas (takelis `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
-| prod | Žyma `<store>/prod/…` | Naujausias leidimas | Gamyba, su aprašu | Gamybinis pateikimas, su aprašu | `stable` |
+| Lygis | Kaip | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Žiniatinklio programa (`web`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| edge | Kiekvienas `main` pakeitimas | Išankstinis leidimas `v<versija>-<build>` | Vidinis testavimas | — | `edge` | `/edge/` |
+| alpha: uždari testavimai | Žyma `<store>/alpha/…` | Išankstinis leidimas, pavadinimas baigiasi `· alpha` | Uždaras testavimas (takelis `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: atviri testavimai | Žyma `<store>/preprod/…` | Išankstinis leidimas, pavadinimas baigiasi `· preprod` | Atviras testavimas (takelis `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| prod | Žyma `<store>/prod/…` | Naujausias leidimas | Gamyba, su aprašu | Gamybinis pateikimas, su aprašu | `stable` | Svetainės šaknis |
 
 - **„Microsoft Store“ neturi edge**: kiekvienas pateikimas sertifikuojamas (nuo valandų iki dienų) ir laukti gali tik vienas, todėl pateikimas po kiekvieno pakeitimo dažniausiai būtų atmestas. Viešos beta versijos parduotuvė taip pat neturi: preprod yra antrasis package flight didesnei testuotojų grupei; be `MSSTORE_PREPROD_FLIGHT_ID` parduotuvė praleidžia preprod.
 - **Aprašai**: „Google Play“ ir „Microsoft Store“ turi vieną aprašą visiems kanalams, todėl kompiliavimo tekstai ir ekrano kopijos išsiunčiami tik su prod; testavimo kanalai gauna jo naujoves.
@@ -230,7 +230,7 @@ Du būdai pakelti kompiliavimą:
 - **Žyma** ant kompiliavimo commit, po vieną kiekvienai parduotuvei: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
 - **Rankiniu būdu**: Actions → Promote → Run workflow, pasirinkti kompiliavimą (`latest` arba leidimo žymą, pvz., `v2.1.0-95`), lygį ir parduotuves. Tada darbo eiga sukuria žymas `<store>/<lygis>/<leidimo žyma>`.
 
-Kur yra kiekvienas kompiliavimas: žymos (`git tag -l '*/prod/*'` gamybai, `git tag -l 'play/*'` vienai parduotuvei, naujausios pabaigoje), skyrius „Channels“, pridedamas prie kiekvieno „GitHub“ leidimo, ir saugyklos „Deployments“ (viena aplinka kiekvienai parduotuvei ir lygiui: `play-edge`, `play-alpha`, …, `snap-prod`). Pakelti galima tik kompiliavimus, kurių pipeline paskelbė „GitHub“ leidimą, per 90 dienų (tiek saugomi aprašų artefaktai). Neprivalomas kintamasis: `PLAY_PRODUCTION_ROLLOUT` (pvz., `0.2`) laipsniškam gamybinės versijos diegimui „Google Play“. Žiniatinklio programa turi vieną svetainę: ji seka `main`.
+Kur yra kiekvienas kompiliavimas: žymos (`git tag -l '*/prod/*'` gamybai, `git tag -l 'play/*'` vienai parduotuvei, naujausios pabaigoje), skyrius „Channels“, pridedamas prie kiekvieno „GitHub“ leidimo, ir saugyklos „Deployments“ (viena aplinka kiekvienai parduotuvei ir lygiui: `play-edge`, `play-alpha`, …, `snap-prod`). Pakelti galima tik kompiliavimus, kurių pipeline paskelbė „GitHub“ leidimą, per 90 dienų (tiek saugomi aprašų artefaktai). Neprivalomas kintamasis: `PLAY_PRODUCTION_ROLLOUT` (pvz., `0.2`) laipsniškam gamybinės versijos diegimui „Google Play“. Žiniatinklio programa: `https://juadde.github.io/money_converter/` teikia prod, `/preprod/` ir `/alpha/` – atvirus ir uždarus testavimus, `/edge/` – naujausią `main` kompiliavimą. Kiekvienas adresas teikia naujausią kompiliavimą, pasiekusį jo ar aukštesnį lygį (žymos `web/<lygis>/…`; norint grįžti atgal, ištrinti naujesnes žymas), o iki pirmojo pakėlimo – edge kompiliavimą; visi kiekvieną darbo dieną gauna tos dienos ECB kursus.
 
 **Patvirtinimas prieš gamybą** (rekomenduojama): Settings → Environments, kiekvienai iš `github-prod`, `play-prod`, `msstore-prod` ir `snap-prod` (sukurkite jas šiais pavadinimais, jei pirmasis vykdymas to dar nepadarė; tas pats tinka ir preprod aplinkoms):
 

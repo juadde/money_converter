@@ -79,16 +79,16 @@ dart run flutter_launcher_icons
 
 ## Continuous integration and deployment
 
-- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests with their coverage in the run summary, unit tests of the `tool/` scripts, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub pre-release `v<version>-<build>`, the web app on GitHub Pages, and the edge level of each store once enabled (Google Play internal testing, Snap Store `edge`). One build number for every platform: the run number of this workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests with their coverage in the run summary, unit tests of the `tool/` scripts, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz and snap, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub pre-release `v<version>-<build>`, the web app at `/edge/` on GitHub Pages, and the edge level of each store once enabled (Google Play internal testing, Snap Store `edge`). One build number for every platform: the run number of this workflow.
 - **Promote** (`.github/workflows/promote.yml`): moves one of these builds to the closed tests, the open tests or production, store by store, and tags it (see "Release channels").
-- **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, web redeployment with an up-to-date `rates.json`.
+- **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, the site is deployed again with an up-to-date `rates.json`, without building anything: the web apps come from the GitHub releases.
 - **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
-- Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-web.yml`.
+- Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-pages.yml` (the GitHub Pages site).
 - A store upload that needs you (Microsoft Store submission still pending, Google Play changes to send for review) does not fail the run: it opens a GitHub issue labelled `store:<store>`, so you get an email, and the next publication on that store closes it.
 
 ### One-time GitHub settings
 
-- **Pages**: Settings → Pages → Source: "GitHub Actions". On a private repository, Pages needs a paid plan; otherwise the repository must be public.
+- **Pages**: Settings → Pages → Source: "GitHub Actions". On a private repository, Pages needs a paid plan; otherwise the repository must be public. To promote the web app with a tag, also allow the `web/*/v*` tags in Settings → Environments → `github-pages` → Deployment branches and tags.
 - **Android**: the APK of the GitHub releases is signed with the upload key, so it cannot update a version installed from Google Play (uninstall it first). Play Store builds are signed with the upload key too (see below).
 - **macOS and iOS**: the GitHub releases have a macOS app (signed ad hoc but not notarized: macOS asks for confirmation the first time) and an unsigned iOS `.ipa`, installable only with a sideloading tool that signs it with your own Apple account. The App Store, TestFlight or a notarized macOS app would need an Apple Developer account and its certificates as secrets.
 
@@ -215,12 +215,12 @@ Production goes through the `Promote` workflow (`prod` level): a new submission 
 
 Each store has four levels. `main` feeds edge on every push; the `Promote` workflow (`.github/workflows/promote.yml`) moves a build up the next levels. It builds nothing: each level gets the very build that went through the previous ones.
 
-| Level | How | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
-| --- | --- | --- | --- | --- | --- |
-| edge | Every push on `main` | Pre-release `v<version>-<build>` | Internal testing | — | `edge` |
-| alpha: closed tests | Tag `<store>/alpha/…` | Pre-release, title ending `· alpha` | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
-| prod | Tag `<store>/prod/…` | Latest release | Production, with the store listing | Production submission, with the store listing | `stable` |
+| Level | How | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Web app (`web`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| edge | Every push on `main` | Pre-release `v<version>-<build>` | Internal testing | — | `edge` | `/edge/` |
+| alpha: closed tests | Tag `<store>/alpha/…` | Pre-release, title ending `· alpha` | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
+| preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| prod | Tag `<store>/prod/…` | Latest release | Production, with the store listing | Production submission, with the store listing | `stable` | Root of the site |
 
 - **No edge on the Microsoft Store**: every submission goes through certification (hours to days) and only one can be pending, so a submission on every push would mostly be refused. The Store has no public beta either: preprod is a second package flight, for a larger group of testers; without `MSSTORE_PREPROD_FLIGHT_ID`, the Store skips preprod.
 - **Listings**: Google Play and the Microsoft Store have one listing for every channel, so the texts and screenshots of a build go out with prod only; the test channels get its release notes.
@@ -230,7 +230,7 @@ Two ways to move a build up:
 - **With a tag** on the commit of the build, one per store: `git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95`.
 - **By hand**: Actions → Promote → Run workflow, pick the build (`latest`, or a release tag such as `v2.1.0-95`), the level and the stores. The workflow then creates the tags `<store>/<level>/<release tag>`.
 
-Where each build is: the tags (`git tag -l '*/prod/*'` for production, `git tag -l 'play/*'` for one store, newest last), the "Channels" section added to each GitHub release, and the repository's Deployments (one environment per store and level: `play-edge`, `play-alpha`, …, `snap-prod`). Only builds whose pipeline published a GitHub release can move up, within 90 days (how long the listing artifacts are kept). Optional variable: `PLAY_PRODUCTION_ROLLOUT` (for example `0.2`) for a staged rollout in production on Google Play. The web app has a single site: it follows `main`.
+Where each build is: the tags (`git tag -l '*/prod/*'` for production, `git tag -l 'play/*'` for one store, newest last), the "Channels" section added to each GitHub release, and the repository's Deployments (one environment per store and level: `play-edge`, `play-alpha`, …, `snap-prod`). Only builds whose pipeline published a GitHub release can move up, within 90 days (how long the listing artifacts are kept). Optional variable: `PLAY_PRODUCTION_ROLLOUT` (for example `0.2`) for a staged rollout in production on Google Play. Web app: `https://juadde.github.io/money_converter/` serves prod, `/preprod/` and `/alpha/` the open and closed tests, `/edge/` the newest build of `main`. Each address serves the newest build promoted to its level or a higher one (`web/<level>/…` tags; to roll back, delete the newer tags), and the edge build until a first promotion; all get the ECB rates of the day every working day.
 
 **Confirmation before production** (recommended): in Settings → Environments, for each of `github-prod`, `play-prod`, `msstore-prod` and `snap-prod` (create them with these names if the first run has not yet done so; the same works for the preprod ones):
 
