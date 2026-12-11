@@ -182,7 +182,7 @@ Les deux paquets sont toujours disponibles en artefacts du run. La publication s
 | --- | --- | --- |
 | Push sur `main` | Si la variable `SNAP_STORE_ENABLED` vaut `true` : canal `edge` | Jamais : pas d'edge sur le Microsoft Store (voir « Canaux de publication ») |
 | Lancement manuel (onglet Actions) | Si les identifiants sont configurés : canal `edge` | Jamais |
-| Workflow `Promote` | `beta`, `candidate`, `stable` | Versions d'évaluation de package, production |
+| Workflow `Promote` | `beta`, `candidate`, `stable` | Version d'évaluation, déploiement progressif, production |
 | Pull request | Jamais (build seulement) | Jamais (build seulement) |
 
 ### Snap Store (une seule fois)
@@ -212,7 +212,7 @@ Les deux paquets sont toujours disponibles en artefacts du run. La publication s
 
 La production passe par le workflow `Promote` (niveau `prod`) : une nouvelle soumission (version `2.0.<build>.0`) avec toute la fiche des 8 langues : textes, nouveautés, fonctionnalités, termes de recherche, captures et logos de ce build (`tool/msstore_submit.py`, API de soumission du Microsoft Store). Si une soumission est encore en attente (en certification, en cours de publication, ou brouillon ouvert dans Partner Center), rien n'est envoyé et un ticket est ouvert : le Store n'accepte qu'une soumission en attente.
 
-**Tests fermés et ouverts (versions d'évaluation de package).** Une fois l'app publiée, Partner Center → l'app → Versions d'évaluation de package (« Package flights ») permet d'en créer pour des groupes d'utilisateurs connus (adresses de compte Microsoft des testeurs). Mettre le nom de celle du test fermé tel qu'affiché dans Partner Center (par exemple `Tests fermés`), ou son identifiant, dans la variable `MSSTORE_ALPHA_FLIGHT_ID`, et facultativement celui d'une version pour un groupe plus large dans `MSSTORE_PREPROD_FLIGHT_ID` (le Store n'a pas de bêta publique). Le workflow `Promote` envoie alors le paquet d'un build à la version d'évaluation de son niveau (le paquet seulement : elles n'ont pas de fiche). Les testeurs d'un groupe reçoivent cette version par le Store ; les autres gardent celle de production.
+**Tests fermés et ouverts (versions d'évaluation de package).** Une fois l'app publiée, Partner Center → l'app → Versions d'évaluation de package (« Package flights ») permet d'en créer pour des groupes d'utilisateurs connus (adresses de compte Microsoft des testeurs). Mettre le nom de celle du test fermé tel qu'affiché dans Partner Center (par exemple `Tests fermés`), ou son identifiant, dans la variable `MSSTORE_ALPHA_FLIGHT_ID`. Le workflow `Promote` envoie alors le paquet d'un build à la version d'évaluation de son niveau (le paquet seulement : elles n'ont pas de fiche). Les testeurs d'un groupe reçoivent cette version par le Store ; les autres gardent celle de production.
 
 ## Canaux de publication
 
@@ -222,11 +222,11 @@ Chaque store a quatre niveaux. `main` alimente edge à chaque push ; le workflow
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Chaque push sur `main` | Pré-release `v<version>-<build>` | Tests internes | — | `edge` | `/edge/` |
 | alpha : tests fermés | Tag `<store>/alpha/…` | Pré-release, titre finissant par `· alpha` | Test fermé (piste `alpha`) | Version d'évaluation `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod : tests ouverts | Tag `<store>/preprod/…` | Pré-release, titre finissant par `· preprod` | Test ouvert (piste `beta`) | Version d'évaluation `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| preprod : tests ouverts | Tag `<store>/preprod/…` | Pré-release, titre finissant par `· preprod` | Test ouvert (piste `beta`) | Production pour 50 % des clients, avec la fiche | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Dernière release | Production, avec la fiche | Soumission de production, avec la fiche | `stable` | Racine du site |
 
-- **Pas d'edge sur le Microsoft Store** : chaque soumission passe en certification (de quelques heures à quelques jours) et une seule peut être en attente, donc une soumission à chaque push serait le plus souvent refusée. Le Store n'a pas non plus de bêta publique : preprod est une seconde version d'évaluation de package, pour un groupe de testeurs plus large ; sans `MSSTORE_PREPROD_FLIGHT_ID`, le Store saute preprod.
-- **Fiches** : Google Play et le Microsoft Store ont une seule fiche pour tous les canaux, donc les textes et captures d'un build ne partent qu'avec prod ; les canaux de test reçoivent ses nouveautés.
+- **Pas d'edge sur le Microsoft Store** : chaque soumission passe en certification (de quelques heures à quelques jours) et une seule peut être en attente, donc une soumission à chaque push serait le plus souvent refusée. Le Store n'a pas non plus de bêta publique : preprod y est une soumission de production proposée à une partie des clients (déploiement progressif, `MSSTORE_PREPROD_ROLLOUT` %, 50 par défaut), avec la fiche ; prod la finalise pour tous les clients quand c'est le même build, sans nouvelle certification.
+- **Fiches** : Google Play et le Microsoft Store ont une seule fiche pour tous les canaux, donc les textes et captures d'un build ne partent qu'avec prod (dès preprod sur le Microsoft Store) ; les canaux de test reçoivent ses nouveautés.
 - **Les canaux Snap suivent vers le bas** : les canaux Snap sont indépendants, donc une promotion publie aussi la révision dans chaque canal inférieur (jusqu'à `edge`) qui contient un build plus ancien ; un canal inférieur qui a un build plus récent le garde. Sans ça, quelqu'un abonné à `beta` resterait sur un build plus vieux que `stable`. Les testeurs Google Play reçoivent déjà la version la plus élevée des pistes auxquelles ils ont accès, et l'appli web fait de même avec ses adresses.
 
 Deux façons de faire monter un build :

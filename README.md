@@ -182,7 +182,7 @@ Both packages are always available as run artifacts. Publishing follows the same
 | --- | --- | --- |
 | Push on `main` | When the `SNAP_STORE_ENABLED` variable is `true`: `edge` channel | Never: no edge on the Microsoft Store (see "Release channels") |
 | Manual run (Actions tab) | When the credentials are set: `edge` channel | Never |
-| `Promote` workflow | `beta`, `candidate`, `stable` | Package flights, production |
+| `Promote` workflow | `beta`, `candidate`, `stable` | Package flight, gradual rollout, production |
 | Pull request | Never (build only) | Never (build only) |
 
 ### Snap Store (once)
@@ -212,7 +212,7 @@ Both packages are always available as run artifacts. Publishing follows the same
 
 Production goes through the `Promote` workflow (`prod` level): a new submission (version `2.0.<build>.0`) with the whole listing of the 8 languages: texts, release notes, features, search terms, screenshots and logos of that build (`tool/msstore_submit.py`, Microsoft Store submission API). If a submission is still pending (in certification, being published, or a draft opened in Partner Center), nothing is sent and an issue is opened: the Store accepts only one pending submission.
 
-**Closed and open tests (package flights).** Once the app is published, Partner Center → the app → Package flights lets you create flights for known user groups (the testers' Microsoft account addresses). Put the name of the closed-test flight as shown in Partner Center (for example `Tests fermés`), or its ID, in the `MSSTORE_ALPHA_FLIGHT_ID` variable, and optionally that of a flight for a larger group in `MSSTORE_PREPROD_FLIGHT_ID` (the Store has no public beta). The `Promote` workflow then sends the package of a build to the flight of its level (the package only: flights have no listing). Testers in a group get that version from the Store; everyone else keeps the production one.
+**Closed and open tests (package flights).** Once the app is published, Partner Center → the app → Package flights lets you create flights for known user groups (the testers' Microsoft account addresses). Put the name of the closed-test flight as shown in Partner Center (for example `Tests fermés`), or its ID, in the `MSSTORE_ALPHA_FLIGHT_ID` variable. The `Promote` workflow then sends the package of a build to the flight of its level (the package only: flights have no listing). Testers in a group get that version from the Store; everyone else keeps the production one.
 
 ## Release channels
 
@@ -222,11 +222,11 @@ Each store has four levels. `main` feeds edge on every push; the `Promote` workf
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Every push on `main` | Pre-release `v<version>-<build>` | Internal testing | — | `edge` | `/edge/` |
 | alpha: closed tests | Tag `<store>/alpha/…` | Pre-release, title ending `· alpha` | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Production to 50 % of the customers, with the store listing | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Latest release | Production, with the store listing | Production submission, with the store listing | `stable` | Root of the site |
 
-- **No edge on the Microsoft Store**: every submission goes through certification (hours to days) and only one can be pending, so a submission on every push would mostly be refused. The Store has no public beta either: preprod is a second package flight, for a larger group of testers; without `MSSTORE_PREPROD_FLIGHT_ID`, the Store skips preprod.
-- **Listings**: Google Play and the Microsoft Store have one listing for every channel, so the texts and screenshots of a build go out with prod only; the test channels get its release notes.
+- **No edge on the Microsoft Store**: every submission goes through certification (hours to days) and only one can be pending, so a submission on every push would mostly be refused. The Store has no public beta either: preprod is a production submission offered to part of the customers (gradual rollout, `MSSTORE_PREPROD_ROLLOUT` %, 50 by default), with the listing; prod finalizes it for every customer when it is the same build, without a new certification.
+- **Listings**: Google Play and the Microsoft Store have one listing for every channel, so the texts and screenshots of a build go out with prod only (already with preprod on the Microsoft Store); the test channels get its release notes.
 - **Snap channels follow down**: snap channels are independent, so a promotion also releases the revision to each lower channel (down to `edge`) that holds an older build number; a lower channel holding a newer build keeps it. Without that, someone tracking `beta` would stay on an older build than `stable`. Google Play testers already get the highest version of the tracks they can use, and the web app does the same through its addresses.
 
 Two ways to move a build up:

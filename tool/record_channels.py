@@ -36,7 +36,7 @@ CHANNELS = {
     },
     "msstore": {
         "alpha": "Microsoft Store package flight (alpha)",
-        "preprod": "Microsoft Store package flight (preprod)",
+        "preprod": "Microsoft Store gradual rollout",
         "prod": "Microsoft Store production",
     },
     "snap": {

@@ -182,7 +182,7 @@ Ambos paquetes están siempre disponibles como artefactos de la ejecución. La p
 | --- | --- | --- |
 | Push a `main` | Si la variable `SNAP_STORE_ENABLED` es `true`: canal `edge` | Nunca: no hay edge en Microsoft Store (ver «Canales de publicación») |
 | Ejecución manual (pestaña Actions) | Si las credenciales están configuradas: canal `edge` | Nunca |
-| Workflow `Promote` | `beta`, `candidate`, `stable` | Paquetes piloto, producción |
+| Workflow `Promote` | `beta`, `candidate`, `stable` | Paquete piloto, despliegue progresivo, producción |
 | Pull request | Nunca (solo build) | Nunca (solo build) |
 
 ### Snap Store (una sola vez)
@@ -212,7 +212,7 @@ Ambos paquetes están siempre disponibles como artefactos de la ejecución. La p
 
 La producción pasa por el workflow `Promote` (nivel `prod`): un nuevo envío (versión `2.0.<build>.0`) con toda la ficha de los 8 idiomas: textos, novedades, funciones, términos de búsqueda, capturas y logotipos de ese build (`tool/msstore_submit.py`, API de envío de Microsoft Store). Si un envío sigue pendiente (en certificación, publicándose o como borrador abierto en Partner Center), no se envía nada y se abre un issue: la tienda solo acepta un envío pendiente.
 
-**Pruebas cerradas y abiertas (paquetes piloto).** Una vez publicada la app, Partner Center → la app → Paquetes piloto («Package flights») permite crearlos para grupos de usuarios conocidos (direcciones de cuenta Microsoft de los testers). Poner el nombre del piloto de la prueba cerrada tal como aparece en Partner Center (por ejemplo `Tests fermés`), o su ID, en la variable `MSSTORE_ALPHA_FLIGHT_ID` y, opcionalmente, el de un piloto para un grupo más amplio en `MSSTORE_PREPROD_FLIGHT_ID` (la tienda no tiene beta pública). El workflow `Promote` envía entonces el paquete de un build al piloto de su nivel (solo el paquete: los pilotos no tienen ficha). Los testers de un grupo reciben esa versión desde la tienda; los demás conservan la de producción.
+**Pruebas cerradas y abiertas (paquetes piloto).** Una vez publicada la app, Partner Center → la app → Paquetes piloto («Package flights») permite crearlos para grupos de usuarios conocidos (direcciones de cuenta Microsoft de los testers). Poner el nombre del piloto de la prueba cerrada tal como aparece en Partner Center (por ejemplo `Tests fermés`), o su ID, en la variable `MSSTORE_ALPHA_FLIGHT_ID`. El workflow `Promote` envía entonces el paquete de un build al piloto de su nivel (solo el paquete: los pilotos no tienen ficha). Los testers de un grupo reciben esa versión desde la tienda; los demás conservan la de producción.
 
 ## Canales de publicación
 
@@ -222,11 +222,11 @@ Cada tienda tiene cuatro niveles. `main` alimenta edge con cada push; el workflo
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Cada push a `main` | Pre-release `v<versión>-<build>` | Pruebas internas | — | `edge` | `/edge/` |
 | alpha: pruebas cerradas | Etiqueta `<store>/alpha/…` | Pre-release, título acabado en `· alpha` | Prueba cerrada (canal `alpha`) | Paquete piloto `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod: pruebas abiertas | Etiqueta `<store>/preprod/…` | Pre-release, título acabado en `· preprod` | Prueba abierta (canal `beta`) | Paquete piloto `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| preprod: pruebas abiertas | Etiqueta `<store>/preprod/…` | Pre-release, título acabado en `· preprod` | Prueba abierta (canal `beta`) | Producción para el 50 % de los clientes, con la ficha | `candidate` | `/preprod/` |
 | prod | Etiqueta `<store>/prod/…` | Última release | Producción, con la ficha | Envío de producción, con la ficha | `stable` | Raíz del sitio |
 
-- **Sin edge en Microsoft Store**: cada envío pasa por la certificación (de horas a días) y solo puede haber uno pendiente, así que un envío en cada push se rechazaría casi siempre. La tienda tampoco tiene beta pública: preprod es un segundo paquete piloto, para un grupo de testers más amplio; sin `MSSTORE_PREPROD_FLIGHT_ID`, la tienda omite preprod.
-- **Fichas**: Google Play y Microsoft Store tienen una sola ficha para todos los canales, así que los textos y capturas de un build solo salen con prod; los canales de prueba reciben sus novedades.
+- **Sin edge en Microsoft Store**: cada envío pasa por la certificación (de horas a días) y solo puede haber uno pendiente, así que un envío en cada push se rechazaría casi siempre. La tienda tampoco tiene beta pública: preprod es allí un envío de producción ofrecido a una parte de los clientes (despliegue progresivo, `MSSTORE_PREPROD_ROLLOUT` %, 50 por defecto), con la ficha; prod lo finaliza para todos los clientes cuando es el mismo build, sin nueva certificación.
+- **Fichas**: Google Play y Microsoft Store tienen una sola ficha para todos los canales, así que los textos y capturas de un build solo salen con prod (ya con preprod en Microsoft Store); los canales de prueba reciben sus novedades.
 - **Los canales Snap siguen hacia abajo**: los canales Snap son independientes, así que una promoción también publica la revisión en cada canal inferior (hasta `edge`) que tenga un build más antiguo; un canal inferior con un build más reciente lo conserva. Sin esto, quien siga `beta` se quedaría en un build más viejo que `stable`. Los testers de Google Play ya reciben la versión más alta de los canales a los que tienen acceso, y la app web hace lo mismo con sus direcciones.
 
 Dos formas de subir un build:

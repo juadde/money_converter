@@ -182,7 +182,7 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 | --- | --- | --- |
 | Push pe `main` | Când variabila `SNAP_STORE_ENABLED` este `true`: canalul `edge` | Niciodată: Microsoft Store nu are edge (vezi „Canale de lansare”) |
 | Rulare manuală (fila Actions) | Dacă datele de autentificare sunt configurate: canalul `edge` | Niciodată |
-| Workflow-ul `Promote` | `beta`, `candidate`, `stable` | Package flights, producție |
+| Workflow-ul `Promote` | `beta`, `candidate`, `stable` | Package flight, lansare treptată, producție |
 | Pull request | Niciodată (doar build) | Niciodată (doar build) |
 
 ### Snap Store (o singură dată)
@@ -212,7 +212,7 @@ Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urme
 
 Producția trece prin workflow-ul `Promote` (nivelul `prod`): o nouă trimitere (versiunea `2.0.<build>.0`) cu întreaga fișă a celor 8 limbi: texte, noutăți, funcții, termeni de căutare, capturile și logourile acelui build (`tool/msstore_submit.py`, API-ul de trimitere Microsoft Store). Dacă o trimitere este încă în așteptare (în certificare, în curs de publicare sau ciornă deschisă în Partner Center), nu se trimite nimic și se deschide un issue: magazinul acceptă o singură trimitere în așteptare.
 
-**Testări închise și deschise (package flights).** După publicarea aplicației, Partner Center → aplicația → Package flights permite crearea de flight-uri pentru grupuri de utilizatori cunoscuți (adresele conturilor Microsoft ale testerilor). Numele flight-ului testării închise, așa cum apare în Partner Center (de exemplu `Tests fermés`), sau ID-ul lui se pune în variabila `MSSTORE_ALPHA_FLIGHT_ID`, iar opțional cel al unui flight pentru un grup mai mare în `MSSTORE_PREPROD_FLIGHT_ID` (magazinul nu are beta publică). Workflow-ul `Promote` trimite atunci pachetul unui build în flight-ul nivelului său (doar pachetul: flight-urile nu au fișă proprie). Testerii dintr-un grup primesc această versiune din magazin; ceilalți păstrează versiunea de producție.
+**Testări închise și deschise (package flights).** După publicarea aplicației, Partner Center → aplicația → Package flights permite crearea de flight-uri pentru grupuri de utilizatori cunoscuți (adresele conturilor Microsoft ale testerilor). Numele flight-ului testării închise, așa cum apare în Partner Center (de exemplu `Tests fermés`), sau ID-ul lui se pune în variabila `MSSTORE_ALPHA_FLIGHT_ID`. Workflow-ul `Promote` trimite atunci pachetul unui build în flight-ul nivelului său (doar pachetul: flight-urile nu au fișă proprie). Testerii dintr-un grup primesc această versiune din magazin; ceilalți păstrează versiunea de producție.
 
 ## Canale de lansare
 
@@ -222,11 +222,11 @@ Fiecare magazin are patru niveluri. `main` alimentează edge la fiecare push; wo
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Fiecare push pe `main` | Pre-release `v<versiune>-<build>` | Testare internă | — | `edge` | `/edge/` |
 | alpha: testări închise | Tag `<store>/alpha/…` | Pre-release, titlu terminat în `· alpha` | Testare închisă (pista `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod: testări deschise | Tag `<store>/preprod/…` | Pre-release, titlu terminat în `· preprod` | Testare deschisă (pista `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| preprod: testări deschise | Tag `<store>/preprod/…` | Pre-release, titlu terminat în `· preprod` | Testare deschisă (pista `beta`) | Producție pentru 50 % din clienți, cu fișa | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Cel mai recent release | Producție, cu fișa | Trimitere de producție, cu fișa | `stable` | Rădăcina site-ului |
 
-- **Fără edge în Microsoft Store**: fiecare trimitere trece prin certificare (de la ore la zile) și doar una poate fi în așteptare, deci o trimitere la fiecare push ar fi de cele mai multe ori refuzată. Nici beta publică nu are magazinul: preprod este un al doilea package flight, pentru un grup mai mare de testeri; fără `MSSTORE_PREPROD_FLIGHT_ID`, magazinul sare peste preprod.
-- **Fișe**: Google Play și Microsoft Store au o singură fișă pentru toate canalele, deci textele și capturile unui build pleacă doar cu prod; canalele de test primesc noutățile lui.
+- **Fără edge în Microsoft Store**: fiecare trimitere trece prin certificare (de la ore la zile) și doar una poate fi în așteptare, deci o trimitere la fiecare push ar fi de cele mai multe ori refuzată. Nici beta publică nu are magazinul: preprod este acolo o trimitere de producție oferită unei părți a clienților (lansare treptată, `MSSTORE_PREPROD_ROLLOUT` %, implicit 50), cu fișa; prod o finalizează pentru toți clienții când este același build, fără o nouă certificare.
+- **Fișe**: Google Play și Microsoft Store au o singură fișă pentru toate canalele, deci textele și capturile unui build pleacă doar cu prod (în Microsoft Store deja cu preprod); canalele de test primesc noutățile lui.
 - **Canalele Snap urmează în jos**: canalele Snap sunt independente, deci o promovare publică revizia și în fiecare canal inferior (până la `edge`) care conține un build mai vechi; un canal inferior cu un build mai nou îl păstrează. Altfel, cine urmărește `beta` ar rămâne pe un build mai vechi decât `stable`. Testerii Google Play primesc deja cea mai mare versiune din pistele la care au acces, iar aplicația web face la fel prin adresele ei.
 
 Două moduri de a urca un build:

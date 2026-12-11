@@ -182,7 +182,7 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
 | --- | --- | --- |
 | Push na `main` | Gdy zmienna `SNAP_STORE_ENABLED` ma wartość `true`: kanał `edge` | Nigdy: Microsoft Store nie ma edge (zob. „Kanały wydań”) |
 | Uruchomienie ręczne (karta Actions) | Gdy dane logowania są ustawione: kanał `edge` | Nigdy |
-| Workflow `Promote` | `beta`, `candidate`, `stable` | Package flights, produkcja |
+| Workflow `Promote` | `beta`, `candidate`, `stable` | Package flight, stopniowe wdrażanie, produkcja |
 | Pull request | Nigdy (tylko build) | Nigdy (tylko build) |
 
 ### Snap Store (jednorazowo)
@@ -212,7 +212,7 @@ Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa
 
 Produkcja przechodzi przez workflow `Promote` (poziom `prod`): nowe zgłoszenie (wersja `2.0.<build>.0`) z całą stroną w 8 językach: teksty, nowości, funkcje, hasła wyszukiwania, zrzuty ekranu i logo tej kompilacji (`tool/msstore_submit.py`, API zgłoszeń Microsoft Store). Jeśli zgłoszenie jeszcze oczekuje (w certyfikacji, w publikacji lub jako wersja robocza otwarta w Partner Center), nic nie jest wysyłane i otwierane jest zgłoszenie (issue): sklep przyjmuje tylko jedno oczekujące zgłoszenie.
 
-**Testy zamknięte i otwarte (package flights).** Po opublikowaniu aplikacji w Partner Center → aplikacja → Package flights można tworzyć flighty dla grup znanych użytkowników (adresy kont Microsoft testerów). Nazwę flightu testu zamkniętego, jak w Partner Center (np. `Tests fermés`), lub jego identyfikator wpisać do zmiennej `MSSTORE_ALPHA_FLIGHT_ID`, a opcjonalnie identyfikator flightu dla większej grupy do `MSSTORE_PREPROD_FLIGHT_ID` (sklep nie ma publicznej bety). Workflow `Promote` wysyła wtedy pakiet kompilacji do flightu jej poziomu (tylko pakiet: flighty nie mają własnej strony). Testerzy z grupy dostają tę wersję ze sklepu; pozostali zachowują wersję produkcyjną.
+**Testy zamknięte i otwarte (package flights).** Po opublikowaniu aplikacji w Partner Center → aplikacja → Package flights można tworzyć flighty dla grup znanych użytkowników (adresy kont Microsoft testerów). Nazwę flightu testu zamkniętego, jak w Partner Center (np. `Tests fermés`), lub jego identyfikator wpisać do zmiennej `MSSTORE_ALPHA_FLIGHT_ID`. Workflow `Promote` wysyła wtedy pakiet kompilacji do flightu jej poziomu (tylko pakiet: flighty nie mają własnej strony). Testerzy z grupy dostają tę wersję ze sklepu; pozostali zachowują wersję produkcyjną.
 
 ## Kanały wydań
 
@@ -222,11 +222,11 @@ Każdy sklep ma cztery poziomy. `main` zasila edge przy każdym pushu; workflow 
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Każdy push na `main` | Pre-release `v<wersja>-<build>` | Testy wewnętrzne | — | `edge` | `/edge/` |
 | alpha: testy zamknięte | Tag `<store>/alpha/…` | Pre-release, tytuł kończy się na `· alpha` | Test zamknięty (ścieżka `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod: testy otwarte | Tag `<store>/preprod/…` | Pre-release, tytuł kończy się na `· preprod` | Test otwarty (ścieżka `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| preprod: testy otwarte | Tag `<store>/preprod/…` | Pre-release, tytuł kończy się na `· preprod` | Test otwarty (ścieżka `beta`) | Produkcja dla 50 % klientów, ze stroną w sklepie | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Najnowsze wydanie | Produkcja, ze stroną w sklepie | Zgłoszenie produkcyjne, ze stroną w sklepie | `stable` | Główny adres strony |
 
-- **Brak edge w Microsoft Store**: każde zgłoszenie przechodzi certyfikację (od godzin do dni) i tylko jedno może oczekiwać, więc zgłoszenie przy każdym pushu byłoby zwykle odrzucane. Sklep nie ma też publicznej bety: preprod to drugi package flight, dla większej grupy testerów; bez `MSSTORE_PREPROD_FLIGHT_ID` sklep pomija preprod.
-- **Strony w sklepach**: Google Play i Microsoft Store mają jedną stronę dla wszystkich kanałów, więc teksty i zrzuty ekranu kompilacji wychodzą tylko z prod; kanały testowe dostają jej nowości.
+- **Brak edge w Microsoft Store**: każde zgłoszenie przechodzi certyfikację (od godzin do dni) i tylko jedno może oczekiwać, więc zgłoszenie przy każdym pushu byłoby zwykle odrzucane. Sklep nie ma też publicznej bety: preprod to tam zgłoszenie produkcyjne udostępniane części klientów (stopniowe wdrażanie, `MSSTORE_PREPROD_ROLLOUT` %, domyślnie 50), ze stroną w sklepie; prod finalizuje je dla wszystkich klientów, gdy to ta sama kompilacja, bez nowej certyfikacji.
+- **Strony w sklepach**: Google Play i Microsoft Store mają jedną stronę dla wszystkich kanałów, więc teksty i zrzuty ekranu kompilacji wychodzą tylko z prod (w Microsoft Store już z preprod); kanały testowe dostają jej nowości.
 - **Kanały Snap podążają w dół**: kanały Snap są niezależne, więc przeniesienie publikuje rewizję także w każdym niższym kanale (aż do `edge`), który zawiera starszą kompilację; niższy kanał z nowszą kompilacją ją zachowuje. Bez tego ktoś śledzący `beta` zostałby na starszej kompilacji niż `stable`. Testerzy Google Play i tak dostają najwyższą wersję ze ścieżek, do których mają dostęp, a aplikacja web robi to samo swoimi adresami.
 
 Dwa sposoby przeniesienia kompilacji:
