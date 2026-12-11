@@ -32,7 +32,7 @@
 - Release levels: `ci.yml` publishes every push on `main` to **edge** only (GitHub pre-release,
   Play internal testing, Snap `edge`, web app at `/edge/`; no Microsoft Store). `.github/workflows/promote.yml` (manual
   run or `<store>/<level>/v<version>-<build>` tags) moves an existing build, without rebuilding it,
-  to **alpha** (closed tests: Play `alpha`, Store flight `MSSTORE_ALPHA_FLIGHT_ID`, Snap `beta`),
+  to **alpha** (closed tests: Play `alpha`, Store flight `MSSTORE_ALPHA_FLIGHT_ID`, name or ID, Snap `beta`),
   **preprod** (open tests: Play `beta`, flight `MSSTORE_PREPROD_FLIGHT_ID`, Snap `candidate`) or
   **prod** (with the listings). The web app has the same levels (`web/<level>/` tags: `/alpha/`,
   `/preprod/`, root). Never publish beyond edge from `ci.yml`.

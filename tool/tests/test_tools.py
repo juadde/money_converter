@@ -62,6 +62,20 @@ class MsstoreSubmitTest(unittest.TestCase):
         self.assertEqual(len(files), expected)
 
 
+
+class FlightNameTest(unittest.TestCase):
+    FLIGHTS = [{"flightId": "7bb7b1c8-4c2b-4f6e-9a4e-0d3f7a1b2c3d", "friendlyName": "Tests fermés"}]
+
+    def test_by_name_or_id(self):
+        self.assertEqual(msstore_submit.match_flight(self.FLIGHTS, " tests FERMÉS "), self.FLIGHTS[0]["flightId"])
+        guid = "00000000-1111-2222-3333-444444444444"
+        self.assertEqual(msstore_submit.match_flight([], guid), guid)
+
+    def test_unknown_name(self):
+        with self.assertRaises(SystemExit) as error:
+            msstore_submit.match_flight(self.FLIGHTS, "Beta")
+        self.assertIn('"Tests fermés"', str(error.exception))
+
 class PlayReleaseTest(unittest.TestCase):
     def test_jwt_is_signed_with_the_service_account_key(self):
         with tempfile.TemporaryDirectory() as tmp:
