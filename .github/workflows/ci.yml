@@ -423,6 +423,32 @@ jobs:
           run opensuse/tumbleweed 'zypper --non-interactive install --allow-unsigned-rpm /dist/money-converter-linux-x86_64.rpm' || status=1
           run archlinux:latest 'pacman -Sy --noconfirm --needed glibc && pacman -U --noconfirm /dist/money-converter-linux-x86_64.pkg.tar.zst' || status=1
           exit $status
+      # The recipe of the money-converter-bin AUR package (published by the
+      # Promote workflow), built and installed on Arch Linux with this bundle:
+      # the sources are put next to it, so nothing is downloaded.
+      - name: AUR package
+        env:
+          VERSION: ${{ needs.version.outputs.name }}
+          BUILD: ${{ needs.version.outputs.build }}
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir -p aur-test
+          python3 tool/aur_pkgbuild.py --bundle in/money-converter-linux-x64.tar.gz \
+            --version "$VERSION" --build "$BUILD" --tag "v$VERSION-$BUILD" --commit "$SHA" \
+            --maintainer "CI <ci@example.com>" --output aur-test/PKGBUILD
+          cp in/money-converter-linux-x64.tar.gz "aur-test/money-converter-linux-x64-$BUILD.tar.gz"
+          cp linux/packaging/money-converter.desktop "aur-test/money-converter-$SHA.desktop"
+          cp snap/gui/icon.png "aur-test/money-converter-$SHA.png"
+          cp LICENSE "aur-test/LICENSE-$SHA"
+          docker run --rm -v "$PWD/aur-test:/pkg:ro" archlinux:latest sh -c '
+            set -e
+            pacman -Syu --noconfirm --needed base-devel >/dev/null
+            useradd -m builder && cp -r /pkg /home/builder/pkg && chown -R builder /home/builder/pkg
+            su builder -c "cd ~/pkg && makepkg --printsrcinfo > .SRCINFO && makepkg --nodeps --noconfirm"
+            pacman -U --noconfirm /home/builder/pkg/money-converter-bin-*.pkg.tar.zst
+            test -x /usr/bin/money-converter
+            test -f /usr/share/applications/money-converter.desktop
+            ! ldd /usr/lib/money-converter/moneyconverter | grep "not found"'
       - name: SBOM
         uses: anchore/sbom-action@v0
         with:

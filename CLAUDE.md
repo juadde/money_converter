@@ -37,7 +37,8 @@
   customers with the listing, finalized by prod for that build, Snap `candidate`) or
   **prod** (with the listings). The web app has the same levels (`web/<level>/` tags: `/alpha/`,
   `/preprod/`, root). A Snap promotion also goes to each lower channel holding an older build
-  number (`tool/snap_promote.py`). Never publish beyond edge from `ci.yml`.
+  number (`tool/snap_promote.py`). The AUR package `money-converter-bin` (`aur/PKGBUILD.in`,
+  `tool/aur_pkgbuild.py`) follows prod only. Never publish beyond edge from `ci.yml`.
 - `tool/` scripts have unit tests in `tool/tests/` (run by the CI); add tests with new scripts.
 - Material widgets come from `package:material_ui/material_ui.dart` (the SDK's `flutter/material.dart`
   is deprecated since Flutter 3.47); `GlobalMaterialLocalizations.delegates` from it brings the

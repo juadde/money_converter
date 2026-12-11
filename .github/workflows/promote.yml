@@ -74,6 +74,10 @@ on:
         description: 'Web app: /alpha/, /preprod/ or the root of the GitHub Pages site'
         type: boolean
         default: false
+      aur:
+        description: 'AUR: money-converter-bin (prod only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -100,6 +104,7 @@ jobs:
       snap: ${{ steps.plan.outputs.snap }}
       snap-channel: ${{ steps.plan.outputs.snap-channel }}
       web: ${{ steps.plan.outputs.web }}
+      aur: ${{ steps.plan.outputs.aur }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,6 +123,7 @@ jobs:
           IN_MSSTORE: ${{ inputs.msstore }}
           IN_SNAP: ${{ inputs.snap }}
           IN_WEB: ${{ inputs.web }}
+          IN_AUR: ${{ inputs.aur }}
           ALPHA_FLIGHT: ${{ vars.MSSTORE_ALPHA_FLIGHT_ID }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
@@ -128,15 +134,15 @@ jobs:
             echo "::notice::$2 Skipped."
             printf -v "$1" false
           }
-          github=false play=false msstore=false snap=false web=false
+          github=false play=false msstore=false snap=false web=false aur=false
           if [ "$EVENT" = push ]; then
             store=${REF_NAME%%/*}
             rest=${REF_NAME#*/}
             level=${rest%%/*}
             tag=${rest#*/}
             case $store in
-              github|play|msstore|snap|web) printf -v "$store" true ;;
-              *) fail "Unknown store \"$store\" in $REF_NAME: github, play, msstore, snap or web." ;;
+              github|play|msstore|snap|web|aur) printf -v "$store" true ;;
+              *) fail "Unknown store \"$store\" in $REF_NAME: github, play, msstore, snap, web or aur." ;;
             esac
           else
             level=$IN_LEVEL
@@ -146,6 +152,7 @@ jobs:
             [ "$IN_MSSTORE" = true ] && msstore=true
             [ "$IN_SNAP" = true ] && snap=true
             [ "$IN_WEB" = true ] && web=true
+            [ "$IN_AUR" = true ] && aur=true
             if [ "$tag" = latest ]; then
               tag=$(gh release list --limit 50 --json tagName \
                 --jq '[.[].tagName | select(test("^v.+-[0-9]+$"))][0] // empty')
@@ -159,10 +166,13 @@ jobs:
             prod) track=production channel=stable flight="" ;;
             *) fail "Unknown level \"$level\": alpha, preprod or prod." ;;
           esac
+          if [ "$aur" = true ] && [ "$level" != prod ]; then
+            unsupported aur "The AUR has no $level channel: money-converter-bin follows prod only."
+          fi
           if [ "$msstore" = true ] && [ "$level" = alpha ] && [ -z "$flight" ]; then
             unsupported msstore "Microsoft Store: no package flight for alpha (variable MSSTORE_ALPHA_FLIGHT_ID, see the README)."
           fi
-          [ "$github$play$msstore$snap$web" != falsefalsefalsefalsefalse ] || fail "No store to promote to."
+          [ "$github$play$msstore$snap$web$aur" != falsefalsefalsefalsefalsefalse ] || fail "No store to promote to."
 
           [[ "$tag" =~ ^v(.+)-([0-9]+)$ ]] || fail "\"$tag\" is not a build tag (v<version>-<build>)."
           name=${BASH_REMATCH[1]}
@@ -193,13 +203,14 @@ jobs:
             echo "snap=$snap"
             echo "snap-channel=$channel"
             echo "web=$web"
+            echo "aur=$aur"
           } | tee -a "$GITHUB_OUTPUT"
           {
             echo "### $level: Money Converter $name, build $build ($tag)"
             echo ""
-            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($(case $level in alpha) echo flight ;; preprod) echo "gradual rollout" ;; *) echo production ;; esac)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
-            echo "| --- | --- | --- | --- | --- |"
-            echo "| $github | $play | $msstore | $snap | $web |"
+            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($(case $level in alpha) echo flight ;; preprod) echo "gradual rollout" ;; *) echo production ;; esac)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) | AUR |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+            echo "| $github | $play | $msstore | $snap | $web | $aur |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   github:
@@ -477,11 +488,66 @@ jobs:
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
 
+  # The money-converter-bin AUR package: its recipe (PKGBUILD) points at the
+  # Linux tar.gz of that release, with its SHA-256, and is pushed to the AUR
+  # git repository with the AUR account's SSH key.
+  aur:
+    name: AUR
+    needs: plan
+    if: needs.plan.outputs.aur == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: aur
+      cancel-in-progress: false
+    environment:
+      name: aur-prod
+      url: https://aur.archlinux.org/packages/money-converter-bin
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - name: PKGBUILD
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          NAME: ${{ needs.plan.outputs.name }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          AUR_USERNAME: ${{ vars.AUR_USERNAME }}
+          AUR_EMAIL: ${{ vars.AUR_EMAIL }}
+        run: |
+          if [ -z "$AUR_USERNAME" ] || [ -z "$AUR_EMAIL" ]; then
+            echo "::error::Set the AUR_USERNAME and AUR_EMAIL variables (see README)."
+            exit 1
+          fi
+          gh release download "$TAG" --pattern money-converter-linux-x64.tar.gz --dir in
+          python3 tool/aur_pkgbuild.py --bundle in/money-converter-linux-x64.tar.gz \
+            --version "$NAME" --build "$BUILD" --tag "$TAG" --commit "$SHA" \
+            --maintainer "$AUR_USERNAME <$AUR_EMAIL>" --output aur/out/PKGBUILD
+      - uses: KSXGitHub/github-actions-deploy-aur@v4
+        with:
+          pkgname: money-converter-bin
+          pkgbuild: aur/out/PKGBUILD
+          commit_username: ${{ vars.AUR_USERNAME }}
+          commit_email: ${{ vars.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to ${{ needs.plan.outputs.name }}-${{ needs.plan.outputs.build }}
+          ssh_keyscan_types: rsa,ecdsa,ed25519
+      - uses: ./.github/actions/promotion-tag
+        with:
+          store: aur
+          level: prod
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+
   # The "Channels" section of the GitHub release: when it reached which
   # channel of which store.
   record:
     name: Release notes
-    needs: [plan, github, play, msstore, snap, web-tag]
+    needs: [plan, github, play, msstore, snap, web-tag, aur]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -504,6 +570,7 @@ jobs:
             msstore=${{ needs.msstore.result }}
             snap=${{ needs.snap.result }}
             web=${{ needs.web-tag.result }}
+            aur=${{ needs.aur.result }}
         run: |
           stores=""
           for pair in $RESULTS; do
