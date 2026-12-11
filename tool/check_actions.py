@@ -6,6 +6,8 @@ actions (.github/actions) is compared with
 the newest major tag (vN) of the action's repository, read with
 `git ls-remote` (no token needed for public actions). Dependabot opens the
 update pull requests; this check makes the build say so in the meantime.
+It also fails when the tag does not exist (some actions publish only vX.Y.Z
+tags, without a moving vN tag).
 
 Tools installed with `go install github.com/owner/repo/...@vX.Y.Z` (nFPM)
 are pinned to an exact version, which Dependabot does not follow: they are
@@ -34,10 +36,15 @@ def newest_version(listing):
     return max(versions) if versions else None
 
 
-def newest_major(repo):
-    out = tags(repo)
-    majors = {int(m) for m in re.findall(r"refs/tags/v(\d+)(?:\.\d+)*(?:\^\{\})?$", out, re.M)}
+def newest_major(listing):
+    """The highest major N of the vN[.x[.y]] tags of a `git ls-remote --tags` listing."""
+    majors = {int(m) for m in re.findall(r"refs/tags/v(\d+)(?:\.\d+)*(?:\^\{\})?$", listing, re.M)}
     return max(majors) if majors else None
+
+
+def has_tag(listing, ref):
+    """Whether `ref` is a tag of the listing (a `uses:` of a missing tag fails the job)."""
+    return re.search(rf"refs/tags/{re.escape(ref)}(?:\^\{{\}})?$", listing, re.M) is not None
 
 
 def main():
@@ -53,7 +60,12 @@ def main():
         if not match:
             print(f"::notice::{repo}@{ref} is not a version tag, not checked")
             continue
-        latest = newest_major(repo)
+        listing = tags(repo)
+        if not has_tag(listing, ref):
+            problems += 1
+            print(f"::error::{repo}@{ref} in {', '.join(files)}: no such tag")
+            continue
+        latest = newest_major(listing)
         if latest is not None and int(match.group(1)) < latest:
             problems += 1
             print(f"::error::{repo}@{ref} in {', '.join(files)}: v{latest} is available")

@@ -526,7 +526,7 @@ jobs:
           python3 tool/aur_pkgbuild.py --bundle in/money-converter-linux-x64.tar.gz \
             --version "$NAME" --build "$BUILD" --tag "$TAG" --commit "$SHA" \
             --maintainer "$AUR_USERNAME <$AUR_EMAIL>" --output aur/out/PKGBUILD
-      - uses: KSXGitHub/github-actions-deploy-aur@v4
+      - uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
         with:
           pkgname: money-converter-bin
           pkgbuild: aur/out/PKGBUILD

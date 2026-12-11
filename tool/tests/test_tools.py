@@ -249,6 +249,14 @@ class PinnedToolTest(unittest.TestCase):
         line = "          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0"
         self.assertEqual(check_actions.GO_INSTALL.findall(line), [("goreleaser/nfpm", "2.46.0")])
 
+    def test_missing_tag_and_major(self):
+        listing = "a\trefs/tags/v4.2.0\nb\trefs/tags/v4.1.0^{}\nc\trefs/tags/v3\n"
+        self.assertTrue(check_actions.has_tag(listing, "v4.2.0"))
+        self.assertTrue(check_actions.has_tag(listing, "v4.1.0"))
+        self.assertFalse(check_actions.has_tag(listing, "v4"))
+        self.assertFalse(check_actions.has_tag(listing, "v4.2"))
+        self.assertEqual(check_actions.newest_major(listing), 4)
+
 
 class AurPkgbuildTest(unittest.TestCase):
     def test_renders_every_placeholder(self):
