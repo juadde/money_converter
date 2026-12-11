@@ -6,15 +6,20 @@ name: Promote
 #   level    GitHub                 Google Play        Microsoft Store            Snap Store  Web (GitHub Pages)
 #   edge     pre-release            internal testing   -                          edge        /edge/     (ci.yml, every push on main)
 #   alpha    pre-release · alpha    closed testing     flight MSSTORE_ALPHA_...   beta        /alpha/    (closed tests)
-#   preprod  pre-release · preprod  open testing       flight MSSTORE_PREPROD_... candidate   /preprod/  (open tests)
+#   preprod  pre-release · preprod  open testing       production to 50 % (*)     candidate   /preprod/  (open tests)
 #   prod     latest release · prod  production         production submission     stable      root
+#
+# (*) MSSTORE_PREPROD_ROLLOUT % of the customers (50 by default), with the
+# listing: a gradual rollout, which prod finalizes for that same build.
 #
 # GitHub has only pre-releases and a latest release: the level goes at the
 # end of the release title, so the list of releases shows where each build is.
 #
 # Production also sends the store listing of that build (texts, screenshots
 # of its run...): Google Play and the Microsoft Store have one listing for
-# every channel, so it changes only with production. The Microsoft Store has
+# every channel, so it changes only with production (with preprod on the
+# Microsoft Store, whose preprod is already a production submission, given to
+# part of the customers). The Microsoft Store has
 # no edge: every submission goes through certification (hours to days) and
 # only one can be pending, so it is never sent on every push.
 #
@@ -114,7 +119,6 @@ jobs:
           IN_SNAP: ${{ inputs.snap }}
           IN_WEB: ${{ inputs.web }}
           ALPHA_FLIGHT: ${{ vars.MSSTORE_ALPHA_FLIGHT_ID }}
-          PREPROD_FLIGHT: ${{ vars.MSSTORE_PREPROD_FLIGHT_ID }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           # A store without that level: the run fails when a tag asked for
@@ -151,12 +155,12 @@ jobs:
           # What each store does at that level.
           case $level in
             alpha) track=alpha channel=beta flight=$ALPHA_FLIGHT ;;
-            preprod) track=beta channel=candidate flight=$PREPROD_FLIGHT ;;
+            preprod) track=beta channel=candidate flight="" ;;
             prod) track=production channel=stable flight="" ;;
             *) fail "Unknown level \"$level\": alpha, preprod or prod." ;;
           esac
-          if [ "$msstore" = true ] && [ "$level" != prod ] && [ -z "$flight" ]; then
-            unsupported msstore "Microsoft Store: no package flight for $level (variable MSSTORE_${level^^}_FLIGHT_ID, see the README)."
+          if [ "$msstore" = true ] && [ "$level" = alpha ] && [ -z "$flight" ]; then
+            unsupported msstore "Microsoft Store: no package flight for alpha (variable MSSTORE_ALPHA_FLIGHT_ID, see the README)."
           fi
           [ "$github$play$msstore$snap$web" != falsefalsefalsefalsefalse ] || fail "No store to promote to."
 
@@ -193,7 +197,7 @@ jobs:
           {
             echo "### $level: Money Converter $name, build $build ($tag)"
             echo ""
-            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
+            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($(case $level in alpha) echo flight ;; preprod) echo "gradual rollout" ;; *) echo production ;; esac)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) |"
             echo "| --- | --- | --- | --- | --- |"
             echo "| $github | $play | $msstore | $snap | $web |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -333,16 +337,19 @@ jobs:
           path: dist
           run-id: ${{ needs.plan.outputs.run-id }}
           github-token: ${{ github.token }}
-      - if: needs.plan.outputs.level == 'prod'
+      - if: needs.plan.outputs.level != 'alpha'
         uses: actions/download-artifact@v8
         with:
           name: windows-store-listing-${{ needs.plan.outputs.build }}
           path: build/msstore
           run-id: ${{ needs.plan.outputs.run-id }}
           github-token: ${{ github.token }}
-      # Production: the package and the whole listing of the 8 languages.
-      # alpha and preprod: the package only, to the package flight of that
-      # level (flights have no listing). Only one submission can be pending:
+      # alpha: the package only, to the package flight (flights have no
+      # listing). preprod: the package and the whole listing of the 8
+      # languages, to MSSTORE_PREPROD_ROLLOUT % of the customers (50 by
+      # default). prod: finalizes that rollout when it is this build (100 %,
+      # no new certification), otherwise sends the package and the listing
+      # to every customer. Only one submission can be pending:
       # if one is, nothing is sent, an issue is opened and the job fails
       # (re-run it once that submission is done).
       - name: Submission
@@ -353,12 +360,15 @@ jobs:
           CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
           PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
           FLIGHT_ID: ${{ needs.plan.outputs.msstore-flight }}
+          LEVEL: ${{ needs.plan.outputs.level }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          ROLLOUT: ${{ vars.MSSTORE_PREPROD_ROLLOUT || '50' }}
         run: |
-          if [ -n "$FLIGHT_ID" ]; then
-            target=(--flight "$FLIGHT_ID")
-          else
-            target=(--listing build/msstore/msstore-listing)
-          fi
+          case $LEVEL in
+            alpha) target=(--flight "$FLIGHT_ID") ;;
+            preprod) target=(--listing build/msstore/msstore-listing --rollout "$ROLLOUT" --build "$BUILD") ;;
+            *) target=(--listing build/msstore/msstore-listing --build "$BUILD") ;;
+          esac
           python3 tool/msstore_submit.py --package dist/money-converter-windows-x64.msix "${target[@]}"
       - if: steps.submit.outputs.result == 'skipped'
         uses: ./.github/actions/store-issue

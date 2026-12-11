@@ -67,6 +67,37 @@ class MsstoreSubmitTest(unittest.TestCase):
 
 
 
+class RolloutTest(unittest.TestCase):
+    SUBMISSION = {"applicationPackages": [
+        {"version": "2.1.120.0", "fileStatus": "Uploaded"},
+        {"version": "2.1.110.0", "fileStatus": "PendingDelete"}]}
+    IN_PROGRESS = {"isPackageRollout": True, "packageRolloutPercentage": 50.0,
+                   "packageRolloutStatus": "PackageRolloutInProgress"}
+
+    def test_builds_of_a_submission(self):
+        self.assertEqual(msstore_submit.package_builds(self.SUBMISSION), {120})
+
+    def test_prod_finalizes_the_preprod_of_the_same_build(self):
+        self.assertEqual(msstore_submit.rollout_action(self.IN_PROGRESS, {120}, 120), ("finalize", None))
+
+    def test_prod_of_another_build_waits(self):
+        action, reason = msstore_submit.rollout_action(self.IN_PROGRESS, {120}, 125)
+        self.assertEqual(action, "skip")
+        self.assertIn("build 120", reason)
+
+    def test_no_rollout_in_progress_submits(self):
+        for rollout in (None, {}, dict(self.IN_PROGRESS, packageRolloutStatus="PackageRolloutComplete")):
+            self.assertEqual(msstore_submit.rollout_action(rollout, {120}, 125), ("submit", None))
+
+    def test_set_rollout(self):
+        submission = {}
+        msstore_submit.set_rollout(submission, 50)
+        self.assertEqual(submission["packageDeliveryOptions"]["packageRollout"],
+                         {"isPackageRollout": True, "packageRolloutPercentage": 50.0})
+        msstore_submit.set_rollout(submission, None)
+        self.assertFalse(submission["packageDeliveryOptions"]["packageRollout"]["isPackageRollout"])
+
+
 class FlightNameTest(unittest.TestCase):
     FLIGHTS = [{"flightId": "7bb7b1c8-4c2b-4f6e-9a4e-0d3f7a1b2c3d", "friendlyName": "Tests fermés"}]
 

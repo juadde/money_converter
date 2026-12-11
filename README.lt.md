@@ -182,7 +182,7 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 | --- | --- | --- |
 | `main` pakeitimas | Kai kintamasis `SNAP_STORE_ENABLED` yra `true`: kanalas `edge` | Niekada: „Microsoft Store“ neturi edge (žr. „Leidimo kanalai“) |
 | Paleidimas rankiniu būdu (skirtukas „Actions“) | Kai nustatyti prisijungimo duomenys: kanalas `edge` | Niekada |
-| Darbo eiga `Promote` | `beta`, `candidate`, `stable` | Package flights, gamyba |
+| Darbo eiga `Promote` | `beta`, `candidate`, `stable` | Package flight, laipsniškas diegimas, gamyba |
 | Pull request | Niekada (tik kompiliavimas) | Niekada (tik kompiliavimas) |
 
 ### Snap Store (vieną kartą)
@@ -212,7 +212,7 @@ Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal 
 
 Gamyba vyksta per darbo eigą `Promote` (lygis `prod`): naujas pateikimas (versija `2.0.<build>.0`) su visu 8 kalbų aprašu: tekstais, naujovėmis, funkcijomis, paieškos žodžiais, to kompiliavimo ekrano kopijomis ir logotipais (`tool/msstore_submit.py`, „Microsoft Store“ pateikimo API). Jei pateikimas dar laukia (sertifikuojamas, skelbiamas ar „Partner Center“ atidarytas juodraštis), nieko nesiunčiama ir atidaromas „issue“: parduotuvė priima tik vieną laukiantį pateikimą.
 
-**Uždari ir atviri testavimai (package flights).** Paskelbus programą, „Partner Center“ → programa → „Package flights“ leidžia sukurti flight žinomų naudotojų grupėms (testuotojų „Microsoft“ paskyrų adresai). Uždaro testavimo flight pavadinimą, kaip rodoma „Partner Center“ (pvz., `Tests fermés`), arba jo ID įrašyti į kintamąjį `MSSTORE_ALPHA_FLIGHT_ID`, o neprivalomai didesnės grupės flight ID – į `MSSTORE_PREPROD_FLIGHT_ID` (parduotuvė neturi viešos beta versijos). Tada darbo eiga `Promote` siunčia kompiliavimo paketą į jo lygio flight (tik paketą: flight neturi savo aprašo). Grupės testuotojai gauna šią versiją iš parduotuvės; visi kiti lieka su gamybine versija.
+**Uždari ir atviri testavimai (package flights).** Paskelbus programą, „Partner Center“ → programa → „Package flights“ leidžia sukurti flight žinomų naudotojų grupėms (testuotojų „Microsoft“ paskyrų adresai). Uždaro testavimo flight pavadinimą, kaip rodoma „Partner Center“ (pvz., `Tests fermés`), arba jo ID įrašyti į kintamąjį `MSSTORE_ALPHA_FLIGHT_ID`. Tada darbo eiga `Promote` siunčia kompiliavimo paketą į jo lygio flight (tik paketą: flight neturi savo aprašo). Grupės testuotojai gauna šią versiją iš parduotuvės; visi kiti lieka su gamybine versija.
 
 ## Leidimo kanalai
 
@@ -222,11 +222,11 @@ Kiekviena parduotuvė turi keturis lygius. `main` kiekvienu pakeitimu maitina ed
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | Kiekvienas `main` pakeitimas | Išankstinis leidimas `v<versija>-<build>` | Vidinis testavimas | — | `edge` | `/edge/` |
 | alpha: uždari testavimai | Žyma `<store>/alpha/…` | Išankstinis leidimas, pavadinimas baigiasi `· alpha` | Uždaras testavimas (takelis `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
-| preprod: atviri testavimai | Žyma `<store>/preprod/…` | Išankstinis leidimas, pavadinimas baigiasi `· preprod` | Atviras testavimas (takelis `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` | `/preprod/` |
+| preprod: atviri testavimai | Žyma `<store>/preprod/…` | Išankstinis leidimas, pavadinimas baigiasi `· preprod` | Atviras testavimas (takelis `beta`) | Gamyba 50 % klientų, su aprašu | `candidate` | `/preprod/` |
 | prod | Žyma `<store>/prod/…` | Naujausias leidimas | Gamyba, su aprašu | Gamybinis pateikimas, su aprašu | `stable` | Svetainės šaknis |
 
-- **„Microsoft Store“ neturi edge**: kiekvienas pateikimas sertifikuojamas (nuo valandų iki dienų) ir laukti gali tik vienas, todėl pateikimas po kiekvieno pakeitimo dažniausiai būtų atmestas. Viešos beta versijos parduotuvė taip pat neturi: preprod yra antrasis package flight didesnei testuotojų grupei; be `MSSTORE_PREPROD_FLIGHT_ID` parduotuvė praleidžia preprod.
-- **Aprašai**: „Google Play“ ir „Microsoft Store“ turi vieną aprašą visiems kanalams, todėl kompiliavimo tekstai ir ekrano kopijos išsiunčiami tik su prod; testavimo kanalai gauna jo naujoves.
+- **„Microsoft Store“ neturi edge**: kiekvienas pateikimas sertifikuojamas (nuo valandų iki dienų) ir laukti gali tik vienas, todėl pateikimas po kiekvieno pakeitimo dažniausiai būtų atmestas. Viešos beta versijos parduotuvė taip pat neturi: preprod ten yra gamybinis pateikimas daliai klientų (laipsniškas diegimas, `MSSTORE_PREPROD_ROLLOUT` %, numatytai 50), su aprašu; prod jį užbaigia visiems klientams, kai tai tas pats kompiliavimas, be naujo sertifikavimo.
+- **Aprašai**: „Google Play“ ir „Microsoft Store“ turi vieną aprašą visiems kanalams, todėl kompiliavimo tekstai ir ekrano kopijos išsiunčiami tik su prod („Microsoft Store“ – jau su preprod); testavimo kanalai gauna jo naujoves.
 - **Snap kanalai seka žemyn**: Snap kanalai nepriklausomi, todėl pakėlimas paskelbia reviziją ir kiekviename žemesniame kanale (iki `edge`), kuriame yra senesnis kompiliavimas; žemesnis kanalas su naujesniu kompiliavimu jį pasilieka. Kitaip `beta` sekantis naudotojas liktų su senesniu kompiliavimu nei `stable`. „Google Play“ testuotojai ir taip gauna aukščiausią versiją iš takelių, prie kurių turi prieigą, o žiniatinklio programa tą patį daro savo adresais.
 
 Du būdai pakelti kompiliavimą:

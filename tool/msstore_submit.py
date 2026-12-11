@@ -5,8 +5,16 @@ API, then commits it for certification:
 - production (default): the MSIX package and the whole store listing of the
   8 languages (texts, release notes, features, search terms, screenshots
   with their captions and logos);
+- production to part of the customers (--rollout PERCENT, the preprod
+  level): the same, as a gradual package rollout;
 - package flight (--flight ID, the Store's beta channel for a group of
   testers): the MSIX package only, as flights have no listing of their own.
+
+With --build N (production), a gradual rollout already in progress is
+handled first: when it carries build N (the preprod of that build), it is
+finalized (100 % of the customers, no new certification) instead of sending
+a new submission; when it carries another build, nothing is sent
+(result=skipped): finalize or halt it first.
 
 The texts come from tool/msstore_listing.py (Google Play texts plus the
 Store-only fields); the images from the folder it writes (--listing), with
@@ -23,6 +31,8 @@ with the Manager role in Partner Center), PRODUCT_ID (Store ID).
 
 Usage:
     python3 tool/msstore_submit.py --package app.msix --listing build/msstore/msstore-listing
+    python3 tool/msstore_submit.py --package app.msix --listing <folder> --rollout 50 --build 120
+    python3 tool/msstore_submit.py --package app.msix --listing <folder> --build 120
     python3 tool/msstore_submit.py --package app.msix --flight "<flight name or ID>"
     python3 tool/msstore_submit.py --listing build/msstore/msstore-listing --dry-run
 The dry run checks the listing and the files without calling the API.
@@ -114,6 +124,45 @@ def match_flight(flights, wanted):
         known = ", ".join(f'"{f.get("friendlyName")}"' for f in flights) or "none"
         sys.exit(f'No package flight named "{wanted}" (flights: {known}).')
     return found
+
+
+def package_builds(submission):
+    """Build numbers of the packages of a submission (MSIX versions are
+    major.minor.build.0, see ci.yml)."""
+    builds = set()
+    for package in submission.get("applicationPackages", []):
+        if package.get("fileStatus") == "PendingDelete":
+            continue
+        parts = str(package.get("version", "")).split(".")
+        if len(parts) == 4 and parts[2].isdigit():
+            builds.add(int(parts[2]))
+    return builds
+
+
+def rollout_action(rollout, builds, build):
+    """What a production promotion of `build` does about the gradual rollout
+    of the last published submission: ("submit", None), ("finalize", None) or
+    ("skip", reason)."""
+    if not rollout or not rollout.get("isPackageRollout") \
+            or rollout.get("packageRolloutStatus") != "PackageRolloutInProgress":
+        return "submit", None
+    if build in builds:
+        return "finalize", None
+    held = ", ".join(map(str, sorted(builds))) or "another build"
+    percent = rollout.get("packageRolloutPercentage")
+    return "skip", (f"A gradual rollout of build {held} is in progress ({percent} % of the customers): "
+                    f"promote that build to prod to finalize it, or halt it in Partner Center, "
+                    f"before sending build {build}.")
+
+
+def set_rollout(submission, percent):
+    """Gradual package rollout of a production submission (percent of the
+    customers), or none."""
+    options = submission.setdefault("packageDeliveryOptions", {})
+    options["packageRollout"] = {
+        "isPackageRollout": percent is not None,
+        "packageRolloutPercentage": float(percent or 0),
+    }
 
 
 def fill(submission, listing_dir, package):
@@ -215,10 +264,18 @@ def main():
     parser.add_argument("--listing", type=pathlib.Path,
                         help="msstore-listing folder written by tool/msstore_listing.py")
     parser.add_argument("--flight", help="package flight, by ID or by name: send the package to this flight")
+    parser.add_argument("--rollout", type=float,
+                        help="production only: offer it to this percentage of the customers")
+    parser.add_argument("--build", type=int,
+                        help="production: build number, to finalize its gradual rollout if in progress")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if not args.flight and not args.listing:
         parser.error("--listing is required for a production submission")
+    if args.flight and args.rollout is not None:
+        parser.error("--rollout applies to production submissions, not to flights")
+    if args.rollout is not None and not 0 < args.rollout < 100:
+        parser.error("--rollout must be between 0 and 100 (excluded)")
 
     if args.dry_run:
         if args.flight:
@@ -261,6 +318,28 @@ def main():
         return 0
     print(message)
 
+    # Production: a gradual rollout in progress (preprod) is finalized when
+    # it is this build, and blocks any other build.
+    if not args.flight and args.build is not None:
+        last = (api.call("GET", base).get("lastPublishedApplicationSubmission") or {}).get("id")
+        if last:
+            rollout = api.call("GET", f"{base}/submissions/{last}/packagerollout")
+            builds = package_builds(api.call("GET", f"{base}/submissions/{last}"))
+            action, reason = rollout_action(rollout, builds, args.build)
+            if action == "skip":
+                print(f"::warning::{reason}")
+                summary(reason)
+                output(result="skipped", reason=reason)
+                return 0
+            if action == "finalize":
+                api.call("POST", f"{base}/submissions/{last}/finalizepackagerollout")
+                text = (f"Gradual rollout of build {args.build} finalized: "
+                        "every customer gets it (no new certification).")
+                print(text)
+                summary(text)
+                output(result="published", reason="")
+                return 0
+
     submission = api.call("POST", f"{base}/submissions")
     submission_id, upload_url = submission["id"], submission["fileUploadUrl"]
     print(f"Submission {submission_id} created ({target})")
@@ -268,6 +347,7 @@ def main():
         files = fill_flight(submission, args.package)
     else:
         files = fill(submission, args.listing, args.package)
+        set_rollout(submission, args.rollout)
     api.call("PUT", f"{base}/submissions/{submission_id}", submission)
     data = archive(files)
     print(f"Uploading {len(files)} files ({len(data) / 1e6:.1f} MB)")
@@ -290,6 +370,9 @@ def main():
         sys.exit(f"Submission {submission_id}: {current}")
     if args.flight:
         text = f"Submission {submission_id} sent to the {target}: {current}."
+    elif args.rollout is not None:
+        text = (f"Submission {submission_id} sent with the listing of 8 languages, "
+                f"to {args.rollout:g} % of the customers: {current}.")
     else:
         text = f"Submission {submission_id} sent with the listing of 8 languages: {current}."
     print(text)

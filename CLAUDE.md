@@ -33,7 +33,8 @@
   Play internal testing, Snap `edge`, web app at `/edge/`; no Microsoft Store). `.github/workflows/promote.yml` (manual
   run or `<store>/<level>/v<version>-<build>` tags) moves an existing build, without rebuilding it,
   to **alpha** (closed tests: Play `alpha`, Store flight `MSSTORE_ALPHA_FLIGHT_ID`, name or ID, Snap `beta`),
-  **preprod** (open tests: Play `beta`, flight `MSSTORE_PREPROD_FLIGHT_ID`, Snap `candidate`) or
+  **preprod** (open tests: Play `beta`, Store production to `MSSTORE_PREPROD_ROLLOUT` % of the
+  customers with the listing, finalized by prod for that build, Snap `candidate`) or
   **prod** (with the listings). The web app has the same levels (`web/<level>/` tags: `/alpha/`,
   `/preprod/`, root). A Snap promotion also goes to each lower channel holding an older build
   number (`tool/snap_promote.py`). Never publish beyond edge from `ci.yml`.
