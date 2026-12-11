@@ -382,6 +382,8 @@ jobs:
           tar -xzf in/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle
       - name: nFPM
         run: |
+          # Exact version: tool/check_actions.py (Checks job) says when a
+          # newer one is out, as Dependabot does not follow go install.
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Packages
@@ -403,6 +405,24 @@ jobs:
           missing=$(ldd /usr/lib/money-converter/moneyconverter | grep "not found" || true)
           [ -z "$missing" ] || { echo "::error::Missing libraries: $missing"; exit 1; }
           tar --zstd -tf dist/money-converter-linux-x86_64.pkg.tar.zst | grep -q '^usr/bin/money-converter$'
+      # Each package installed on its own distribution (Docker images): the
+      # dependencies resolve and the app finds every library it needs.
+      - name: Install on Debian, Fedora, openSUSE and Arch Linux
+        run: |
+          check='test -x /usr/bin/money-converter && test -f /usr/share/applications/money-converter.desktop'
+          check="$check"' && ! ldd /usr/lib/money-converter/moneyconverter | grep "not found"'
+          run() {
+            echo "::group::$1"
+            docker run --rm -v "$PWD/dist:/dist:ro" "$1" sh -c "$2 && $check" \
+              || { echo "::endgroup::"; echo "::error::Installation failed on $1"; return 1; }
+            echo "::endgroup::"
+          }
+          status=0
+          run debian:stable-slim 'apt-get update -qq && apt-get install -y -qq /dist/money-converter-linux-amd64.deb' || status=1
+          run fedora:latest 'dnf install -y -q /dist/money-converter-linux-x86_64.rpm' || status=1
+          run opensuse/tumbleweed 'zypper --non-interactive install --allow-unsigned-rpm /dist/money-converter-linux-x86_64.rpm' || status=1
+          run archlinux:latest 'pacman -Sy --noconfirm --needed glibc && pacman -U --noconfirm /dist/money-converter-linux-x86_64.pkg.tar.zst' || status=1
+          exit $status
       - name: SBOM
         uses: anchore/sbom-action@v0
         with:

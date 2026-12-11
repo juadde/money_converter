@@ -15,6 +15,7 @@ import unittest
 TOOL = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOL))
 
+import check_actions  # noqa: E402
 import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
 import msstore_listing  # noqa: E402
@@ -179,6 +180,14 @@ class CheckOutdatedTest(unittest.TestCase):
             "current": {"version": "1.0.0"}, "resolvable": {"version": "1.0.0"},
             "latest": {"version": "1.0.0"}}]), 1)
 
+
+
+class PinnedToolTest(unittest.TestCase):
+    def test_newest_version_and_pattern(self):
+        listing = "a\trefs/tags/v2.46.0\nb\trefs/tags/v2.46.1^{}\nc\trefs/tags/v2.9.9\nd\trefs/tags/nightly\n"
+        self.assertEqual(check_actions.newest_version(listing), (2, 46, 1))
+        line = "          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0"
+        self.assertEqual(check_actions.GO_INSTALL.findall(line), [("goreleaser/nfpm", "2.46.0")])
 
 
 class CoverageSummaryTest(unittest.TestCase):
