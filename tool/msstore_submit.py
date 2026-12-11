@@ -23,7 +23,7 @@ with the Manager role in Partner Center), PRODUCT_ID (Store ID).
 
 Usage:
     python3 tool/msstore_submit.py --package app.msix --listing build/msstore/msstore-listing
-    python3 tool/msstore_submit.py --package app.msix --flight <flight ID>
+    python3 tool/msstore_submit.py --package app.msix --flight "<flight name or ID>"
     python3 tool/msstore_submit.py --listing build/msstore/msstore-listing --dry-run
 The dry run checks the listing and the files without calling the API.
 """
@@ -33,6 +33,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -97,6 +98,22 @@ class Api:
         except urllib.error.HTTPError as error:
             sys.exit(f"{method} {path}: HTTP {error.code}\n{error.read().decode(errors='replace')}")
         return json.loads(text) if text.strip() else {}
+
+
+GUID = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+
+
+def match_flight(flights, wanted):
+    """The ID of the package flight named or identified by `wanted`, among
+    the flights listed by the API ({"flightId", "friendlyName"})."""
+    if GUID.match(wanted):
+        return wanted
+    names = {f.get("friendlyName", "").strip().casefold(): f["flightId"] for f in flights}
+    found = names.get(wanted.strip().casefold())
+    if not found:
+        known = ", ".join(f'"{f.get("friendlyName")}"' for f in flights) or "none"
+        sys.exit(f'No package flight named "{wanted}" (flights: {known}).')
+    return found
 
 
 def fill(submission, listing_dir, package):
@@ -197,7 +214,7 @@ def main():
     parser.add_argument("--package", type=pathlib.Path)
     parser.add_argument("--listing", type=pathlib.Path,
                         help="msstore-listing folder written by tool/msstore_listing.py")
-    parser.add_argument("--flight", help="package flight ID: send the package to this flight")
+    parser.add_argument("--flight", help="package flight, by ID or by name: send the package to this flight")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if not args.flight and not args.listing:
@@ -224,6 +241,8 @@ def main():
     api = Api(env["TENANT_ID"], env["CLIENT_ID"], env["CLIENT_SECRET"], env["PRODUCT_ID"])
 
     if args.flight:
+        flights = api.call("GET", f"{api.app}/listflights?top=100").get("value", [])
+        args.flight = match_flight(flights, args.flight)
         base, pending_key = f"{api.app}/flights/{args.flight}", "pendingFlightSubmission"
         target = f"package flight {args.flight}"
     else:
