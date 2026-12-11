@@ -13,6 +13,7 @@ TOOL = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOL))
 
 import check_outdated  # noqa: E402
+import coverage_summary  # noqa: E402
 import msstore_listing  # noqa: E402
 import msstore_submit  # noqa: E402
 import play_release  # noqa: E402
@@ -154,6 +155,33 @@ class CheckOutdatedTest(unittest.TestCase):
             "package": "d", "kind": "transitive", "isDiscontinued": True,
             "current": {"version": "1.0.0"}, "resolvable": {"version": "1.0.0"},
             "latest": {"version": "1.0.0"}}]), 1)
+
+
+
+class CoverageSummaryTest(unittest.TestCase):
+    LCOV = """SF:lib/a.dart
+DA:1,1
+LF:4
+LH:3
+end_of_record
+SF:lib/b.dart
+LF:6
+LH:1
+end_of_record
+SF:lib/empty.dart
+LF:0
+LH:0
+end_of_record
+"""
+
+    def test_summary(self):
+        files = coverage_summary.parse(self.LCOV)
+        self.assertEqual(files["lib/a.dart"], (4, 3))
+        text = coverage_summary.summary(files)
+        self.assertIn("40.0 % (4/10 lines)", text)
+        rows = [l for l in text.splitlines() if l.startswith("| `")]
+        self.assertTrue(rows[0].startswith("| `lib/b.dart`"))
+        self.assertIn("| 0/0 | 100 % |", rows[-1])
 
 
 if __name__ == "__main__":
