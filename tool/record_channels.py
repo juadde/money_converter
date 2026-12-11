@@ -24,7 +24,11 @@ HEADING = "## Channels"
 LEVELS = ("alpha", "preprod", "prod")
 # What each store calls the channel of each level.
 CHANNELS = {
-    "github": {"prod": "GitHub latest release"},
+    "github": {
+        "alpha": "GitHub pre-release · alpha",
+        "preprod": "GitHub pre-release · preprod",
+        "prod": "GitHub latest release",
+    },
     "play": {
         "alpha": "Google Play closed testing",
         "preprod": "Google Play open testing",

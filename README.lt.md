@@ -218,8 +218,8 @@ Kiekviena parduotuvė turi keturis lygius. `main` kiekvienu pakeitimu maitina ed
 | Lygis | Kaip | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
 | --- | --- | --- | --- | --- | --- |
 | edge | Kiekvienas `main` pakeitimas | Išankstinis leidimas `v<versija>-<build>` | Vidinis testavimas | — | `edge` |
-| alpha: uždari testavimai | Žyma `<store>/alpha/…` | — | Uždaras testavimas (takelis `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: atviri testavimai | Žyma `<store>/preprod/…` | — | Atviras testavimas (takelis `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| alpha: uždari testavimai | Žyma `<store>/alpha/…` | Išankstinis leidimas, pavadinimas baigiasi `· alpha` | Uždaras testavimas (takelis `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: atviri testavimai | Žyma `<store>/preprod/…` | Išankstinis leidimas, pavadinimas baigiasi `· preprod` | Atviras testavimas (takelis `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
 | prod | Žyma `<store>/prod/…` | Naujausias leidimas | Gamyba, su aprašu | Gamybinis pateikimas, su aprašu | `stable` |
 
 - **„Microsoft Store“ neturi edge**: kiekvienas pateikimas sertifikuojamas (nuo valandų iki dienų) ir laukti gali tik vienas, todėl pateikimas po kiekvieno pakeitimo dažniausiai būtų atmestas. Viešos beta versijos parduotuvė taip pat neturi: preprod yra antrasis package flight didesnei testuotojų grupei; be `MSSTORE_PREPROD_FLIGHT_ID` parduotuvė praleidžia preprod.

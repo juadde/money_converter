@@ -218,8 +218,8 @@ Cada tienda tiene cuatro niveles. `main` alimenta edge con cada push; el workflo
 | Nivel | Cómo | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
 | --- | --- | --- | --- | --- | --- |
 | edge | Cada push a `main` | Pre-release `v<versión>-<build>` | Pruebas internas | — | `edge` |
-| alpha: pruebas cerradas | Etiqueta `<store>/alpha/…` | — | Prueba cerrada (canal `alpha`) | Paquete piloto `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: pruebas abiertas | Etiqueta `<store>/preprod/…` | — | Prueba abierta (canal `beta`) | Paquete piloto `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| alpha: pruebas cerradas | Etiqueta `<store>/alpha/…` | Pre-release, título acabado en `· alpha` | Prueba cerrada (canal `alpha`) | Paquete piloto `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: pruebas abiertas | Etiqueta `<store>/preprod/…` | Pre-release, título acabado en `· preprod` | Prueba abierta (canal `beta`) | Paquete piloto `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
 | prod | Etiqueta `<store>/prod/…` | Última release | Producción, con la ficha | Envío de producción, con la ficha | `stable` |
 
 - **Sin edge en Microsoft Store**: cada envío pasa por la certificación (de horas a días) y solo puede haber uno pendiente, así que un envío en cada push se rechazaría casi siempre. La tienda tampoco tiene beta pública: preprod es un segundo paquete piloto, para un grupo de testers más amplio; sin `MSSTORE_PREPROD_FLIGHT_ID`, la tienda omite preprod.

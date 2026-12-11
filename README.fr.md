@@ -218,8 +218,8 @@ Chaque store a quatre niveaux. `main` alimente edge à chaque push ; le workflow
 | Niveau | Comment | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
 | --- | --- | --- | --- | --- | --- |
 | edge | Chaque push sur `main` | Pré-release `v<version>-<build>` | Tests internes | — | `edge` |
-| alpha : tests fermés | Tag `<store>/alpha/…` | — | Test fermé (piste `alpha`) | Version d'évaluation `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod : tests ouverts | Tag `<store>/preprod/…` | — | Test ouvert (piste `beta`) | Version d'évaluation `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| alpha : tests fermés | Tag `<store>/alpha/…` | Pré-release, titre finissant par `· alpha` | Test fermé (piste `alpha`) | Version d'évaluation `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod : tests ouverts | Tag `<store>/preprod/…` | Pré-release, titre finissant par `· preprod` | Test ouvert (piste `beta`) | Version d'évaluation `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
 | prod | Tag `<store>/prod/…` | Dernière release | Production, avec la fiche | Soumission de production, avec la fiche | `stable` |
 
 - **Pas d'edge sur le Microsoft Store** : chaque soumission passe en certification (de quelques heures à quelques jours) et une seule peut être en attente, donc une soumission à chaque push serait le plus souvent refusée. Le Store n'a pas non plus de bêta publique : preprod est une seconde version d'évaluation de package, pour un groupe de testeurs plus large ; sans `MSSTORE_PREPROD_FLIGHT_ID`, le Store saute preprod.

@@ -124,7 +124,7 @@ class RecordChannelsTest(unittest.TestCase):
         self.assertTrue(body.index("## Downloads") < body.index("## Channels"))
 
     def test_every_store_names_its_channels(self):
-        for store in ("play", "msstore", "snap"):
+        for store in ("github", "play", "msstore", "snap"):
             for level in record_channels.LEVELS:
                 self.assertNotEqual(record_channels.describe(store, level), f"{store} {level}")
         self.assertEqual(record_channels.describe("github", "prod"), "GitHub latest release")

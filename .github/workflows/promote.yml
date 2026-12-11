@@ -3,11 +3,14 @@ name: Promote
 # Moves a build of the pipeline (ci.yml) up the release channels, store by
 # store, without building it again: the very build that went through edge.
 #
-#   level    GitHub          Google Play        Microsoft Store            Snap Store
-#   edge     pre-release     internal testing   -                          edge       (ci.yml, every push on main)
-#   alpha    -               closed testing     flight MSSTORE_ALPHA_...   beta       (closed tests)
-#   preprod  -               open testing       flight MSSTORE_PREPROD_... candidate  (open tests)
-#   prod     latest release  production         production submission     stable
+#   level    GitHub                 Google Play        Microsoft Store            Snap Store
+#   edge     pre-release            internal testing   -                          edge       (ci.yml, every push on main)
+#   alpha    pre-release · alpha    closed testing     flight MSSTORE_ALPHA_...   beta       (closed tests)
+#   preprod  pre-release · preprod  open testing       flight MSSTORE_PREPROD_... candidate  (open tests)
+#   prod     latest release · prod  production         production submission     stable
+#
+# GitHub has only pre-releases and a latest release: the level goes at the
+# end of the release title, so the list of releases shows where each build is.
 #
 # Production also sends the store listing of that build (texts, screenshots
 # of its run...): Google Play and the Microsoft Store have one listing for
@@ -46,7 +49,7 @@ on:
         options: [alpha, preprod, prod]
         default: alpha
       github:
-        description: 'GitHub: make it the latest release (prod only)'
+        description: 'GitHub release (level in the title; prod makes it the latest release)'
         type: boolean
         default: false
       play:
@@ -144,9 +147,6 @@ jobs:
             prod) track=production channel=stable flight="" ;;
             *) fail "Unknown level \"$level\": alpha, preprod or prod." ;;
           esac
-          if [ "$github" = true ] && [ "$level" != prod ]; then
-            unsupported github "GitHub has no $level channel: every build is already a pre-release, prod makes it the latest release."
-          fi
           if [ "$msstore" = true ] && [ "$level" != prod ] && [ -z "$flight" ]; then
             unsupported msstore "Microsoft Store: no package flight for $level (variable MSSTORE_${level^^}_FLIGHT_ID, see the README)."
           fi
@@ -184,32 +184,43 @@ jobs:
           {
             echo "### $level: Money Converter $name, build $build ($tag)"
             echo ""
-            echo "| GitHub (latest release) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) |"
+            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($([ "$level" = prod ] && echo production || echo flight)) | Snap Store ($channel) |"
             echo "| --- | --- | --- | --- |"
             echo "| $github | $play | $msstore | $snap |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   github:
-    name: GitHub (latest release)
+    name: GitHub release
     needs: plan
     if: needs.plan.outputs.github == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     environment:
-      name: github-prod
+      name: github-${{ needs.plan.outputs.level }}
       url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
-      - name: Make it the latest release
+      # "Money Converter 2.1.0 (build 95) · alpha": the level replaces the
+      # one already in the title. prod also makes it the latest release.
+      - name: Level in the title
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-        run: gh release edit "$TAG" --prerelease=false --latest
+          LEVEL: ${{ needs.plan.outputs.level }}
+        run: |
+          title=$(gh release view "$TAG" --json name --jq .name)
+          title="$(sed -E 's/ · (alpha|preprod|prod)$//' <<< "$title") · $LEVEL"
+          if [ "$LEVEL" = prod ]; then
+            gh release edit "$TAG" --title "$title" --prerelease=false --latest
+          else
+            gh release edit "$TAG" --title "$title"
+          fi
+          echo "Release title: **$title**" >> "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/promotion-tag
         with:
           store: github
-          level: prod
+          level: ${{ needs.plan.outputs.level }}
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}

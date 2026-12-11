@@ -218,8 +218,8 @@ Each store has four levels. `main` feeds edge on every push; the `Promote` workf
 | Level | How | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
 | --- | --- | --- | --- | --- | --- |
 | edge | Every push on `main` | Pre-release `v<version>-<build>` | Internal testing | — | `edge` |
-| alpha: closed tests | Tag `<store>/alpha/…` | — | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: open tests | Tag `<store>/preprod/…` | — | Open testing (`beta` track) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| alpha: closed tests | Tag `<store>/alpha/…` | Pre-release, title ending `· alpha` | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
 | prod | Tag `<store>/prod/…` | Latest release | Production, with the store listing | Production submission, with the store listing | `stable` |
 
 - **No edge on the Microsoft Store**: every submission goes through certification (hours to days) and only one can be pending, so a submission on every push would mostly be refused. The Store has no public beta either: preprod is a second package flight, for a larger group of testers; without `MSSTORE_PREPROD_FLIGHT_ID`, the Store skips preprod.

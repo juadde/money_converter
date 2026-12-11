@@ -218,8 +218,8 @@ Jeder Store hat vier Stufen. `main` speist bei jedem Push edge; der Workflow `Pr
 | Stufe | Wie | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
 | --- | --- | --- | --- | --- | --- |
 | edge | Jeder Push auf `main` | Pre-Release `v<Version>-<Build>` | Interner Test | — | `edge` |
-| alpha: geschlossene Tests | Tag `<store>/alpha/…` | — | Geschlossener Test (Track `alpha`) | Paket-Flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: offene Tests | Tag `<store>/preprod/…` | — | Offener Test (Track `beta`) | Paket-Flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| alpha: geschlossene Tests | Tag `<store>/alpha/…` | Pre-Release, Titel endet auf `· alpha` | Geschlossener Test (Track `alpha`) | Paket-Flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: offene Tests | Tag `<store>/preprod/…` | Pre-Release, Titel endet auf `· preprod` | Offener Test (Track `beta`) | Paket-Flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
 | prod | Tag `<store>/prod/…` | Neuestes Release | Produktion, mit Store-Eintrag | Produktionseinreichung, mit Store-Eintrag | `stable` |
 
 - **Kein Edge im Microsoft Store**: Jede Einreichung durchläuft die Zertifizierung (Stunden bis Tage), und nur eine kann ausstehen; eine Einreichung bei jedem Push würde also meist abgelehnt. Eine öffentliche Beta hat der Store auch nicht: preprod ist ein zweiter Paket-Flight für eine größere Testergruppe; ohne `MSSTORE_PREPROD_FLIGHT_ID` überspringt der Store preprod.

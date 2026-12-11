@@ -218,8 +218,8 @@ Fiecare magazin are patru niveluri. `main` alimentează edge la fiecare push; wo
 | Nivel | Cum | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) |
 | --- | --- | --- | --- | --- | --- |
 | edge | Fiecare push pe `main` | Pre-release `v<versiune>-<build>` | Testare internă | — | `edge` |
-| alpha: testări închise | Tag `<store>/alpha/…` | — | Testare închisă (pista `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
-| preprod: testări deschise | Tag `<store>/preprod/…` | — | Testare deschisă (pista `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
+| alpha: testări închise | Tag `<store>/alpha/…` | Pre-release, titlu terminat în `· alpha` | Testare închisă (pista `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` |
+| preprod: testări deschise | Tag `<store>/preprod/…` | Pre-release, titlu terminat în `· preprod` | Testare deschisă (pista `beta`) | Package flight `MSSTORE_PREPROD_FLIGHT_ID` | `candidate` |
 | prod | Tag `<store>/prod/…` | Cel mai recent release | Producție, cu fișa | Trimitere de producție, cu fișa | `stable` |
 
 - **Fără edge în Microsoft Store**: fiecare trimitere trece prin certificare (de la ore la zile) și doar una poate fi în așteptare, deci o trimitere la fiecare push ar fi de cele mai multe ori refuzată. Nici beta publică nu are magazinul: preprod este un al doilea package flight, pentru un grup mai mare de testeri; fără `MSSTORE_PREPROD_FLIGHT_ID`, magazinul sare peste preprod.
