@@ -2,7 +2,10 @@
 `python3 -m unittest discover -s tool/tests`)."""
 
 import base64
+import contextlib
+import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -150,7 +153,12 @@ class CheckOutdatedTest(unittest.TestCase):
     def run_check(self, packages):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as file:
             json.dump({"packages": packages}, file)
-        return check_outdated.main(file.name)
+        self.addCleanup(os.unlink, file.name)
+        # The script prints ::error:: workflow commands: kept out of the CI
+        # log, where GitHub would show them as errors of the run.
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            return check_outdated.main(file.name)
 
     def test_direct_dependency_behind_fails(self):
         self.assertEqual(self.run_check([{

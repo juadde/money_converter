@@ -24,7 +24,8 @@ def version(package, column):
 
 
 def main(path):
-    data = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as file:
+        data = json.load(file)
     problems, notices = [], []
     for package in data.get("packages", []):
         name, kind = package["package"], package.get("kind", "?")
