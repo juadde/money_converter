@@ -4,27 +4,37 @@ import '../l10n/app_strings.dart';
 import '../models/euro_pegs.dart';
 import 'flag_icon.dart';
 
-/// Opens a searchable list of currencies and returns the chosen code.
+/// Opens a searchable list of currencies and returns the chosen code. The
+/// [recent] currencies come first while nothing is searched.
 Future<String?> showCurrencyPicker(
   BuildContext context, {
   required List<String> currencies,
   required String selected,
+  List<String> recent = const [],
 }) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (context) =>
-        _CurrencyPicker(currencies: currencies, selected: selected),
+    builder: (context) => _CurrencyPicker(
+      currencies: currencies,
+      selected: selected,
+      recent: recent,
+    ),
   );
 }
 
 class _CurrencyPicker extends StatefulWidget {
-  const _CurrencyPicker({required this.currencies, required this.selected});
+  const _CurrencyPicker({
+    required this.currencies,
+    required this.selected,
+    required this.recent,
+  });
 
   final List<String> currencies;
   final String selected;
+  final List<String> recent;
 
   @override
   State<_CurrencyPicker> createState() => _CurrencyPickerState();
@@ -43,6 +53,22 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
             code.toLowerCase().contains(query) ||
             strings.currencyName(code).toLowerCase().contains(query))
           code,
+    ];
+    final recent = query.isEmpty
+        ? [
+            for (final code in widget.recent)
+              if (widget.currencies.contains(code)) code,
+          ]
+        : const <String>[];
+
+    // Section titles and currency codes, in display order.
+    final entries = <({String? title, String? code})>[
+      if (recent.isNotEmpty) ...[
+        (title: strings.recentCurrencies, code: null),
+        for (final code in recent) (title: null, code: code),
+        (title: strings.allCurrencies, code: null),
+      ],
+      for (final code in matches) (title: null, code: code),
     ];
 
     return Padding(
@@ -72,28 +98,53 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
               child: matches.isEmpty
                   ? Center(child: Text(strings.noCurrencyFound))
                   : ListView.builder(
-                      itemCount: matches.length,
+                      itemCount: entries.length,
                       itemBuilder: (context, index) {
-                        final code = matches[index];
-                        return ListTile(
-                          leading: CurrencyFlag(code, width: 32),
-                          title: Text(code),
-                          subtitle: Text(
-                            isEuroPegged(code)
-                                ? '${strings.currencyName(code)} · '
-                                    '${strings.fixedParity}'
-                                : strings.currencyName(code),
-                          ),
-                          trailing: code == widget.selected
-                              ? const Icon(Icons.check)
-                              : null,
-                          selected: code == widget.selected,
-                          onTap: () => Navigator.of(context).pop(code),
-                        );
+                        final entry = entries[index];
+                        final title = entry.title;
+                        if (title != null) {
+                          return _SectionTitle(title);
+                        }
+                        return _tile(context, strings, entry.code!);
                       },
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, AppStrings strings, String code) {
+    return ListTile(
+      leading: CurrencyFlag(code, width: 32),
+      title: Text(code),
+      subtitle: Text(
+        isEuroPegged(code)
+            ? '${strings.currencyName(code)} · ${strings.fixedParity}'
+            : strings.currencyName(code),
+      ),
+      trailing: code == widget.selected ? const Icon(Icons.check) : null,
+      selected: code == widget.selected,
+      onTap: () => Navigator.of(context).pop(code),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
         ),
       ),
     );

@@ -1,7 +1,7 @@
 Convertissez un montant entre 38 devises avec les taux de référence officiels de la Banque centrale européenne (BCE).
 
 CONVERSION EN DIRECT
-Le résultat s'affiche pendant que vous tapez. Choisissez les deux devises dans une liste avec recherche par code ou par nom, et inversez-les d'un geste.
+Le résultat s'affiche pendant que vous tapez. Choisissez les deux devises dans une liste avec recherche par code ou par nom, et inversez-les d'un geste. Les devises récentes arrivent en tête de liste, et le montant est aussi affiché converti dans chacune. Un appui sur le résultat le copie.
 
 TAUX DE LA BCE
 La BCE publie ses taux de référence chaque jour ouvré vers 16 h (heure d'Europe centrale). L'appli les récupère directement à la source, avec une copie de secours si le site de la BCE ne répond pas.

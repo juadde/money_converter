@@ -119,6 +119,27 @@ class ConverterController extends Notifier<ConverterState> {
   }
 }
 
+/// Currencies picked lately, most recent first, remembered between launches:
+/// shown first in the currency list, and as quick conversions.
+final recentCurrenciesProvider =
+    NotifierProvider<RecentCurrenciesController, List<String>>(
+  RecentCurrenciesController.new,
+);
+
+class RecentCurrenciesController extends Notifier<List<String>> {
+  static const _key = 'recent_currencies';
+  static const maxLength = 6;
+
+  @override
+  List<String> build() =>
+      ref.watch(sharedPreferencesProvider).getStringList(_key) ?? const [];
+
+  void add(String code) {
+    state = [code, ...state.where((c) => c != code)].take(maxLength).toList();
+    ref.read(sharedPreferencesProvider).setStringList(_key, state);
+  }
+}
+
 /// Language chosen in the app: null follows the device (English when the
 /// device language has no translation).
 final languageProvider =

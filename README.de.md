@@ -13,6 +13,8 @@ Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Code
 - Live-Umrechnung während der Eingabe zwischen allen von der EZB veröffentlichten Währungen (plus Euro).
 - Währungen mit festem Kurs zum Euro, die die EZB nicht veröffentlicht: Kap-Verde-Escudo (CVE), CFA-Franc (XOF, XAF), Komoren-Franc (KMF), CFP-Franc (XPF), Konvertible Mark (BAM) und Dobra (STN). Ihre Kurse ergeben sich aus der offiziellen Parität und den EZB-Kursen des Tages (`lib/models/euro_pegs.dart`).
 - Währungspaar tauschen, Währung nach Code oder Name suchen.
+- Zuletzt verwendete Währungen oben in der Liste, Betrag auch in sie umgerechnet, Ergebnis mit einem Tippen kopieren.
+- Beträge mit Tausendertrennzeichen (1.000 oder 1 000) werden verstanden; Währungen ohne Untereinheit (JPY, KRW, CFA-Franc…) ohne Nachkommastellen.
 - Kurse des Tages und ein Diagramm der vergangenen Werte (1 Woche, 1 Monat, 3 Monate); ein Tippen auf das Diagramm zeigt den Wert eines Tages.
 - Funktioniert offline mit den zuletzt gespeicherten Kursen.
 - SVG-Flaggen (Paket `country_flags`), auf allen Plattformen sichtbar, auch unter Windows und Linux.

@@ -13,6 +13,8 @@ kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 - Konvertavimas realiuoju laiku vedant sumą, tarp visų ECB skelbiamų valiutų (ir euro).
 - Valiutos su fiksuotu kursu euro atžvilgiu, kurių ECB neskelbia: Žaliojo Kyšulio eskudas (CVE), CFA frankai (XOF, XAF), Komorų frankas (KMF), CFP frankas (XPF), Bosnijos ir Hercegovinos konvertuojamoji markė (BAM) ir dobra (STN). Jų kursai apskaičiuojami pagal oficialų paritetą ir tos dienos ECB kursus (`lib/models/euro_pegs.dart`).
 - Poros sukeitimas, valiutos paieška pagal kodą ar pavadinimą.
+- Naujausios valiutos sąrašo viršuje, suma perskaičiuojama ir į jas, o rezultatas nukopijuojamas vienu palietimu.
+- Suprantamos sumos su tūkstančių skyrikliais (1 000 arba 1.000); valiutos be centų (JPY, KRW, CFA frankai…) rodomos be dešimtainių.
 - Dienos kursai ir ankstesnių reikšmių grafikas (1 savaitė, 1 mėnuo, 3 mėnesiai); palietus grafiką rodoma dienos reikšmė.
 - Veikia be ryšio su paskutiniais išsaugotais kursais.
 - SVG vėliavos (paketas `country_flags`), matomos visose platformose, įskaitant „Windows“ ir „Linux“.

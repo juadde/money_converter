@@ -13,6 +13,8 @@ Aplikacja Flutter: Android, iOS, macOS, web, Windows i Linux z jednego kodu źr�
 - Przeliczanie na bieżąco podczas wpisywania, między wszystkimi walutami publikowanymi przez EBC (plus euro).
 - Waluty o stałym kursie do euro, których EBC nie publikuje: escudo Zielonego Przylądka (CVE), franki CFA (XOF, XAF), frank Komorów (KMF), frank CFP (XPF), marka zamienna Bośni i Hercegowiny (BAM) i dobra (STN). Ich kursy wynikają z oficjalnego parytetu i kursów EBC z danego dnia (`lib/models/euro_pegs.dart`).
 - Zamiana pary, wyszukiwanie waluty po kodzie lub nazwie.
+- Ostatnio używane waluty na początku listy, kwota przeliczona także na każdą z nich, kopiowanie wyniku jednym dotknięciem.
+- Kwoty z separatorami tysięcy (1 000 lub 1.000) są rozumiane; waluty bez groszy (JPY, KRW, franki CFA…) pokazywane bez miejsc po przecinku.
 - Kursy z danego dnia i wykres wcześniejszych wartości (1 tydzień, 1 miesiąc, 3 miesiące); dotknięcie wykresu pokazuje wartość z danego dnia.
 - Działa offline z ostatnio zapisanymi kursami.
 - Flagi w SVG (pakiet `country_flags`), widoczne na wszystkich platformach, także w Windows i Linuksie.

@@ -13,6 +13,8 @@ Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base
 - Live conversion while typing, between all the currencies published by the ECB (plus the euro).
 - Currencies pegged to the euro, which the ECB does not publish: Cape Verdean escudo (CVE), CFA francs (XOF, XAF), Comorian franc (KMF), CFP franc (XPF), Bosnia-Herzegovina convertible mark (BAM) and dobra (STN). Their rates come from the official parity and the ECB rates of the day (`lib/models/euro_pegs.dart`).
 - Swap the pair, search a currency by code or by name.
+- Recently used currencies first in the list, the amount also converted into them, and a tap on the result copies it.
+- Amounts typed with thousands separators (1,000 or 1 000) are understood; currencies without cents (JPY, KRW, CFA francs…) are shown without decimals.
 - Rates of the day and a chart of past values (1 week, 1 month, 3 months); touching the chart shows the value of a day.
 - Works offline with the last saved rates.
 - SVG flags (`country_flags` package), visible on every platform, Windows and Linux included.

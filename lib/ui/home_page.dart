@@ -39,6 +39,16 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _refresh() => ref.read(ratesProvider.notifier).refresh();
 
+  /// Puts the converted amount (without the currency code) in the clipboard.
+  Future<void> _copy(BuildContext context, String value) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final strings = AppStrings.of(context);
+    await Clipboard.setData(ClipboardData(text: value));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(strings.copied(value))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -99,17 +109,35 @@ class _HomePageState extends ConsumerState<HomePage> {
       converter.amountText,
       decimalSeparator: decimalSeparatorOf(locale),
     );
-    final resultText = (rate == null || amount == null)
-        ? '—'
-        : '${formatAmount(amount * rate, locale, currency: to)} $to';
+    final converted = (rate == null || amount == null)
+        ? null
+        : formatAmount(amount * rate, locale, currency: to);
+    final resultText = converted == null ? '—' : '$converted $to';
+
+    // Quick conversions into the recently picked currencies.
+    final recent = ref.watch(recentCurrenciesProvider);
+    final others = [
+      for (final code in recent)
+        if (code != from &&
+            code != to &&
+            snapshot.latest.rate(from, code) != null)
+          code,
+    ].take(4).toList();
+
+    void remember(String code) =>
+        ref.read(recentCurrenciesProvider.notifier).add(code);
 
     Future<void> pick(String current, void Function(String) onPicked) async {
       final code = await showCurrencyPicker(
         context,
         currencies: currencies,
         selected: current,
+        recent: recent,
       );
-      if (code != null) onPicked(code);
+      if (code != null) {
+        onPicked(code);
+        remember(code);
+      }
     }
 
     return [
@@ -173,22 +201,36 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: strings.result,
-                        border: const OutlineInputBorder(),
-                      ),
-                      // Read again by screen readers whenever it changes.
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          resultText,
-                          key: const Key('result'),
-                          textAlign: TextAlign.end,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                    // A tap copies the converted amount.
+                    child: Tooltip(
+                      message: strings.copyResult,
+                      child: InkWell(
+                        key: const Key('copy-result'),
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: converted == null
+                            ? null
+                            : () => _copy(context, converted),
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: strings.result,
+                            border: const OutlineInputBorder(),
+                            suffixIcon: const Icon(Icons.copy_outlined, size: 18),
+                            suffixIconConstraints:
+                                const BoxConstraints(minWidth: 36),
+                          ),
+                          // Read again by screen readers whenever it changes.
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              resultText,
+                              key: const Key('result'),
+                              textAlign: TextAlign.end,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -226,6 +268,19 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ),
       ),
+      if (amount != null && others.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _OtherCurrenciesCard(
+          rates: snapshot.latest,
+          amount: amount,
+          from: from,
+          codes: others,
+          onSelect: (code) {
+            controller.setTo(code);
+            remember(code);
+          },
+        ),
+      ],
       const SizedBox(height: 12),
       _HistoryCard(snapshot: snapshot, from: from, to: to),
       const SizedBox(height: 16),
@@ -274,6 +329,66 @@ class _CurrencyButton extends StatelessWidget {
             const SizedBox(width: 6),
             Text(code, style: Theme.of(context).textTheme.titleMedium),
             const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The amount converted into a few other currencies; a tap makes one the
+/// target currency.
+class _OtherCurrenciesCard extends StatelessWidget {
+  const _OtherCurrenciesCard({
+    required this.rates,
+    required this.amount,
+    required this.from,
+    required this.codes,
+    required this.onSelect,
+  });
+
+  final DailyRates rates;
+  final double amount;
+  final String from;
+  final List<String> codes;
+  final ValueChanged<String> onSelect;
+
+  String _converted(String code, String locale) {
+    final value = amount * rates.rate(from, code)!;
+    return '${formatAmount(value, locale, currency: code)} $code';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final locale = strings.localeName;
+    return Card(
+      key: const Key('other-currencies'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(strings.otherCurrencies, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            for (final code in codes)
+              ListTile(
+                key: Key('other-$code'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: CurrencyFlag(code, width: 28),
+                title: Text(
+                  strings.currencyName(code),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Text(
+                  _converted(code, locale),
+                  style: theme.textTheme.titleMedium,
+                ),
+                onTap: () => onSelect(code),
+              ),
           ],
         ),
       ),
