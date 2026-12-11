@@ -42,9 +42,9 @@ def newest_major(repo):
 
 def main():
     used = {}
-    files = sorted(pathlib.Path(".github/workflows").glob("*.y*ml"))
-    files += sorted(pathlib.Path(".github/actions").glob("*/action.y*ml"))
-    for workflow in files:
+    workflows = sorted(pathlib.Path(".github/workflows").glob("*.y*ml"))
+    workflows += sorted(pathlib.Path(".github/actions").glob("*/action.y*ml"))
+    for workflow in workflows:
         for repo, ref in USES.findall(workflow.read_text(encoding="utf-8")):
             used.setdefault((repo, ref), []).append(str(workflow))
     problems = 0
@@ -60,15 +60,15 @@ def main():
         else:
             print(f"{repo}@{ref}: up to date")
     pinned = {}
-    for workflow in files:
+    for workflow in workflows:
         for repo, version in GO_INSTALL.findall(workflow.read_text(encoding="utf-8")):
             pinned.setdefault((repo, version), []).append(str(workflow))
-    for (repo, version), files in sorted(pinned.items()):
+    for (repo, version), where in sorted(pinned.items()):
         latest = newest_version(tags(repo))
         if latest and tuple(map(int, version.split("."))) < latest:
             problems += 1
             newest = ".".join(map(str, latest))
-            print(f"::error::{repo} v{version} (go install) in {', '.join(files)}: v{newest} is available")
+            print(f"::error::{repo} v{version} (go install) in {', '.join(where)}: v{newest} is available")
         else:
             print(f"{repo} v{version}: up to date")
     if problems:
