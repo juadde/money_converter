@@ -13,11 +13,11 @@
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:moneyconverter/app.dart';
 import 'package:moneyconverter/data/rates_cache.dart';
 import 'package:moneyconverter/data/rates_json.dart';
@@ -53,7 +53,8 @@ class _StaticSource implements RatesSource {
 }
 
 /// Material fonts shipped with the Flutter SDK (Roboto and the icons): the
-/// test default font draws every letter as a box.
+/// test default font draws every letter as a box. Also registered under the
+/// names a font bundled with the material_ui package would have.
 Future<void> _loadFonts() async {
   final candidates = <String>[
     if (Platform.environment['FLUTTER_ROOT'] case final root?)
@@ -68,18 +69,28 @@ Future<void> _loadFonts() async {
       );
   ByteData bytesOf(File f) => ByteData.sublistView(f.readAsBytesSync());
 
-  final roboto = FontLoader('Roboto');
-  final icons = FontLoader('MaterialIcons');
+  final roboto = [
+    FontLoader('Roboto'),
+    FontLoader('packages/material_ui/Roboto'),
+  ];
+  final icons = [
+    FontLoader('MaterialIcons'),
+    FontLoader('packages/material_ui/MaterialIcons'),
+  ];
   for (final file in dir.listSync().whereType<File>()) {
     final name = file.uri.pathSegments.last;
-    if (name.startsWith('Roboto-') && name.endsWith('.ttf')) {
-      roboto.addFont(Future.value(bytesOf(file)));
-    } else if (name.startsWith('MaterialIcons')) {
-      icons.addFont(Future.value(bytesOf(file)));
+    final loaders = name.startsWith('Roboto-') && name.endsWith('.ttf')
+        ? roboto
+        : name.startsWith('MaterialIcons')
+            ? icons
+            : const <FontLoader>[];
+    for (final loader in loaders) {
+      loader.addFont(Future.value(bytesOf(file)));
     }
   }
-  await roboto.load();
-  await icons.load();
+  for (final loader in [...roboto, ...icons]) {
+    await loader.load();
+  }
 }
 
 void main() {

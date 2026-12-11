@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Small dependency-free line chart. Tap or drag to select a point.
 class RateChart extends StatelessWidget {
