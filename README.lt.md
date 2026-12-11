@@ -82,7 +82,7 @@ dart run flutter_launcher_icons
 
 ## Nuolatinė integracija ir diegimas
 
-- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai su jų aprėptimi vykdymo suvestinėje, `tool/` scenarijų vienetų testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz ir snap, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ išankstinis leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ adresu `/edge/` ir kiekvienos parduotuvės edge lygis, kai įjungta („Google Play“ vidinis testavimas, „Snap Store“ `edge`). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
+- **Pipeline** (`.github/workflows/ci.yml`), kiekvienam PR, kiekvienam `main` pakeitimui ir rankiniu būdu skirtuke „Actions“ (pasirenkant, ką skelbti). Lygiagrečiai: patikros (analizė, testai su jų aprėptimi vykdymo suvestinėje, `tool/` scenarijų vienetų testai, parduotuvės aprašas, ar „Dart“ paketai ir „GitHub Actions“ naujausi), pažeidžiamumų patikra ir kiekvienas kompiliavimas po vieną kartą: „Android“ APK ir App Bundle, „Windows“ zip ir MSIX, „Linux“ tar.gz, snap ir .deb, .rpm bei „Arch Linux“ paketai, „macOS“ zip, nepasirašytas „iOS“ `.ipa`, žiniatinklio programa, parduotuvių ekrano kopijos. Tada, išskyrus pull request ir tik jei viskas pavyko: „GitHub“ išankstinis leidimas `v<versija>-<build>`, žiniatinklio programa „GitHub Pages“ adresu `/edge/` ir kiekvienos parduotuvės edge lygis, kai įjungta („Google Play“ vidinis testavimas, „Snap Store“ `edge`). Vienas kompiliavimo numeris visoms platformoms: šios darbo eigos paleidimo numeris.
 - **Promote** (`.github/workflows/promote.yml`): perkelia vieną iš šių kompiliavimų į uždarą testavimą, atvirą testavimą ar gamybą, parduotuvę po parduotuvės, ir pažymi jį žyma (žr. „Leidimo kanalai“).
 - **Scheduled** (`.github/workflows/scheduled.yml`): kiekvieną darbo dieną po ECB paskelbimo svetainė iš naujo išdiegiama su atnaujintu `rates.json`, nieko nekompiliuojant: žiniatinklio programos paimamos iš „GitHub“ leidimų.
 - **Security** (`.github/workflows/security.yml`): pažeidžiamumų patikra kiekvieną pirmadienį ir rankiniu būdu; pipeline ją taip pat paleidžia kiekvienam PR ir pakeitimui.
@@ -173,7 +173,7 @@ flutter test --update-goldens screenshots/
 
 Darbo eiga `Pipeline` kiekvienam `main` pakeitimui (arba rankiniu būdu skirtuke „Actions“) sukuria:
 
-- **Linux**: snap paketą (`money-converter`, bazė `core24`, GNOME plėtinys);
+- **Linux**: snap paketą (`money-converter`, bazė `core24`, GNOME plėtinys), taip pat `.deb`, `.rpm` ir „Arch Linux“ (`.pkg.tar.zst`) paketus, sukurtus su [nFPM](https://nfpm.goreleaser.com/) iš `linux/packaging/` ir pridedamus prie kiekvieno „GitHub“ leidimo (programa `/usr/lib/money-converter`, komanda `money-converter` ir meniu įrašas; `.deb` įdiegiamas ir patikrinamas pipeline);
 - **Windows**: MSIX paketą „Microsoft Store“.
 
 Abu paketai visada pasiekiami kaip paleidimo artefaktai. Skelbimas vyksta pagal tą pačią logiką kaip „Play Store“:
@@ -227,6 +227,7 @@ Kiekviena parduotuvė turi keturis lygius. `main` kiekvienu pakeitimu maitina ed
 
 - **„Microsoft Store“ neturi edge**: kiekvienas pateikimas sertifikuojamas (nuo valandų iki dienų) ir laukti gali tik vienas, todėl pateikimas po kiekvieno pakeitimo dažniausiai būtų atmestas. Viešos beta versijos parduotuvė taip pat neturi: preprod yra antrasis package flight didesnei testuotojų grupei; be `MSSTORE_PREPROD_FLIGHT_ID` parduotuvė praleidžia preprod.
 - **Aprašai**: „Google Play“ ir „Microsoft Store“ turi vieną aprašą visiems kanalams, todėl kompiliavimo tekstai ir ekrano kopijos išsiunčiami tik su prod; testavimo kanalai gauna jo naujoves.
+- **Snap kanalai seka žemyn**: Snap kanalai nepriklausomi, todėl pakėlimas paskelbia reviziją ir kiekviename žemesniame kanale (iki `edge`), kuriame yra senesnis kompiliavimas; žemesnis kanalas su naujesniu kompiliavimu jį pasilieka. Kitaip `beta` sekantis naudotojas liktų su senesniu kompiliavimu nei `stable`. „Google Play“ testuotojai ir taip gauna aukščiausią versiją iš takelių, prie kurių turi prieigą, o žiniatinklio programa tą patį daro savo adresais.
 
 Du būdai pakelti kompiliavimą:
 

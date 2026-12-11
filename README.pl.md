@@ -82,7 +82,7 @@ dart run flutter_launcher_icons
 
 ## Ciągła integracja i wdrażanie
 
-- **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy z ich pokryciem w podsumowaniu uruchomienia, testy jednostkowe skryptów z `tool/`, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz i snap dla Linuksa, zip dla macOS, niepodpisany `.ipa` dla iOS, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: pre-release GitHub `v<wersja>-<build>`, aplikacja web pod `/edge/` na GitHub Pages i poziom edge każdego sklepu po włączeniu (testy wewnętrzne Google Play, `edge` w Snap Store). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), przy każdym PR, każdym pushu na `main` i ręcznie z karty Actions (z wyborem, co opublikować). Równolegle: sprawdzenia (analiza, testy z ich pokryciem w podsumowaniu uruchomienia, testy jednostkowe skryptów z `tool/`, strona w sklepie, aktualność pakietów Dart i GitHub Actions), skanowanie podatności i każda kompilacja dokładnie raz: APK i App Bundle dla Androida, zip i MSIX dla Windows, tar.gz, snap oraz pakiety .deb, .rpm i Arch Linux, zip dla macOS, niepodpisany `.ipa` dla iOS, aplikacja web, zrzuty ekranu do sklepów. Następnie, poza pull requestami i tylko jeśli wszystko przeszło: pre-release GitHub `v<wersja>-<build>`, aplikacja web pod `/edge/` na GitHub Pages i poziom edge każdego sklepu po włączeniu (testy wewnętrzne Google Play, `edge` w Snap Store). Jeden numer kompilacji dla wszystkich platform: numer uruchomienia tego workflow.
 - **Promote** (`.github/workflows/promote.yml`): przenosi jedną z tych kompilacji do testów zamkniętych, testów otwartych lub produkcji, sklep po sklepie, i oznacza ją tagiem (zob. „Kanały wydań”).
 - **Scheduled** (`.github/workflows/scheduled.yml`): w każdy dzień roboczy po publikacji EBC strona jest ponownie wdrażana z aktualnym `rates.json`, bez kompilowania: aplikacje web pochodzą z wydań GitHub.
 - **Security** (`.github/workflows/security.yml`): skanowanie podatności w każdy poniedziałek i ręcznie; pipeline uruchamia je też przy każdym PR i pushu.
@@ -173,7 +173,7 @@ flutter test --update-goldens screenshots/
 
 Workflow `Pipeline` tworzy przy każdym pushu na `main` (lub ręcznie z karty Actions):
 
-- **Linux**: snap (`money-converter`, baza `core24`, rozszerzenie GNOME);
+- **Linux**: snap (`money-converter`, baza `core24`, rozszerzenie GNOME), a także pakiety `.deb`, `.rpm` i Arch Linux (`.pkg.tar.zst`) tworzone przez [nFPM](https://nfpm.goreleaser.com/) z `linux/packaging/` i dołączane do każdego wydania GitHub (aplikacja w `/usr/lib/money-converter`, polecenie `money-converter` i pozycja w menu; `.deb` jest instalowany i sprawdzany w pipeline);
 - **Windows**: pakiet MSIX dla Microsoft Store.
 
 Oba pakiety są zawsze dostępne jako artefakty uruchomienia. Publikacja działa tak samo jak w Play Store:
@@ -227,6 +227,7 @@ Każdy sklep ma cztery poziomy. `main` zasila edge przy każdym pushu; workflow 
 
 - **Brak edge w Microsoft Store**: każde zgłoszenie przechodzi certyfikację (od godzin do dni) i tylko jedno może oczekiwać, więc zgłoszenie przy każdym pushu byłoby zwykle odrzucane. Sklep nie ma też publicznej bety: preprod to drugi package flight, dla większej grupy testerów; bez `MSSTORE_PREPROD_FLIGHT_ID` sklep pomija preprod.
 - **Strony w sklepach**: Google Play i Microsoft Store mają jedną stronę dla wszystkich kanałów, więc teksty i zrzuty ekranu kompilacji wychodzą tylko z prod; kanały testowe dostają jej nowości.
+- **Kanały Snap podążają w dół**: kanały Snap są niezależne, więc przeniesienie publikuje rewizję także w każdym niższym kanale (aż do `edge`), który zawiera starszą kompilację; niższy kanał z nowszą kompilacją ją zachowuje. Bez tego ktoś śledzący `beta` zostałby na starszej kompilacji niż `stable`. Testerzy Google Play i tak dostają najwyższą wersję ze ścieżek, do których mają dostęp, a aplikacja web robi to samo swoimi adresami.
 
 Dwa sposoby przeniesienia kompilacji:
 

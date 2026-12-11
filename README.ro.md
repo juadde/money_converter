@@ -82,7 +82,7 @@ dart run flutter_launcher_icons
 
 ## Integrare și livrare continuă
 
-- **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste cu acoperirea lor în rezumatul rulării, teste unitare ale scripturilor din `tool/`, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz și snap Linux, zip macOS, `.ipa` iOS nesemnat, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: pre-release-ul GitHub `v<versiune>-<build>`, aplicația web la `/edge/` pe GitHub Pages și nivelul edge al fiecărui magazin după activare (testarea internă Google Play, `edge` în Snap Store). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
+- **Pipeline** (`.github/workflows/ci.yml`), la fiecare PR, la fiecare push pe `main` și manual din fila Actions (alegând ce se publică). În paralel: verificări (analiză, teste cu acoperirea lor în rezumatul rulării, teste unitare ale scripturilor din `tool/`, fișa din magazin, pachete Dart și GitHub Actions la zi), scanarea vulnerabilităților și fiecare build o singură dată: APK și App Bundle Android, zip și MSIX Windows, tar.gz, snap și pachete .deb, .rpm și Arch Linux, zip macOS, `.ipa` iOS nesemnat, aplicația web, capturile pentru magazine. Apoi, în afara pull request-urilor și numai dacă totul a trecut: pre-release-ul GitHub `v<versiune>-<build>`, aplicația web la `/edge/` pe GitHub Pages și nivelul edge al fiecărui magazin după activare (testarea internă Google Play, `edge` în Snap Store). Un singur număr de build pentru toate platformele: numărul de rulare al acestui workflow.
 - **Promote** (`.github/workflows/promote.yml`): trece unul dintre aceste build-uri în testare închisă, testare deschisă sau producție, magazin cu magazin, și îl marchează cu un tag (vezi „Canale de lansare”).
 - **Scheduled** (`.github/workflows/scheduled.yml`): în fiecare zi lucrătoare după publicarea BCE, site-ul este redistribuit cu un `rates.json` la zi, fără a construi nimic: aplicațiile web vin din release-urile GitHub.
 - **Security** (`.github/workflows/security.yml`): scanarea vulnerabilităților în fiecare luni și manual; pipeline-ul o rulează și la fiecare PR și push.
@@ -173,7 +173,7 @@ flutter test --update-goldens screenshots/
 
 Workflow-ul `Pipeline` creează, la fiecare push pe `main` (sau manual din fila Actions):
 
-- **Linux**: un snap (`money-converter`, bază `core24`, extensia GNOME);
+- **Linux**: un snap (`money-converter`, bază `core24`, extensia GNOME), plus pachete `.deb`, `.rpm` și Arch Linux (`.pkg.tar.zst`) făcute cu [nFPM](https://nfpm.goreleaser.com/) din `linux/packaging/` și atașate fiecărui release GitHub (aplicația în `/usr/lib/money-converter`, o comandă `money-converter` și o intrare în meniu; `.deb`-ul este instalat și verificat în pipeline);
 - **Windows**: un pachet MSIX pentru Microsoft Store.
 
 Ambele pachete sunt mereu disponibile ca artefacte ale rulării. Publicarea urmează aceeași logică precum Play Store:
@@ -227,6 +227,7 @@ Fiecare magazin are patru niveluri. `main` alimentează edge la fiecare push; wo
 
 - **Fără edge în Microsoft Store**: fiecare trimitere trece prin certificare (de la ore la zile) și doar una poate fi în așteptare, deci o trimitere la fiecare push ar fi de cele mai multe ori refuzată. Nici beta publică nu are magazinul: preprod este un al doilea package flight, pentru un grup mai mare de testeri; fără `MSSTORE_PREPROD_FLIGHT_ID`, magazinul sare peste preprod.
 - **Fișe**: Google Play și Microsoft Store au o singură fișă pentru toate canalele, deci textele și capturile unui build pleacă doar cu prod; canalele de test primesc noutățile lui.
+- **Canalele Snap urmează în jos**: canalele Snap sunt independente, deci o promovare publică revizia și în fiecare canal inferior (până la `edge`) care conține un build mai vechi; un canal inferior cu un build mai nou îl păstrează. Altfel, cine urmărește `beta` ar rămâne pe un build mai vechi decât `stable`. Testerii Google Play primesc deja cea mai mare versiune din pistele la care au acces, iar aplicația web face la fel prin adresele ei.
 
 Două moduri de a urca un build:
 

@@ -82,7 +82,7 @@ dart run flutter_launcher_icons
 
 ## Kontinuierliche Integration und Bereitstellung
 
-- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests mit ihrer Abdeckung in der Zusammenfassung des Laufs, Unit-Tests der Skripte in `tool/`, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz und Snap, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Pre-Release `v<Version>-<Build>`, die Web-App unter `/edge/` auf GitHub Pages und die Edge-Stufe jedes Stores nach Aktivierung (interner Test bei Google Play, `edge` im Snap Store). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
+- **Pipeline** (`.github/workflows/ci.yml`), bei jedem PR, jedem Push auf `main` und manuell im Tab Actions (mit Auswahl, was veröffentlicht wird). Parallel: Prüfungen (Analyse, Tests mit ihrer Abdeckung in der Zusammenfassung des Laufs, Unit-Tests der Skripte in `tool/`, Store-Eintrag, Dart-Pakete und GitHub Actions aktuell), Schwachstellenprüfung und jeder Build genau einmal: Android-APK und App Bundle, Windows-Zip und MSIX, Linux-tar.gz, Snap sowie .deb-, .rpm- und Arch-Linux-Pakete, macOS-Zip, unsignierte iOS-`.ipa`, Web-App, Store-Screenshots. Danach, außer bei Pull Requests und nur wenn alles erfolgreich war: das GitHub-Pre-Release `v<Version>-<Build>`, die Web-App unter `/edge/` auf GitHub Pages und die Edge-Stufe jedes Stores nach Aktivierung (interner Test bei Google Play, `edge` im Snap Store). Eine Build-Nummer für alle Plattformen: die Laufnummer dieses Workflows.
 - **Promote** (`.github/workflows/promote.yml`): bringt einen dieser Builds Store für Store in den geschlossenen Test, den offenen Test oder die Produktion und markiert ihn mit einem Tag (siehe „Veröffentlichungskanäle“).
 - **Scheduled** (`.github/workflows/scheduled.yml`): an jedem Arbeitstag nach der EZB-Veröffentlichung wird die Website mit aktueller `rates.json` neu bereitgestellt, ohne etwas zu bauen: Die Web-Apps stammen aus den GitHub-Releases.
 - **Security** (`.github/workflows/security.yml`): Schwachstellenprüfung jeden Montag und manuell; die Pipeline führt sie außerdem bei jedem PR und Push aus.
@@ -173,7 +173,7 @@ flutter test --update-goldens screenshots/
 
 Der Workflow `Pipeline` erstellt bei jedem Push auf `main` (oder manuell im Tab Actions):
 
-- **Linux**: einen Snap (`money-converter`, Basis `core24`, GNOME-Erweiterung);
+- **Linux**: einen Snap (`money-converter`, Basis `core24`, GNOME-Erweiterung), dazu `.deb`-, `.rpm`- und Arch-Linux-Pakete (`.pkg.tar.zst`), mit [nFPM](https://nfpm.goreleaser.com/) aus `linux/packaging/` erstellt und jedem GitHub-Release beigefügt (die App in `/usr/lib/money-converter`, ein Befehl `money-converter` und ein Menüeintrag; das `.deb` wird in der Pipeline installiert und geprüft);
 - **Windows**: ein MSIX-Paket für den Microsoft Store.
 
 Beide Pakete stehen immer als Artefakte des Laufs bereit. Die Veröffentlichung folgt derselben Logik wie beim Play Store:
@@ -227,6 +227,7 @@ Jeder Store hat vier Stufen. `main` speist bei jedem Push edge; der Workflow `Pr
 
 - **Kein Edge im Microsoft Store**: Jede Einreichung durchläuft die Zertifizierung (Stunden bis Tage), und nur eine kann ausstehen; eine Einreichung bei jedem Push würde also meist abgelehnt. Eine öffentliche Beta hat der Store auch nicht: preprod ist ein zweiter Paket-Flight für eine größere Testergruppe; ohne `MSSTORE_PREPROD_FLIGHT_ID` überspringt der Store preprod.
 - **Store-Einträge**: Google Play und der Microsoft Store haben einen einzigen Eintrag für alle Kanäle, daher gehen Texte und Screenshots eines Builds nur mit prod hinaus; die Testkanäle erhalten seine Neuerungen.
+- **Snap-Kanäle ziehen nach unten nach**: Snap-Kanäle sind unabhängig, daher veröffentlicht eine Weitergabe die Revision auch in jedem niedrigeren Kanal (bis `edge`), der einen älteren Build enthält; ein niedrigerer Kanal mit einem neueren Build behält ihn. Sonst bliebe, wer `beta` folgt, auf einem älteren Build als `stable`. Google-Play-Tester erhalten ohnehin die höchste Version der Tracks, auf die sie Zugriff haben, und die Web-App macht es über ihre Adressen genauso.
 
 Zwei Wege, einen Build weiterzugeben:
 
