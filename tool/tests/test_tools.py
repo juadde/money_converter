@@ -3,6 +3,7 @@
 
 import base64
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -11,10 +12,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 TOOL = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOL))
 
+import aur_pkgbuild  # noqa: E402
 import check_actions  # noqa: E402
 import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
@@ -245,6 +248,28 @@ class PinnedToolTest(unittest.TestCase):
         self.assertEqual(check_actions.newest_version(listing), (2, 46, 1))
         line = "          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.0"
         self.assertEqual(check_actions.GO_INSTALL.findall(line), [("goreleaser/nfpm", "2.46.0")])
+
+
+class AurPkgbuildTest(unittest.TestCase):
+    def test_renders_every_placeholder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = pathlib.Path(tmp) / "b.tar.gz"
+            bundle.write_bytes(b"bundle")
+            out = pathlib.Path(tmp) / "PKGBUILD"
+            argv = ["aur_pkgbuild.py", "--bundle", str(bundle), "--version", "2.1.0", "--build", "125",
+                    "--tag", "v2.1.0-125", "--commit", "abc123", "--maintainer", "Me <me@example.com>",
+                    "--output", str(out)]
+            with unittest.mock.patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(aur_pkgbuild.main(), 0)
+            text = out.read_text(encoding="utf-8")
+        self.assertNotIn("@", text.replace("me@example.com", ""))
+        self.assertIn("pkgver=2.1.0\npkgrel=125", text)
+        self.assertIn(hashlib.sha256(b"bundle").hexdigest(), text)
+        self.assertIn("releases/download/v2.1.0-125/money-converter-linux-x64.tar.gz", text)
+
+    def test_missing_value(self):
+        with self.assertRaises(SystemExit):
+            aur_pkgbuild.render("@A@ @B@", {"A": 1})
 
 
 class CoverageSummaryTest(unittest.TestCase):
