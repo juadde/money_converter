@@ -394,7 +394,7 @@ jobs:
         run: |
           # Exact version: tool/check_actions.py (Checks job) says when a
           # newer one is out, as Dependabot does not follow go install.
-          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Packages
         env:
