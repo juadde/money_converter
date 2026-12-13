@@ -32,7 +32,7 @@ Datenschutzerklärung (von den Stores verlangt): `site/privacy.html`, veröffent
 
 Der EZB-Server sendet keinen CORS-Header, daher kann ein Browser das XML nicht lesen. Die Web-Version liest deshalb direkt `rates.json` (gleicher Ursprung).
 
-**Kirgisischer Som**: Die NBKR veröffentlicht an jedem Arbeitstag den Wert des Euro in Som (`https://www.nbkr.kg/XML/daily.xml`, Kurs mit dem Datum, ab dem er gilt). Ihr Feed enthält nur die aktuelle Tabelle, daher fügt `tool/nbkr_to_json.py` jedem Tag von `rates.json` den an diesem Tag gültigen KGS-Kurs hinzu und bewahrt die früheren Kurse unter `"nbkr"` auf, die es aus der bereits veröffentlichten `rates.json` liest. Die Apps, die die EZB direkt lesen, nehmen KGS aus `rates.json` (oder aus dem Cache); ist sie nicht erreichbar, werden die EZB-Kurse trotzdem geladen.
+**Kirgisischer Som**: Der Workflow `Scheduled` veröffentlicht auch `nbkr.json` (gleiches Format wie `rates.json`), den Wert des Euro in Som Tag für Tag laut NBKR: aus ihrer Historie `dailyeng.xls` (letzte 100 Tage) und ihrer aktuellen Tabelle `daily.xml` (der neueste Kurs). Jeder Kurs trägt das Datum, ab dem er gilt. Jeder Build, auch der Web-Build, fügt jedem Tag der geladenen Kurse den an diesem Tag gültigen KGS-Kurs aus `nbkr.json` hinzu (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Ist `nbkr.json` nicht erreichbar, kommt KGS aus dem Cache, und die EZB-Kurse werden trotzdem geladen. Die App selbst kontaktiert die NBKR nie.
 
 Die Ersatz-URL lässt sich beim Build ändern:
 

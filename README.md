@@ -32,7 +32,7 @@ Privacy policy (required by the stores): `site/privacy.html`, published at https
 
 The ECB server sends no CORS header, so a browser cannot read its XML. The web version therefore reads `rates.json` directly (same origin).
 
-**Kyrgyzstani som**: the NBKR publishes the som value of the euro every working day (`https://www.nbkr.kg/XML/daily.xml`, rate dated the day it applies from). Its feed has only the current table, so `tool/nbkr_to_json.py` adds KGS to each day of `rates.json` with the rate in force that day, and keeps the earlier rates under `"nbkr"`, reading them back from the `rates.json` already online. The apps that read the ECB directly take KGS from `rates.json` (or from the cache); if it cannot be downloaded, the ECB rates still load.
+**Kyrgyzstani som**: the `Scheduled` workflow also deploys `nbkr.json` (same layout as `rates.json`), the som value of the euro day by day from the NBKR: its history `dailyeng.xls` (last 100 days) and its current table `daily.xml` (the newest rate). Each rate is dated the day it applies from. Every build, the web one included, adds KGS from `nbkr.json` to each day of the rates it loads, with the rate in force that day (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). If `nbkr.json` cannot be downloaded, KGS comes from the cache, and the ECB rates load anyway. The app itself never contacts the NBKR.
 
 The fallback URL can be changed at build time:
 

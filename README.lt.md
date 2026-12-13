@@ -32,7 +32,7 @@ Privatumo politika (reikalaujama parduotuvių): `site/privacy.html`, paskelbta a
 
 ECB serveris nesiunčia CORS antraštės, todėl naršyklė negali perskaityti jo XML. Dėl to žiniatinklio versija tiesiogiai skaito `rates.json` (ta pati kilmė).
 
-**Kirgizijos somas**: NBKR kiekvieną darbo dieną skelbia euro vertę somais (`https://www.nbkr.kg/XML/daily.xml`, kursas pažymėtas diena, nuo kurios jis galioja). Jo sraute yra tik dienos lentelė, todėl `tool/nbkr_to_json.py` kiekvienai `rates.json` dienai prideda tą dieną galiojusį KGS kursą, o ankstesnius kursus saugo `"nbkr"` dalyje, nuskaitydamas juos iš jau paskelbto `rates.json`. Programos, skaitančios ECB tiesiogiai, KGS ima iš `rates.json` (arba iš talpyklos); jei jo atsisiųsti nepavyksta, ECB kursai vis tiek įkeliami.
+**Kirgizijos somas**: `Scheduled` workflow taip pat paskelbia `nbkr.json` (tokio pat formato kaip `rates.json`) – euro vertę somais kiekvieną dieną pagal NBKR: iš jo istorijos `dailyeng.xls` (paskutinės 100 dienų) ir dienos lentelės `daily.xml` (naujausias kursas). Kiekvienas kursas pažymėtas diena, nuo kurios jis galioja. Kiekvienas buildas, įskaitant žiniatinklio, kiekvienai įkeltų kursų dienai prideda tą dieną galiojusį KGS kursą iš `nbkr.json` (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Jei `nbkr.json` atsisiųsti nepavyksta, KGS imamas iš talpyklos, o ECB kursai vis tiek įkeliami. Pati programa niekada nesijungia prie NBKR.
 
 Atsarginį URL galima pakeisti kompiliuojant:
 

@@ -10,12 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
-/// The GitHub copy: the ECB days plus KGS (tool/nbkr_to_json.py).
-List<DailyRates> githubDays() => [
-      for (final day in sampleDays())
+/// nbkr.json (tool/nbkr_to_json.py): KGS only, with the NBKR dates, here
+/// one more day than the ECB (a rate dated the next working day).
+List<DailyRates> nbkrDays() => [
+      for (final day in [14, 13, 12, 11])
         DailyRates(
-          date: day.date,
-          rates: {...day.rates, 'KGS': 90.0 + day.date.day},
+          date: DateTime(2026, 11, day),
+          rates: {'EUR': 1.0, 'KGS': 90.0 + day},
         ),
     ];
 
@@ -58,59 +59,61 @@ void main() {
     expect([for (final d in days) d.rates['KGS']], [96.0, null, null]);
   });
 
-  test('the ECB rates get KGS from the GitHub copy', () async {
+  test('the ECB rates get KGS from nbkr.json', () async {
     final ecb = FakeSource('ecb', sampleDays());
-    final github = FakeSource('github', githubDays());
+    final github = FakeSource('github', sampleDays());
+    final nbkr = FakeSource('nbkr', nbkrDays());
 
-    final snapshot = await repository([ecb, github], github).load();
+    final snapshot = await repository([ecb, github], nbkr).load();
 
     expect(snapshot.origin, 'ecb');
-    expect(github.calls, 1);
+    expect(github.calls, 0);
+    expect(nbkr.calls, 1);
     expect(snapshot.currencies, contains('KGS'));
+    // The rate in force on the latest ECB day, not the one dated after it.
     expect(snapshot.latest.rate('EUR', 'KGS'), 103.0);
     expect(snapshot.history('EUR', 'KGS'), hasLength(3));
     // Saved with the rates for offline use.
     expect(cache.read()!.latest.rates['KGS'], 103.0);
   });
 
-  test('the GitHub copy is not downloaded twice', () async {
-    final ecb = FakeSource('ecb', null);
-    final github = FakeSource('github', githubDays());
+  test('the GitHub copy of the ECB rates gets KGS too (web)', () async {
+    final github = FakeSource('github', sampleDays());
+    final nbkr = FakeSource('nbkr', nbkrDays());
 
-    final snapshot = await repository([ecb, github], github).load();
+    final snapshot = await repository([github], nbkr).load();
 
     expect(snapshot.origin, 'github');
-    expect(github.calls, 1);
     expect(snapshot.latest.rates['KGS'], 103.0);
   });
 
-  test('the ECB rates still load when the copy is unreachable', () async {
+  test('the ECB rates still load when nbkr.json is unreachable', () async {
     final ecb = FakeSource('ecb', sampleDays());
-    final github = FakeSource('github', null);
+    final nbkr = FakeSource('nbkr', null);
 
-    final snapshot = await repository([ecb], github).load();
+    final snapshot = await repository([ecb], nbkr).load();
 
     expect(snapshot.origin, 'ecb');
     expect(snapshot.currencies, isNot(contains('KGS')));
   });
 
-  test('without the copy, KGS comes from the saved rates', () async {
+  test('without nbkr.json, KGS comes from the saved rates', () async {
     final ecb = FakeSource('ecb', sampleDays());
-    final github = FakeSource('github', githubDays());
-    final repo = repository([ecb], github);
+    final nbkr = FakeSource('nbkr', nbkrDays());
+    final repo = repository([ecb], nbkr);
     await repo.load();
 
-    github.days = null;
+    nbkr.days = null;
     final snapshot = await repo.load(forceRefresh: true);
 
     expect(snapshot.latest.rates['KGS'], 103.0);
   });
 
-  test('KGS is read from the JSON copy', () {
+  test('nbkr.json is read like rates.json', () {
     final days = parseRatesJson(
-      '{"days":[{"date":"2026-11-13","rates":{"USD":2,"KGS":96.6905}}],'
-      '"nbkr":{"KGS":[{"date":"2026-11-14","perEuro":96.6905}]}}',
+      '{"source":"NBKR","days":[{"date":"2026-11-14","rates":{"KGS":96.6905}}]}',
     );
+    expect(days.single.date, DateTime(2026, 11, 14));
     expect(days.single.rate('EUR', 'KGS'), 96.6905);
   });
 

@@ -32,7 +32,7 @@ Polityka prywatności (wymagana przez sklepy): `site/privacy.html`, opublikowana
 
 Serwer EBC nie wysyła nagłówka CORS, więc przeglądarka nie może odczytać jego XML. Wersja web czyta więc bezpośrednio `rates.json` (to samo źródło).
 
-**Som kirgiski**: NBKR publikuje w każdy dzień roboczy wartość euro w somach (`https://www.nbkr.kg/XML/daily.xml`, kurs z datą dnia, od którego obowiązuje). Jego kanał zawiera tylko bieżącą tabelę, więc `tool/nbkr_to_json.py` dodaje KGS do każdego dnia `rates.json` z kursem obowiązującym tego dnia i zachowuje wcześniejsze kursy w `"nbkr"`, odczytując je z `rates.json` już dostępnego online. Aplikacje czytające EBC bezpośrednio biorą KGS z `rates.json` (lub z pamięci podręcznej); jeśli nie da się go pobrać, kursy EBC i tak się wczytują.
+**Som kirgiski**: workflow `Scheduled` publikuje też `nbkr.json` (ten sam format co `rates.json`), wartość euro w somach dzień po dniu według NBKR: z jego historii `dailyeng.xls` (ostatnie 100 dni) i bieżącej tabeli `daily.xml` (najnowszy kurs). Każdy kurs ma datę dnia, od którego obowiązuje. Każdy build, także webowy, dodaje KGS z `nbkr.json` do każdego dnia wczytanych kursów, z kursem obowiązującym tego dnia (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Jeśli nie da się pobrać `nbkr.json`, KGS pochodzi z pamięci podręcznej, a kursy EBC i tak się wczytują. Sama aplikacja nigdy nie łączy się z NBKR.
 
 Zapasowy adres URL można zmienić przy kompilacji:
 

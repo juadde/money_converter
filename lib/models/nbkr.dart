@@ -1,7 +1,7 @@
 /// Currencies the ECB does not publish and that float against the euro:
 /// their rates come from their own central bank. The `Scheduled` workflow
-/// adds them to the GitHub copy of the rates (`tool/nbkr_to_json.py`), and
-/// the apps that read the ECB directly take them from that copy.
+/// publishes them in `nbkr.json` next to the copy of the ECB rates
+/// (`tool/nbkr_to_json.py`), and the apps add them to the ECB rates.
 ///
 /// Kyrgyzstani som: official rate of the National Bank of the Kyrgyz
 /// Republic (NBKR).

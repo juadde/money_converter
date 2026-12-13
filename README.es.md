@@ -32,7 +32,7 @@ Política de privacidad (exigida por las tiendas): `site/privacy.html`, publicad
 
 El servidor del BCE no envía cabecera CORS, así que un navegador no puede leer su XML. Por eso la versión web lee directamente `rates.json` (mismo origen).
 
-**Som kirguís**: el NBKR publica cada día hábil el valor del euro en soms (`https://www.nbkr.kg/XML/daily.xml`, tipo fechado el día en que se aplica). Su feed solo contiene la tabla del día, así que `tool/nbkr_to_json.py` añade el KGS a cada día de `rates.json` con el tipo vigente ese día y conserva los tipos anteriores en `"nbkr"`, leyéndolos del `rates.json` ya publicado. Las apps que leen el BCE directamente toman el KGS de `rates.json` (o de la caché); si no se puede descargar, los tipos del BCE se cargan igualmente.
+**Som kirguís**: el workflow `Scheduled` también publica `nbkr.json` (mismo formato que `rates.json`), el valor del euro en soms día a día según el NBKR: su historial `dailyeng.xls` (últimos 100 días) y su tabla del día `daily.xml` (el tipo más reciente). Cada tipo está fechado el día en que se aplica. Cada build, web incluida, añade el KGS de `nbkr.json` a cada día de los tipos que carga, con el tipo vigente ese día (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Si `nbkr.json` no se puede descargar, el KGS viene de la caché y los tipos del BCE se cargan igualmente. La app nunca contacta con el NBKR.
 
 La URL de respaldo se puede cambiar al compilar:
 

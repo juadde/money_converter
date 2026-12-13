@@ -14,7 +14,7 @@ final ecbHistoryUri = Uri.parse(
   'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml',
 );
 
-/// JSON copy of the ECB feed, with the NBKR currencies, rebuilt every working day by the `Scheduled`
+/// JSON copy of the ECB feed, rebuilt every working day by the `Scheduled`
 /// GitHub workflow and served by GitHub Pages next to the web app.
 const defaultFallbackUrl = 'https://juadde.github.io/money_converter/rates.json';
 
@@ -43,10 +43,17 @@ List<RatesSource> defaultSources(http.Client client) => [
       _githubSource(client),
     ];
 
-/// Where the apps that read the ECB directly find the NBKR currencies: the
-/// GitHub copy, which has them. The web build already reads that copy.
-RatesSource? defaultSupplement(http.Client client) =>
-    kIsWeb ? null : _githubSource(client);
+const nbkrOrigin = 'nbkr';
+
+/// Currencies the ECB does not publish (see `nbkr.dart`), deployed by the
+/// `Scheduled` workflow in `nbkr.json`, next to `rates.json`. Every build
+/// adds them to the rates it loads, the web build included.
+RatesSource defaultSupplement(http.Client client) => HttpRatesSource(
+      id: nbkrOrigin,
+      uri: fallbackUri().resolve('nbkr.json'),
+      parse: parseRatesJson,
+      client: client,
+    );
 
 /// Currencies to take from [defaultSupplement] when the source lacks them.
 const supplementCurrencies = nbkrCurrencies;

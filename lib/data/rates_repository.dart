@@ -13,9 +13,9 @@ class RatesUnavailableException implements Exception {
 
 /// Loads the rates: fresh cache, then each source in order, then stale cache.
 ///
-/// When a source lacks some of the [supplementCurrencies] (the ECB has no
-/// NBKR currency), they are taken from [supplement], or from the cache if
-/// that fails too. The supplement never stops the rates from loading.
+/// The [supplementCurrencies], which the sources lack (the ECB has no NBKR
+/// currency), are taken from [supplement], or from the cache if that fails.
+/// The supplement never stops the rates from loading.
 class RatesRepository {
   RatesRepository({
     required this.sources,

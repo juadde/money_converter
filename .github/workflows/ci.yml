@@ -161,8 +161,8 @@ jobs:
         run: |
           python3 tool/ecb_to_json.py --input test/fixtures/eurofxref-hist-sample.xml --output /tmp/rates.json
           python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert len(d['days']) == 3, d"
-          python3 tool/nbkr_to_json.py --rates /tmp/rates.json --input test/fixtures/nbkr-daily-sample.xml
-          python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert d['days'][0]['rates']['KGS'] > 0, d"
+          python3 tool/nbkr_to_json.py --no-xls --xml test/fixtures/nbkr-daily-sample.xml --output /tmp/nbkr.json
+          python3 -c "import json; d = json.load(open('/tmp/nbkr.json')); assert d['days'][0]['rates']['KGS'] > 0, d"
       - name: Store listing texts and graphics
         run: python3 tool/check_store_metadata.py
       - name: Unit tests of the tool scripts
@@ -571,7 +571,6 @@ jobs:
       - name: Screenshots
         run: |
           python3 tool/ecb_to_json.py --output screenshots/rates.json
-          python3 tool/nbkr_to_json.py --rates screenshots/rates.json
           flutter test --update-goldens screenshots/
           ls fastlane/metadata/android/*/images/phoneScreenshots/
       - name: Microsoft Store listing folder (texts, screenshots, logos)

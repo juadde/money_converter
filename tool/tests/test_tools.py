@@ -3,6 +3,7 @@
 
 import base64
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -33,61 +34,65 @@ import snap_promote  # noqa: E402
 class NbkrToJsonTest(unittest.TestCase):
     FIXTURE = TOOL.parent / "test" / "fixtures" / "nbkr-daily-sample.xml"
 
-    def document(self):
-        return {"source": "ECB", "days": [
-            {"date": "2026-11-13", "rates": {"USD": 1.16}},
-            {"date": "2026-11-12", "rates": {"USD": 1.17}},
-            {"date": "2026-11-11", "rates": {"USD": 1.18}},
-        ]}
-
-    def test_parse_reads_the_euro_with_a_comma(self):
-        date, value = nbkr_to_json.parse(self.FIXTURE.read_bytes())
-        self.assertEqual(date, "2026-11-14")
+    def test_parse_xml_reads_the_euro_with_a_comma(self):
+        date, value = nbkr_to_json.parse_xml(self.FIXTURE.read_bytes())
+        self.assertEqual(date, datetime.date(2026, 11, 14))
         self.assertAlmostEqual(value, 96.6905)
 
-    def test_parse_without_euro_fails(self):
+    def test_parse_xml_without_euro_fails(self):
         xml = b'<CurrencyRates Date="14.11.2026"><Currency ISOCode="USD"><Nominal>1</Nominal><Value>87,45</Value></Currency></CurrencyRates>'
         with self.assertRaises(ValueError):
-            nbkr_to_json.parse(xml)
+            nbkr_to_json.parse_xml(xml)
 
-    def test_each_day_gets_the_rate_in_force(self):
-        observations = {"2026-11-11": 98.3635, "2026-11-12": 97.4888, "2026-11-14": 96.6905}
-        days = nbkr_to_json.merge(self.document(), observations)["days"]
-        self.assertEqual([d["rates"].get("KGS") for d in days], [97.4888, 97.4888, 98.3635])
+    def test_parse_rows_finds_the_header_and_the_dates(self):
+        rows = [
+            ["Official exchange rates of USD, EUR, RUB, KZT and CNY", "", ""],
+            ["", "", ""],
+            ["Date", "USD", "EUR"],
+            [datetime.date(2026, 11, 13), 87.45, 97.0027],
+            ["12.11.2026", "87,4500", "97,4888"],
+            ["11.11.2026", 87.45, ""],
+            ["", "", ""],
+        ]
+        self.assertEqual(nbkr_to_json.parse_rows(rows), {
+            datetime.date(2026, 11, 13): 97.0027,
+            datetime.date(2026, 11, 12): 97.4888,
+        })
 
-    def test_first_run_gives_the_latest_day_the_only_rate(self):
-        document = nbkr_to_json.merge(self.document(), {"2026-11-14": 96.6905})
-        self.assertEqual([d["rates"].get("KGS") for d in document["days"]], [96.6905, None, None])
-        self.assertEqual(document["nbkr"], {"KGS": [{"date": "2026-11-14", "perEuro": 96.6905}]})
+    def test_parse_rows_without_euro_fails(self):
+        with self.assertRaises(ValueError):
+            nbkr_to_json.parse_rows([["Date", "USD"], ["13.11.2026", 87.45]])
 
-    def test_observations_survive_a_deployment(self):
-        first = nbkr_to_json.merge(self.document(), {"2026-11-12": 97.4888})
-        again = nbkr_to_json.previous_observations(json.loads(json.dumps(first)))
-        self.assertEqual(again, {"2026-11-12": 97.4888})
-        self.assertEqual(nbkr_to_json.previous_observations({"days": []}), {})
-        self.assertEqual(nbkr_to_json.previous_observations(None), {})
+    def test_document_keeps_the_last_days_newest_first(self):
+        newest = datetime.date(2026, 11, 14)
+        rates = {newest - datetime.timedelta(days=d): 90.0 + d for d in range(200)}
+        days = nbkr_to_json.document(rates)["days"]
+        self.assertEqual(len(days), nbkr_to_json.MAX_DAYS + 1)
+        self.assertEqual(days[0], {"date": "2026-11-14", "rates": {"KGS": 90.0}})
+        self.assertEqual(days[-1]["date"], "2026-08-06")
 
-    def test_old_observations_are_dropped(self):
-        observations = {f"2026-01-{d:02d}": 90.0 + d for d in range(1, 32)}
-        observations.update({f"2026-{m:02d}-{d:02d}": 95.0 for m in range(2, 8) for d in range(1, 29)})
-        kept = nbkr_to_json.merge(self.document(), observations)["nbkr"]["KGS"]
-        self.assertEqual(len(kept), nbkr_to_json.MAX_OBSERVATIONS)
-        self.assertEqual(kept[-1]["date"], "2026-07-28")
+    def run_tool(self, *arguments):
+        return subprocess.run(
+            [sys.executable, str(TOOL / "nbkr_to_json.py"), *arguments],
+            check=True, capture_output=True, text=True,
+        )
 
-    def test_command_line_keeps_the_ecb_rates_when_nbkr_fails(self):
+    def test_command_line_with_the_current_table_only(self):
         with tempfile.TemporaryDirectory() as tmp:
-            rates = pathlib.Path(tmp) / "rates.json"
-            previous = pathlib.Path(tmp) / "previous.json"
-            rates.write_text(json.dumps(self.document()))
-            previous.write_text(json.dumps({"nbkr": {"KGS": [{"date": "2026-11-10", "perEuro": 99.0}]}}))
-            subprocess.run(
-                [sys.executable, str(TOOL / "nbkr_to_json.py"), "--rates", str(rates),
-                 "--input", str(pathlib.Path(tmp) / "missing.xml"), "--previous", str(previous)],
-                check=True, capture_output=True,
-            )
-            days = json.loads(rates.read_text())["days"]
-            self.assertEqual([d["rates"]["KGS"] for d in days], [99.0, 99.0, 99.0])
-            self.assertEqual(days[0]["rates"]["USD"], 1.16)
+            output = pathlib.Path(tmp) / "nbkr.json"
+            self.run_tool("--no-xls", "--xml", str(self.FIXTURE), "--output", str(output))
+            self.assertEqual(json.loads(output.read_text()), {
+                "source": "NBKR",
+                "days": [{"date": "2026-11-14", "rates": {"KGS": 96.6905}}],
+            })
+
+    def test_command_line_writes_nothing_without_any_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp) / "nbkr.json"
+            missing = str(pathlib.Path(tmp) / "missing")
+            result = self.run_tool("--xls", missing, "--xml", missing, "--output", str(output))
+            self.assertFalse(output.exists())
+            self.assertIn("::warning::", result.stdout)
 
 
 class MsstoreSubmitTest(unittest.TestCase):

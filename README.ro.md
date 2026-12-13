@@ -32,7 +32,7 @@ Politica de confidențialitate (cerută de magazine): `site/privacy.html`, publi
 
 Serverul BCE nu trimite antet CORS, deci un browser nu îi poate citi XML-ul. De aceea versiunea web citește direct `rates.json` (aceeași origine).
 
-**Somul kârgâz**: NBKR publică în fiecare zi lucrătoare valoarea euro în somi (`https://www.nbkr.kg/XML/daily.xml`, curs datat cu ziua de la care se aplică). Fluxul său conține doar tabelul zilei, așa că `tool/nbkr_to_json.py` adaugă KGS fiecărei zile din `rates.json` cu cursul în vigoare în acea zi și păstrează cursurile anterioare în `"nbkr"`, citindu-le din `rates.json` deja publicat. Aplicațiile care citesc BCE direct iau KGS din `rates.json` (sau din cache); dacă nu se poate descărca, cursurile BCE se încarcă oricum.
+**Somul kârgâz**: workflow-ul `Scheduled` publică și `nbkr.json` (același format ca `rates.json`), valoarea euro în somi zi de zi după NBKR: din istoricul său `dailyeng.xls` (ultimele 100 de zile) și din tabelul zilei `daily.xml` (cel mai recent curs). Fiecare curs este datat cu ziua de la care se aplică. Fiecare build, inclusiv cel web, adaugă KGS din `nbkr.json` fiecărei zile din cursurile încărcate, cu cursul în vigoare în acea zi (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Dacă `nbkr.json` nu se poate descărca, KGS vine din cache, iar cursurile BCE se încarcă oricum. Aplicația nu contactează niciodată NBKR.
 
 URL-ul de rezervă se poate schimba la compilare:
 
