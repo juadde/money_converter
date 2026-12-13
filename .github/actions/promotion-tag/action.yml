@@ -34,8 +34,25 @@ inputs:
 runs:
   using: composite
   steps:
-    - id: app
+    # A tag pushed with the app token starts Promote with the workflow of the
+    # build's commit: only a build whose promote.yml ignores tags pushed by a
+    # bot may be tagged that way, or it would be promoted a second time.
+    - id: guard
       if: github.event_name == 'workflow_dispatch' && inputs.app-client-id != '' && inputs.app-private-key != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        SHA: ${{ inputs.sha }}
+      run: |
+        if gh api "repos/$GH_REPO/contents/.github/workflows/promote.yml?ref=$SHA" --jq .content \
+            | base64 -d | grep -qF "endsWith(github.actor, '[bot]')"; then
+          echo "use-app=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "use-app=false" >> "$GITHUB_OUTPUT"
+        fi
+    - id: app
+      if: steps.guard.outputs.use-app == 'true'
       uses: actions/create-github-app-token@v3
       with:
         client-id: ${{ inputs.app-client-id }}
@@ -47,6 +64,7 @@ runs:
       env:
         GH_TOKEN: ${{ steps.app.outputs.token || inputs.token }}
         APP: ${{ steps.app.outputs.token != '' }}
+        OLD_BUILD: ${{ steps.guard.outputs.use-app == 'false' }}
         GH_REPO: ${{ github.repository }}
         NAME: ${{ inputs.store }}/${{ inputs.level }}/${{ inputs.tag }}
         SHA: ${{ inputs.sha }}
@@ -55,6 +73,9 @@ runs:
           echo "Tag $NAME already exists"
         elif gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$NAME" -f sha="$SHA" >/dev/null; then
           echo "Tag $NAME created"
+        elif [ "$OLD_BUILD" = true ]; then
+          echo "::warning::Tag $NAME not created: the workflow token cannot tag this build (its workflows differ from those of main), and a tag pushed with the release app would promote it again (its promote.yml predates the guard). The promotion itself is done; it is listed in the Channels of the release."
+          exit 0
         else
           if [ "$APP" != true ]; then
             echo "::error::Tag $NAME not created: set up the release GitHub App (RELEASE_APP_CLIENT_ID, RELEASE_APP_PRIVATE_KEY, see the README); the workflow token cannot tag a build whose workflows differ from those of main."
