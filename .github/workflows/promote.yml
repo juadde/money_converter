@@ -29,6 +29,11 @@ name: Promote
 # - run it by hand from the Actions tab: pick the build (its GitHub release
 #   tag, or "latest"), the level and the stores; it then creates the tags.
 #
+# The tags are created with a token of the release GitHub App
+# (RELEASE_APP_CLIENT_ID, RELEASE_APP_PRIVATE_KEY; Contents and Workflows
+# write): the workflow token cannot tag a build whose workflows differ from
+# those of main. A tag pushed by that app does not start a promotion.
+#
 # Where each build is: the tags (git tag -l '*/prod/*', git tag -l 'play/*'),
 # the "Channels" section of each GitHub release, and the repository's
 # Deployments (one environment per store and level: play-alpha, snap-prod...;
@@ -85,6 +90,9 @@ permissions:
 jobs:
   plan:
     name: Build, level and stores
+    # The tags this workflow creates (with the release GitHub App, whose
+    # pushes start workflows) do not promote again.
+    if: github.event_name != 'push' || !endsWith(github.actor, '[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -248,6 +256,8 @@ jobs:
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   play:
     name: Google Play
@@ -322,6 +332,8 @@ jobs:
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   msstore:
     name: Microsoft Store
@@ -410,6 +422,8 @@ jobs:
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   snap:
     name: Snap Store
@@ -456,6 +470,8 @@ jobs:
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # The GitHub Pages site serves the web app of that build at the address
   # of the level (/alpha/, /preprod/, or the root for prod).
@@ -487,6 +503,8 @@ jobs:
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # The money-converter-bin AUR package: its recipe (PKGBUILD) points at the
   # Linux tar.gz of that release, with its SHA-256, and is pushed to the AUR
@@ -542,6 +560,8 @@ jobs:
           tag: ${{ needs.plan.outputs.tag }}
           sha: ${{ needs.plan.outputs.sha }}
           token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # The "Channels" section of the GitHub release: when it reached which
   # channel of which store.
