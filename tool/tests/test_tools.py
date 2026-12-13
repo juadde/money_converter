@@ -3,6 +3,7 @@
 
 import base64
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -23,9 +24,89 @@ import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
 import msstore_listing  # noqa: E402
 import msstore_submit  # noqa: E402
+import nbkr_to_json  # noqa: E402
 import play_release  # noqa: E402
 import record_channels  # noqa: E402
 import snap_promote  # noqa: E402
+
+
+
+class NbkrToJsonTest(unittest.TestCase):
+    FIXTURE = TOOL.parent / "test" / "fixtures" / "nbkr-daily-sample.xml"
+
+    def test_parse_xml_reads_the_euro_with_a_comma(self):
+        date, value = nbkr_to_json.parse_xml(self.FIXTURE.read_bytes())
+        self.assertEqual(date, datetime.date(2026, 11, 14))
+        self.assertAlmostEqual(value, 96.6905)
+
+    def test_parse_xml_without_euro_fails(self):
+        xml = b'<CurrencyRates Date="14.11.2026"><Currency ISOCode="USD"><Nominal>1</Nominal><Value>87,45</Value></Currency></CurrencyRates>'
+        with self.assertRaises(ValueError):
+            nbkr_to_json.parse_xml(xml)
+
+    def test_parse_rows_finds_the_header_and_the_dates(self):
+        rows = [
+            ["Official exchange rates of USD, EUR, RUB, KZT and CNY", "", ""],
+            ["", "", ""],
+            ["Date", "USD", "EUR"],
+            [datetime.date(2026, 11, 13), 87.45, 97.0027],
+            ["12.11.2026", "87,4500", "97,4888"],
+            ["11.11.2026", 87.45, ""],
+            ["", "", ""],
+        ]
+        self.assertEqual(nbkr_to_json.parse_rows(rows), {
+            datetime.date(2026, 11, 13): 97.0027,
+            datetime.date(2026, 11, 12): 97.4888,
+        })
+
+    def test_parse_sheets_merges_the_years(self):
+        footer = [["* - rate will act since indicated dates", ""]]
+        sheets = [
+            [["date*", "USD"], [datetime.date(2011, 12, 31), 46.48]] + footer,
+            [["date*", "USD", "EUR"], [datetime.date(2025, 12, 31), 87.44, 102.6]] + footer,
+            [["date*", "USD", "EUR"], [datetime.date(2026, 1, 1), 87.44, 102.5188]] + footer,
+        ]
+        self.assertEqual(nbkr_to_json.parse_sheets(sheets), {
+            datetime.date(2025, 12, 31): 102.6,
+            datetime.date(2026, 1, 1): 102.5188,
+        })
+        with self.assertRaises(ValueError):
+            nbkr_to_json.parse_sheets([sheets[0]])
+
+    def test_parse_rows_without_euro_fails(self):
+        with self.assertRaises(ValueError):
+            nbkr_to_json.parse_rows([["Date", "USD"], ["13.11.2026", 87.45]])
+
+    def test_document_keeps_the_last_days_newest_first(self):
+        newest = datetime.date(2026, 11, 14)
+        rates = {newest - datetime.timedelta(days=d): 90.0 + d for d in range(200)}
+        days = nbkr_to_json.document(rates)["days"]
+        self.assertEqual(len(days), nbkr_to_json.MAX_DAYS + 1)
+        self.assertEqual(days[0], {"date": "2026-11-14", "rates": {"KGS": 90.0}})
+        self.assertEqual(days[-1]["date"], "2026-08-06")
+
+    def run_tool(self, *arguments):
+        return subprocess.run(
+            [sys.executable, str(TOOL / "nbkr_to_json.py"), *arguments],
+            check=True, capture_output=True, text=True,
+        )
+
+    def test_command_line_with_the_current_table_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp) / "nbkr.json"
+            self.run_tool("--no-xls", "--xml", str(self.FIXTURE), "--output", str(output))
+            self.assertEqual(json.loads(output.read_text()), {
+                "source": "NBKR",
+                "days": [{"date": "2026-11-14", "rates": {"KGS": 96.6905}}],
+            })
+
+    def test_command_line_writes_nothing_without_any_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp) / "nbkr.json"
+            missing = str(pathlib.Path(tmp) / "missing")
+            result = self.run_tool("--xls", missing, "--xml", missing, "--output", str(output))
+            self.assertFalse(output.exists())
+            self.assertIn("::warning::", result.stdout)
 
 
 class MsstoreSubmitTest(unittest.TestCase):

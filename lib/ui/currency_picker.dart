@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
 import '../models/euro_pegs.dart';
+import '../models/nbkr.dart';
 import 'flag_icon.dart';
 
 /// Opens a searchable list of currencies and returns the chosen code. The
@@ -122,7 +123,9 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
       subtitle: Text(
         isEuroPegged(code)
             ? '${strings.currencyName(code)} · ${strings.fixedParity}'
-            : strings.currencyName(code),
+            : isFromNbkr(code)
+                ? '${strings.currencyName(code)} · ${strings.nbkrRate}'
+                : strings.currencyName(code),
       ),
       trailing: code == widget.selected ? const Icon(Icons.check) : null,
       selected: code == widget.selected,

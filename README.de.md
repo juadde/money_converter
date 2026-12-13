@@ -12,6 +12,7 @@ Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Code
 
 - Live-Umrechnung während der Eingabe zwischen allen von der EZB veröffentlichten Währungen (plus Euro).
 - Währungen mit festem Kurs zum Euro, die die EZB nicht veröffentlicht: Kap-Verde-Escudo (CVE), CFA-Franc (XOF, XAF), Komoren-Franc (KMF), CFP-Franc (XPF), Konvertible Mark (BAM) und Dobra (STN). Ihre Kurse ergeben sich aus der offiziellen Parität und den EZB-Kursen des Tages (`lib/models/euro_pegs.dart`).
+- Kirgisischer Som (KGS), den die EZB ebenfalls nicht veröffentlicht und der nicht an den Euro gebunden ist: amtlicher Kurs der Nationalbank der Kirgisischen Republik (`lib/models/nbkr.dart`).
 - Währungspaar tauschen, Währung nach Code oder Name suchen.
 - Zuletzt verwendete Währungen oben in der Liste, Betrag auch in sie umgerechnet, Ergebnis mit einem Tippen kopieren.
 - Beträge mit Tausendertrennzeichen (1.000 oder 1 000) werden verstanden; Währungen ohne Untereinheit (JPY, KRW, CFA-Franc…) ohne Nachkommastellen.
@@ -30,6 +31,8 @@ Datenschutzerklärung (von den Stores verlangt): `site/privacy.html`, veröffent
 3. **Lokaler Cache**: die letzte Antwort, eine Stunde lang wiederverwendet, danach als letzter Ausweg, wenn kein Netz verfügbar ist.
 
 Der EZB-Server sendet keinen CORS-Header, daher kann ein Browser das XML nicht lesen. Die Web-Version liest deshalb direkt `rates.json` (gleicher Ursprung).
+
+**Kirgisischer Som**: Der Workflow `Scheduled` veröffentlicht auch `nbkr.json` (gleiches Format wie `rates.json`), den Wert des Euro in Som Tag für Tag laut NBKR: aus ihrer Historie `dailyeng.xls` (letzte 100 Tage) und ihrer aktuellen Tabelle `daily.xml` (der neueste Kurs). Jeder Kurs trägt das Datum, ab dem er gilt. Jeder Build, auch der Web-Build, fügt jedem Tag der geladenen Kurse den an diesem Tag gültigen KGS-Kurs aus `nbkr.json` hinzu (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Ist `nbkr.json` nicht erreichbar, kommt KGS aus dem Cache, und die EZB-Kurse werden trotzdem geladen. Die App selbst kontaktiert die NBKR nie.
 
 Die Ersatz-URL lässt sich beim Build ändern:
 

@@ -284,6 +284,16 @@ class AppStrings {
         ro: 'paritate fixă',
         lt: 'fiksuotas kursas',
       );
+  String get nbkrRate => _t(
+        en: 'NBKR rate',
+        fr: 'taux NBKR',
+        de: 'NBKR-Kurs',
+        es: 'tipo NBKR',
+        it: 'tasso NBKR',
+        pl: 'kurs NBKR',
+        ro: 'curs NBKR',
+        lt: 'NBKR kursas',
+      );
   String get recentCurrencies => _t(
         en: 'Recent',
         fr: 'Récentes',
@@ -357,6 +367,18 @@ class AppStrings {
         pl: 'Skopiowano: $value',
         ro: 'Copiat: $value',
         lt: 'Nukopijuota: $value',
+      );
+
+  /// Source of a currency the ECB does not publish (KGS).
+  String nbkrNote(String code) => _t(
+        en: '$code: official rate of the National Bank of the Kyrgyz Republic, not published by the ECB',
+        fr: '$code : taux officiel de la Banque nationale de la République kirghize, non publié par la BCE',
+        de: '$code: amtlicher Kurs der Nationalbank der Kirgisischen Republik, nicht von der EZB veröffentlicht',
+        es: '$code: tipo oficial del Banco Nacional de la República Kirguisa, no publicado por el BCE',
+        it: '$code: tasso ufficiale della Banca nazionale della Repubblica del Kirghizistan, non pubblicato dalla BCE',
+        pl: '$code: oficjalny kurs Narodowego Banku Republiki Kirgiskiej, nie publikowany przez EBC',
+        ro: '$code: curs oficial al Băncii Naționale a Republicii Kârgâze, nepublicat de BCE',
+        lt: '$code: oficialus Kirgizijos Respublikos nacionalinio banko kursas, ECB jo neskelbia',
       );
 
   /// For example "CVE : parité fixe avec l'euro, 1 EUR = 110,265 CVE".
@@ -455,6 +477,7 @@ class AppStrings {
     'ISK': 'Icelandic krona',
     'JPY': 'Japanese yen',
     'KMF': 'Comorian franc',
+    'KGS': 'Kyrgyzstani som',
     'KRW': 'South Korean won',
     'MXN': 'Mexican peso',
     'MYR': 'Malaysian ringgit',
@@ -496,6 +519,7 @@ class AppStrings {
     'ISK': 'Couronne islandaise',
     'JPY': 'Yen japonais',
     'KMF': 'Franc comorien',
+    'KGS': 'Som kirghize',
     'KRW': 'Won sud-coréen',
     'MXN': 'Peso mexicain',
     'MYR': 'Ringgit malaisien',
@@ -537,6 +561,7 @@ class AppStrings {
     'ISK': 'Isländische Krone',
     'JPY': 'Japanischer Yen',
     'KMF': 'Komoren-Franc',
+    'KGS': 'Kirgisischer Som',
     'KRW': 'Südkoreanischer Won',
     'MXN': 'Mexikanischer Peso',
     'MYR': 'Malaysischer Ringgit',
@@ -578,6 +603,7 @@ class AppStrings {
     'ISK': 'Corona islandesa',
     'JPY': 'Yen japonés',
     'KMF': 'Franco comorense',
+    'KGS': 'Som kirguís',
     'KRW': 'Won surcoreano',
     'MXN': 'Peso mexicano',
     'MYR': 'Ringit malasio',
@@ -619,6 +645,7 @@ class AppStrings {
     'ISK': 'Corona islandese',
     'JPY': 'Yen giapponese',
     'KMF': 'Franco delle Comore',
+    'KGS': 'Som kirghiso',
     'KRW': 'Won sudcoreano',
     'MXN': 'Peso messicano',
     'MYR': 'Ringgit malese',
@@ -660,6 +687,7 @@ class AppStrings {
     'ISK': 'Korona islandzka',
     'JPY': 'Jen japoński',
     'KMF': 'Frank Komorów',
+    'KGS': 'Som kirgiski',
     'KRW': 'Won południowokoreański',
     'MXN': 'Peso meksykańskie',
     'MYR': 'Ringgit malezyjski',
@@ -701,6 +729,7 @@ class AppStrings {
     'ISK': 'Coroană islandeză',
     'JPY': 'Yen japonez',
     'KMF': 'Franc comorian',
+    'KGS': 'Som kârgâz',
     'KRW': 'Won sud-coreean',
     'MXN': 'Peso mexican',
     'MYR': 'Ringgit malaezian',
@@ -742,6 +771,7 @@ class AppStrings {
     'ISK': 'Islandijos krona',
     'JPY': 'Japonijos jena',
     'KMF': 'Komorų frankas',
+    'KGS': 'Kirgizijos somas',
     'KRW': 'Pietų Korėjos vonas',
     'MXN': 'Meksikos pesas',
     'MYR': 'Malaizijos ringitas',

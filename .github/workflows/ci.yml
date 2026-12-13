@@ -157,10 +157,20 @@ jobs:
       # Covered lines per file, least covered first, in the job summary.
       - name: Test coverage
         run: python3 tool/coverage_summary.py coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
-      - name: ECB to JSON script
+      - name: ECB and NBKR to JSON scripts
         run: |
           python3 tool/ecb_to_json.py --input test/fixtures/eurofxref-hist-sample.xml --output /tmp/rates.json
           python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert len(d['days']) == 3, d"
+          python3 tool/nbkr_to_json.py --no-xls --xml test/fixtures/nbkr-daily-sample.xml --output /tmp/nbkr.json
+          python3 -c "import json; d = json.load(open('/tmp/nbkr.json')); assert d['days'][0]['rates']['KGS'] > 0, d"
+      # The real NBKR files, which change without notice: a warning, never a failure.
+      - name: NBKR files of the day (informative)
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tool/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" tool/nbkr_to_json.py --output "$RUNNER_TEMP/nbkr.json"
+          python3 -c "import json, sys; d = json.load(open(sys.argv[1]))['days']; assert len(d) > 60, d; print(len(d), 'days:', d[0], '...', d[-1])" "$RUNNER_TEMP/nbkr.json"
       - name: Store listing texts and graphics
         run: python3 tool/check_store_metadata.py
       - name: Unit tests of the tool scripts

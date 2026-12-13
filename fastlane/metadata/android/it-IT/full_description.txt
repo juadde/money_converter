@@ -1,4 +1,4 @@
-Converti qualsiasi importo tra 38 valute con i tassi di riferimento ufficiali della Banca centrale europea (BCE).
+Converti qualsiasi importo tra 39 valute con i tassi di riferimento ufficiali della Banca centrale europea (BCE).
 
 CONVERSIONE ISTANTANEA
 Il risultato appare mentre scrivi. Scegli le due valute da un elenco con ricerca per codice o per nome e invertile con un tocco. Le valute recenti sono in cima all'elenco e l'importo è mostrato anche convertito in ciascuna. Tocca il risultato per copiarlo. Copia un link a una conversione per condividerla: apre l'app web con le stesse valute e lo stesso importo.
@@ -11,6 +11,9 @@ Guarda l'andamento della coppia scelta su 1 settimana, 1 mese o 3 mesi. Tocca il
 
 VALUTE A PARITÀ FISSA
 Oltre alle valute della BCE: escudo capoverdiano, franchi CFA (BCEAO e BEAC), franco delle Comore, franco CFP, marco convertibile bosniaco e dobra di São Tomé e Príncipe, calcolati dalla loro parità ufficiale con l'euro.
+
+SOM KIRGHISO
+La BCE non pubblica il som: l'app usa il tasso ufficiale della Banca nazionale della Repubblica del Kirghizistan.
 
 FUNZIONA OFFLINE
 Gli ultimi tassi scaricati restano disponibili senza connessione.

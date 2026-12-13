@@ -12,6 +12,7 @@ Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base
 
 - Live conversion while typing, between all the currencies published by the ECB (plus the euro).
 - Currencies pegged to the euro, which the ECB does not publish: Cape Verdean escudo (CVE), CFA francs (XOF, XAF), Comorian franc (KMF), CFP franc (XPF), Bosnia-Herzegovina convertible mark (BAM) and dobra (STN). Their rates come from the official parity and the ECB rates of the day (`lib/models/euro_pegs.dart`).
+- Kyrgyzstani som (KGS), which the ECB does not publish either and which is not pegged to the euro: official rate of the National Bank of the Kyrgyz Republic (`lib/models/nbkr.dart`).
 - Swap the pair, search a currency by code or by name.
 - Recently used currencies first in the list, the amount also converted into them, and a tap on the result copies it.
 - Amounts typed with thousands separators (1,000 or 1 000) are understood; currencies without cents (JPY, KRW, CFA francs…) are shown without decimals.
@@ -30,6 +31,8 @@ Privacy policy (required by the stores): `site/privacy.html`, published at https
 3. **Local cache**: the last response, reused for one hour, then as a last resort when the network is down.
 
 The ECB server sends no CORS header, so a browser cannot read its XML. The web version therefore reads `rates.json` directly (same origin).
+
+**Kyrgyzstani som**: the `Scheduled` workflow also deploys `nbkr.json` (same layout as `rates.json`), the som value of the euro day by day from the NBKR: its history `dailyeng.xls` (last 100 days) and its current table `daily.xml` (the newest rate). Each rate is dated the day it applies from. Every build, the web one included, adds KGS from `nbkr.json` to each day of the rates it loads, with the rate in force that day (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). If `nbkr.json` cannot be downloaded, KGS comes from the cache, and the ECB rates load anyway. The app itself never contacts the NBKR.
 
 The fallback URL can be changed at build time:
 

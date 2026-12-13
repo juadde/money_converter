@@ -12,6 +12,7 @@ kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 
 - Konvertavimas realiuoju laiku vedant sumą, tarp visų ECB skelbiamų valiutų (ir euro).
 - Valiutos su fiksuotu kursu euro atžvilgiu, kurių ECB neskelbia: Žaliojo Kyšulio eskudas (CVE), CFA frankai (XOF, XAF), Komorų frankas (KMF), CFP frankas (XPF), Bosnijos ir Hercegovinos konvertuojamoji markė (BAM) ir dobra (STN). Jų kursai apskaičiuojami pagal oficialų paritetą ir tos dienos ECB kursus (`lib/models/euro_pegs.dart`).
+- Kirgizijos somas (KGS), kurio ECB taip pat neskelbia ir kuris nesusietas su euru: oficialus Kirgizijos Respublikos nacionalinio banko kursas (`lib/models/nbkr.dart`).
 - Poros sukeitimas, valiutos paieška pagal kodą ar pavadinimą.
 - Naujausios valiutos sąrašo viršuje, suma perskaičiuojama ir į jas, o rezultatas nukopijuojamas vienu palietimu.
 - Suprantamos sumos su tūkstančių skyrikliais (1 000 arba 1.000); valiutos be centų (JPY, KRW, CFA frankai…) rodomos be dešimtainių.
@@ -30,6 +31,8 @@ Privatumo politika (reikalaujama parduotuvių): `site/privacy.html`, paskelbta a
 3. **Vietinė talpykla**: paskutinis atsakymas, naudojamas valandą, o vėliau kaip paskutinė išeitis, kai nėra ryšio.
 
 ECB serveris nesiunčia CORS antraštės, todėl naršyklė negali perskaityti jo XML. Dėl to žiniatinklio versija tiesiogiai skaito `rates.json` (ta pati kilmė).
+
+**Kirgizijos somas**: `Scheduled` workflow taip pat paskelbia `nbkr.json` (tokio pat formato kaip `rates.json`) – euro vertę somais kiekvieną dieną pagal NBKR: iš jo istorijos `dailyeng.xls` (paskutinės 100 dienų) ir dienos lentelės `daily.xml` (naujausias kursas). Kiekvienas kursas pažymėtas diena, nuo kurios jis galioja. Kiekvienas buildas, įskaitant žiniatinklio, kiekvienai įkeltų kursų dienai prideda tą dieną galiojusį KGS kursą iš `nbkr.json` (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Jei `nbkr.json` atsisiųsti nepavyksta, KGS imamas iš talpyklos, o ECB kursai vis tiek įkeliami. Pati programa niekada nesijungia prie NBKR.
 
 Atsarginį URL galima pakeisti kompiliuojant:
 

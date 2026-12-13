@@ -12,16 +12,24 @@ class RatesUnavailableException implements Exception {
 }
 
 /// Loads the rates: fresh cache, then each source in order, then stale cache.
+///
+/// The [supplementCurrencies], which the sources lack (the ECB has no NBKR
+/// currency), are taken from [supplement], or from the cache if that fails.
+/// The supplement never stops the rates from loading.
 class RatesRepository {
   RatesRepository({
     required this.sources,
     required this.cache,
+    this.supplement,
+    this.supplementCurrencies = const {},
     this.cacheTtl = const Duration(hours: 1),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final List<RatesSource> sources;
   final RatesCache cache;
+  final RatesSource? supplement;
+  final Set<String> supplementCurrencies;
   final Duration cacheTtl;
   final DateTime Function() _now;
 
@@ -39,7 +47,7 @@ class RatesRepository {
         final days = await source.fetch();
         if (days.isEmpty) throw const FormatException('Empty rates');
         final snapshot = RatesSnapshot(
-          days: days,
+          days: await _supplemented(days, source, cached),
           origin: source.id,
           fetchedAt: _now(),
         );
@@ -52,5 +60,25 @@ class RatesRepository {
 
     if (cached != null) return cached.copyWith(stale: true);
     throw RatesUnavailableException(lastError);
+  }
+
+  Future<List<DailyRates>> _supplemented(
+    List<DailyRates> days,
+    RatesSource source,
+    RatesSnapshot? cached,
+  ) async {
+    final extraSource = supplement;
+    if (extraSource == null || extraSource.id == source.id) return days;
+    if (days.first.rates.keys.toSet().containsAll(supplementCurrencies)) {
+      return days;
+    }
+    List<DailyRates>? extra;
+    try {
+      extra = await extraSource.fetch();
+    } catch (_) {
+      extra = cached?.days;
+    }
+    if (extra == null || extra.isEmpty) return days;
+    return withCurrenciesFrom(days, extra, supplementCurrencies);
   }
 }

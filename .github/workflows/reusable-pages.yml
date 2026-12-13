@@ -13,7 +13,9 @@ name: GitHub Pages
 # preprod and alpha one); a level nothing reached yet serves the edge build.
 # To roll a level back, delete its newer tags. Each build comes with its
 # SBOM and the ECB rates of the day (rates.json, also the fallback data
-# source of the apps); the privacy policy is at the root.
+# source of the apps) and the Kyrgyzstani som of the National Bank of the
+# Kyrgyz Republic (nbkr.json, tool/nbkr_to_json.py), which the apps add to
+# the ECB rates; the privacy policy is at the root.
 #
 # Called by the pipeline (ci.yml, new edge build), the Promote workflow
 # (web target) and the Scheduled workflow (fresh rates every working day).
@@ -102,8 +104,18 @@ jobs:
           done
           cp site/privacy.html public/privacy.html
           python3 tool/ecb_to_json.py --output public/rates.json
+          # KGS (nbkr.json): never stops the deployment of the ECB rates.
+          if python3 -m venv "$RUNNER_TEMP/venv" \
+            && "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tool/requirements.txt; then
+            py="$RUNNER_TEMP/venv/bin/python"
+          else
+            echo "::warning::xlrd not installed: KGS from the current NBKR table only."
+            py=python3
+          fi
+          "$py" tool/nbkr_to_json.py --output public/nbkr.json
           for level in preprod alpha edge; do
             cp public/rates.json "public/$level/rates.json"
+            if [ -f public/nbkr.json ]; then cp public/nbkr.json "public/$level/nbkr.json"; fi
           done
           {
             echo "### GitHub Pages"

@@ -12,6 +12,7 @@ Aplicación Flutter: Android, iOS, macOS, web, Windows y Linux con una única ba
 
 - Conversión al instante mientras se escribe, entre todas las divisas publicadas por el BCE (más el euro).
 - Divisas con paridad fija con el euro, que el BCE no publica: escudo caboverdiano (CVE), francos CFA (XOF, XAF), franco comorense (KMF), franco CFP (XPF), marco convertible de Bosnia y Herzegovina (BAM) y dobra (STN). Sus tipos se obtienen de la paridad oficial y de los tipos del BCE del día (`lib/models/euro_pegs.dart`).
+- Som kirguís (KGS), que el BCE tampoco publica y que no está vinculado al euro: tipo oficial del Banco Nacional de la República Kirguisa (`lib/models/nbkr.dart`).
 - Intercambio del par, búsqueda de divisas por código o por nombre.
 - Divisas recientes primero en la lista, importe también convertido a cada una, y copia del resultado con un toque.
 - Se entienden los importes con separadores de miles (1.000 o 1 000); las divisas sin céntimos (JPY, KRW, francos CFA…) se muestran sin decimales.
@@ -30,6 +31,8 @@ Política de privacidad (exigida por las tiendas): `site/privacy.html`, publicad
 3. **Caché local**: la última respuesta, reutilizada durante una hora y después como último recurso si no hay red.
 
 El servidor del BCE no envía cabecera CORS, así que un navegador no puede leer su XML. Por eso la versión web lee directamente `rates.json` (mismo origen).
+
+**Som kirguís**: el workflow `Scheduled` también publica `nbkr.json` (mismo formato que `rates.json`), el valor del euro en soms día a día según el NBKR: su historial `dailyeng.xls` (últimos 100 días) y su tabla del día `daily.xml` (el tipo más reciente). Cada tipo está fechado el día en que se aplica. Cada build, web incluida, añade el KGS de `nbkr.json` a cada día de los tipos que carga, con el tipo vigente ese día (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Si `nbkr.json` no se puede descargar, el KGS viene de la caché y los tipos del BCE se cargan igualmente. La app nunca contacta con el NBKR.
 
 La URL de respaldo se puede cambiar al compilar:
 

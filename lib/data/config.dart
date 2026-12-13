@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import '../models/nbkr.dart';
 import 'ecb_parser.dart';
 import 'rates_json.dart';
 import 'rates_source.dart';
@@ -39,10 +40,27 @@ List<RatesSource> defaultSources(http.Client client) => [
           parse: parseEcbXml,
           client: client,
         ),
-      HttpRatesSource(
-        id: githubOrigin,
-        uri: fallbackUri(),
-        parse: parseRatesJson,
-        client: client,
-      ),
+      _githubSource(client),
     ];
+
+const nbkrOrigin = 'nbkr';
+
+/// Currencies the ECB does not publish (see `nbkr.dart`), deployed by the
+/// `Scheduled` workflow in `nbkr.json`, next to `rates.json`. Every build
+/// adds them to the rates it loads, the web build included.
+RatesSource defaultSupplement(http.Client client) => HttpRatesSource(
+      id: nbkrOrigin,
+      uri: fallbackUri().resolve('nbkr.json'),
+      parse: parseRatesJson,
+      client: client,
+    );
+
+/// Currencies to take from [defaultSupplement] when the source lacks them.
+const supplementCurrencies = nbkrCurrencies;
+
+RatesSource _githubSource(http.Client client) => HttpRatesSource(
+      id: githubOrigin,
+      uri: fallbackUri(),
+      parse: parseRatesJson,
+      client: client,
+    );

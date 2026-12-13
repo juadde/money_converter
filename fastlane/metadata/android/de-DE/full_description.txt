@@ -1,4 +1,4 @@
-Rechnen Sie Beträge zwischen 38 Währungen um – mit den offiziellen Referenzkursen der Europäischen Zentralbank (EZB).
+Rechnen Sie Beträge zwischen 39 Währungen um – mit den offiziellen Referenzkursen der Europäischen Zentralbank (EZB).
 
 LIVE-UMRECHNUNG
 Das Ergebnis erscheint während der Eingabe. Wählen Sie beide Währungen in einer durchsuchbaren Liste nach Code oder Name und tauschen Sie sie mit einem Tippen. Zuletzt verwendete Währungen stehen oben in der Liste, und der Betrag wird auch in sie umgerechnet angezeigt. Ein Tippen auf das Ergebnis kopiert es. Kopieren Sie einen Link zu einer Umrechnung, um sie zu teilen: Er öffnet die Web-App mit denselben Währungen und demselben Betrag.
@@ -11,6 +11,9 @@ Verfolgen Sie das gewählte Währungspaar über 1 Woche, 1 Monat oder 3 Monate. 
 
 WÄHRUNGEN MIT FESTEM EURO-KURS
 Zusätzlich zu den EZB-Währungen: Kap-Verde-Escudo, CFA-Franc (BCEAO und BEAC), Komoren-Franc, CFP-Franc, Konvertible Mark und São-toméischer Dobra, berechnet aus ihrem offiziellen festen Kurs zum Euro.
+
+KIRGISISCHER SOM
+Die EZB veröffentlicht den Som nicht: Die App nutzt den amtlichen Kurs der Nationalbank der Kirgisischen Republik.
 
 OFFLINE NUTZBAR
 Die zuletzt geladenen Kurse bleiben ohne Verbindung verfügbar.

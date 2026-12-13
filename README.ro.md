@@ -12,6 +12,7 @@ Aplicație Flutter: Android, iOS, macOS, web, Windows și Linux dintr-o singură
 
 - Conversie în timp real pe măsură ce tastezi, între toate valutele publicate de BCE (plus euro).
 - Valute cu paritate fixă față de euro, pe care BCE nu le publică: escudo capverdian (CVE), francii CFA (XOF, XAF), francul comorian (KMF), francul CFP (XPF), marca convertibilă bosniacă (BAM) și dobra (STN). Cursurile lor provin din paritatea oficială și din cursurile BCE ale zilei (`lib/models/euro_pegs.dart`).
+- Somul kârgâz (KGS), pe care BCE nu îl publică nici el și care nu este legat de euro: cursul oficial al Băncii Naționale a Republicii Kârgâze (`lib/models/nbkr.dart`).
 - Inversarea perechii, căutarea unei valute după cod sau după nume.
 - Valutele recente primele în listă, suma convertită și în fiecare, iar rezultatul se copiază cu o atingere.
 - Sumele cu separatori de mii (1.000 sau 1 000) sunt înțelese; valutele fără subdiviziuni (JPY, KRW, franci CFA…) sunt afișate fără zecimale.
@@ -30,6 +31,8 @@ Politica de confidențialitate (cerută de magazine): `site/privacy.html`, publi
 3. **Cache local**: ultimul răspuns, refolosit timp de o oră, apoi ca ultimă soluție când rețeaua nu este disponibilă.
 
 Serverul BCE nu trimite antet CORS, deci un browser nu îi poate citi XML-ul. De aceea versiunea web citește direct `rates.json` (aceeași origine).
+
+**Somul kârgâz**: workflow-ul `Scheduled` publică și `nbkr.json` (același format ca `rates.json`), valoarea euro în somi zi de zi după NBKR: din istoricul său `dailyeng.xls` (ultimele 100 de zile) și din tabelul zilei `daily.xml` (cel mai recent curs). Fiecare curs este datat cu ziua de la care se aplică. Fiecare build, inclusiv cel web, adaugă KGS din `nbkr.json` fiecărei zile din cursurile încărcate, cu cursul în vigoare în acea zi (`tool/nbkr_to_json.py`, `withCurrenciesFrom`). Dacă `nbkr.json` nu se poate descărca, KGS vine din cache, iar cursurile BCE se încarcă oricum. Aplicația nu contactează niciodată NBKR.
 
 URL-ul de rezervă se poate schimba la compilare:
 
