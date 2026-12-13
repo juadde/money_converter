@@ -12,6 +12,7 @@ Aplicație Flutter: Android, iOS, macOS, web, Windows și Linux dintr-o singură
 
 - Conversie în timp real pe măsură ce tastezi, între toate valutele publicate de BCE (plus euro).
 - Valute cu paritate fixă față de euro, pe care BCE nu le publică: escudo capverdian (CVE), francii CFA (XOF, XAF), francul comorian (KMF), francul CFP (XPF), marca convertibilă bosniacă (BAM) și dobra (STN). Cursurile lor provin din paritatea oficială și din cursurile BCE ale zilei (`lib/models/euro_pegs.dart`).
+- Somul kârgâz (KGS), pe care BCE nu îl publică nici el și care nu este legat de euro: cursul oficial al Băncii Naționale a Republicii Kârgâze (`lib/models/nbkr.dart`).
 - Inversarea perechii, căutarea unei valute după cod sau după nume.
 - Valutele recente primele în listă, suma convertită și în fiecare, iar rezultatul se copiază cu o atingere.
 - Sumele cu separatori de mii (1.000 sau 1 000) sunt înțelese; valutele fără subdiviziuni (JPY, KRW, franci CFA…) sunt afișate fără zecimale.
@@ -30,6 +31,8 @@ Politica de confidențialitate (cerută de magazine): `site/privacy.html`, publi
 3. **Cache local**: ultimul răspuns, refolosit timp de o oră, apoi ca ultimă soluție când rețeaua nu este disponibilă.
 
 Serverul BCE nu trimite antet CORS, deci un browser nu îi poate citi XML-ul. De aceea versiunea web citește direct `rates.json` (aceeași origine).
+
+**Somul kârgâz**: NBKR publică în fiecare zi lucrătoare valoarea euro în somi (`https://www.nbkr.kg/XML/daily.xml`, curs datat cu ziua de la care se aplică). Fluxul său conține doar tabelul zilei, așa că `tool/nbkr_to_json.py` adaugă KGS fiecărei zile din `rates.json` cu cursul în vigoare în acea zi și păstrează cursurile anterioare în `"nbkr"`, citindu-le din `rates.json` deja publicat. Aplicațiile care citesc BCE direct iau KGS din `rates.json` (sau din cache); dacă nu se poate descărca, cursurile BCE se încarcă oricum.
 
 URL-ul de rezervă se poate schimba la compilare:
 

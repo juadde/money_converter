@@ -1,4 +1,4 @@
-Konvertuokite bet kokią sumą tarp 38 valiutų pagal oficialius Europos Centrinio Banko (ECB) orientacinius kursus.
+Konvertuokite bet kokią sumą tarp 39 valiutų pagal oficialius Europos Centrinio Banko (ECB) orientacinius kursus.
 
 KONVERTAVIMAS REALIUOJU LAIKU
 Rezultatas rodomas jums vedant sumą. Pasirinkite abi valiutas sąraše, ieškodami pagal kodą ar pavadinimą, ir sukeiskite jas vienu prisilietimu. Naujausios valiutos rodomos sąrašo viršuje, o suma taip pat parodoma perskaičiuota į kiekvieną iš jų. Palietus rezultatą, jis nukopijuojamas. Nukopijuokite nuorodą į konvertavimą, kad juo pasidalytumėte: ji atveria žiniatinklio programą su tomis pačiomis valiutomis ir suma.
@@ -11,6 +11,9 @@ Peržiūrėkite pasirinktos poros kitimą per 1 savaitę, 1 mėnesį ar 3 mėnes
 
 VALIUTOS SU FIKSUOTU KURSU EURO ATŽVILGIU
 Be ECB valiutų: Žaliojo Kyšulio eskudas, CFA frankai (BCEAO ir BEAC), Komorų frankas, CFP frankas, Bosnijos ir Hercegovinos konvertuojamoji markė ir San Tomė ir Prinsipės dobra, apskaičiuojamos pagal oficialų fiksuotą kursą euro atžvilgiu.
+
+KIRGIZIJOS SOMAS
+ECB somo kurso neskelbia: programa naudoja oficialų Kirgizijos Respublikos nacionalinio banko kursą.
 
 VEIKIA BE RYŠIO
 Paskutiniai atsisiųsti kursai lieka prieinami ir be interneto ryšio.

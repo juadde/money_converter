@@ -1,4 +1,4 @@
-Convert any amount between 38 currencies with the official reference rates of the European Central Bank (ECB).
+Convert any amount between 39 currencies with the official reference rates of the European Central Bank (ECB).
 
 LIVE CONVERSION
 The result appears as you type. Pick both currencies from a searchable list, by code or by name, and swap them in one tap. Recently used currencies come first in the list, and the amount is also shown converted into them. Tap the result to copy it. Copy a link to a conversion to share it: it opens the web app on the same currencies and amount.
@@ -11,6 +11,9 @@ See how the selected pair moved over 1 week, 1 month or 3 months. Touch the char
 
 CURRENCIES PEGGED TO THE EURO
 On top of the ECB currencies: Cape Verdean escudo, CFA francs (WAEMU and CEMAC), Comorian franc, CFP franc, Bosnia-Herzegovina convertible mark and São Tomé and Príncipe dobra, computed from their official parity with the euro.
+
+KYRGYZSTANI SOM
+The ECB does not publish the som: the app takes the official rate of the National Bank of the Kyrgyz Republic.
 
 WORKS OFFLINE
 The last downloaded rates stay available without a connection.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<CurrencyRates Name="Daily Exchange Rates" Date="14.11.2026">
+<Currency ISOCode="USD">
+<Nominal>1</Nominal>
+<Value>87,4500</Value>
+</Currency>
+<Currency ISOCode="EUR">
+<Nominal>1</Nominal>
+<Value>96,6905</Value>
+</Currency>
+<Currency ISOCode="RUB">
+<Nominal>1</Nominal>
+<Value>1,0535</Value>
+</Currency>
+</CurrencyRates>

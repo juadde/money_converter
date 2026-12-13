@@ -12,6 +12,7 @@ Aplikacja Flutter: Android, iOS, macOS, web, Windows i Linux z jednego kodu źr�
 
 - Przeliczanie na bieżąco podczas wpisywania, między wszystkimi walutami publikowanymi przez EBC (plus euro).
 - Waluty o stałym kursie do euro, których EBC nie publikuje: escudo Zielonego Przylądka (CVE), franki CFA (XOF, XAF), frank Komorów (KMF), frank CFP (XPF), marka zamienna Bośni i Hercegowiny (BAM) i dobra (STN). Ich kursy wynikają z oficjalnego parytetu i kursów EBC z danego dnia (`lib/models/euro_pegs.dart`).
+- Som kirgiski (KGS), którego EBC również nie publikuje i który nie jest powiązany z euro: oficjalny kurs Narodowego Banku Republiki Kirgiskiej (`lib/models/nbkr.dart`).
 - Zamiana pary, wyszukiwanie waluty po kodzie lub nazwie.
 - Ostatnio używane waluty na początku listy, kwota przeliczona także na każdą z nich, kopiowanie wyniku jednym dotknięciem.
 - Kwoty z separatorami tysięcy (1 000 lub 1.000) są rozumiane; waluty bez groszy (JPY, KRW, franki CFA…) pokazywane bez miejsc po przecinku.
@@ -30,6 +31,8 @@ Polityka prywatności (wymagana przez sklepy): `site/privacy.html`, opublikowana
 3. **Lokalna pamięć podręczna**: ostatnia odpowiedź, używana ponownie przez godzinę, a potem w ostateczności, gdy brak sieci.
 
 Serwer EBC nie wysyła nagłówka CORS, więc przeglądarka nie może odczytać jego XML. Wersja web czyta więc bezpośrednio `rates.json` (to samo źródło).
+
+**Som kirgiski**: NBKR publikuje w każdy dzień roboczy wartość euro w somach (`https://www.nbkr.kg/XML/daily.xml`, kurs z datą dnia, od którego obowiązuje). Jego kanał zawiera tylko bieżącą tabelę, więc `tool/nbkr_to_json.py` dodaje KGS do każdego dnia `rates.json` z kursem obowiązującym tego dnia i zachowuje wcześniejsze kursy w `"nbkr"`, odczytując je z `rates.json` już dostępnego online. Aplikacje czytające EBC bezpośrednio biorą KGS z `rates.json` (lub z pamięci podręcznej); jeśli nie da się go pobrać, kursy EBC i tak się wczytują.
 
 Zapasowy adres URL można zmienić przy kompilacji:
 

@@ -157,10 +157,12 @@ jobs:
       # Covered lines per file, least covered first, in the job summary.
       - name: Test coverage
         run: python3 tool/coverage_summary.py coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
-      - name: ECB to JSON script
+      - name: ECB and NBKR to JSON scripts
         run: |
           python3 tool/ecb_to_json.py --input test/fixtures/eurofxref-hist-sample.xml --output /tmp/rates.json
           python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert len(d['days']) == 3, d"
+          python3 tool/nbkr_to_json.py --rates /tmp/rates.json --input test/fixtures/nbkr-daily-sample.xml
+          python3 -c "import json; d = json.load(open('/tmp/rates.json')); assert d['days'][0]['rates']['KGS'] > 0, d"
       - name: Store listing texts and graphics
         run: python3 tool/check_store_metadata.py
       - name: Unit tests of the tool scripts
@@ -569,6 +571,7 @@ jobs:
       - name: Screenshots
         run: |
           python3 tool/ecb_to_json.py --output screenshots/rates.json
+          python3 tool/nbkr_to_json.py --rates screenshots/rates.json
           flutter test --update-goldens screenshots/
           ls fastlane/metadata/android/*/images/phoneScreenshots/
       - name: Microsoft Store listing folder (texts, screenshots, logos)

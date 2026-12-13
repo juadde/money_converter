@@ -21,6 +21,39 @@ class DailyRates {
   }
 }
 
+/// [days] with the [currencies] they lack taken from [extra]: each day gets
+/// the value of the latest day of [extra] on or before it. Used to add the
+/// NBKR currencies of the GitHub copy to the rates read from the ECB.
+List<DailyRates> withCurrenciesFrom(
+  List<DailyRates> days,
+  List<DailyRates> extra,
+  Set<String> currencies,
+) {
+  final oldestFirst = [...extra]..sort((a, b) => a.date.compareTo(b.date));
+  return [
+    for (final day in days) _completed(day, oldestFirst, currencies),
+  ];
+}
+
+DailyRates _completed(
+  DailyRates day,
+  List<DailyRates> oldestFirst,
+  Set<String> currencies,
+) {
+  final added = <String, double>{};
+  for (final currency in currencies) {
+    if (day.rates.containsKey(currency)) continue;
+    double? value;
+    for (final other in oldestFirst) {
+      if (other.date.isAfter(day.date)) break;
+      value = other.rates[currency] ?? value;
+    }
+    if (value != null) added[currency] = value;
+  }
+  if (added.isEmpty) return day;
+  return DailyRates(date: day.date, rates: {...day.rates, ...added});
+}
+
 class RatePoint {
   const RatePoint(this.date, this.value);
 

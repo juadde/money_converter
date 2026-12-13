@@ -31,9 +31,12 @@ final httpClientProvider = Provider<http.Client>((ref) {
 });
 
 final ratesRepositoryProvider = Provider<RatesRepository>((ref) {
+  final client = ref.watch(httpClientProvider);
   return RatesRepository(
-    sources: defaultSources(ref.watch(httpClientProvider)),
+    sources: defaultSources(client),
     cache: RatesCache(ref.watch(sharedPreferencesProvider)),
+    supplement: defaultSupplement(client),
+    supplementCurrencies: supplementCurrencies,
   );
 });
 

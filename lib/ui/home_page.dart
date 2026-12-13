@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/conversion_link.dart';
 import '../l10n/app_strings.dart';
 import '../models/euro_pegs.dart';
+import '../models/nbkr.dart';
 import '../models/rates.dart';
 import '../state/providers.dart';
 import 'address_bar.dart';
@@ -290,6 +291,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                       formatParity(euroPegs[code]!, locale),
                     ),
                     key: Key('parity-$code'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ] else if (isFromNbkr(code)) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    strings.nbkrNote(code),
+                    key: Key('nbkr-$code'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

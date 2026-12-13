@@ -12,6 +12,7 @@ Aplicación Flutter: Android, iOS, macOS, web, Windows y Linux con una única ba
 
 - Conversión al instante mientras se escribe, entre todas las divisas publicadas por el BCE (más el euro).
 - Divisas con paridad fija con el euro, que el BCE no publica: escudo caboverdiano (CVE), francos CFA (XOF, XAF), franco comorense (KMF), franco CFP (XPF), marco convertible de Bosnia y Herzegovina (BAM) y dobra (STN). Sus tipos se obtienen de la paridad oficial y de los tipos del BCE del día (`lib/models/euro_pegs.dart`).
+- Som kirguís (KGS), que el BCE tampoco publica y que no está vinculado al euro: tipo oficial del Banco Nacional de la República Kirguisa (`lib/models/nbkr.dart`).
 - Intercambio del par, búsqueda de divisas por código o por nombre.
 - Divisas recientes primero en la lista, importe también convertido a cada una, y copia del resultado con un toque.
 - Se entienden los importes con separadores de miles (1.000 o 1 000); las divisas sin céntimos (JPY, KRW, francos CFA…) se muestran sin decimales.
@@ -30,6 +31,8 @@ Política de privacidad (exigida por las tiendas): `site/privacy.html`, publicad
 3. **Caché local**: la última respuesta, reutilizada durante una hora y después como último recurso si no hay red.
 
 El servidor del BCE no envía cabecera CORS, así que un navegador no puede leer su XML. Por eso la versión web lee directamente `rates.json` (mismo origen).
+
+**Som kirguís**: el NBKR publica cada día hábil el valor del euro en soms (`https://www.nbkr.kg/XML/daily.xml`, tipo fechado el día en que se aplica). Su feed solo contiene la tabla del día, así que `tool/nbkr_to_json.py` añade el KGS a cada día de `rates.json` con el tipo vigente ese día y conserva los tipos anteriores en `"nbkr"`, leyéndolos del `rates.json` ya publicado. Las apps que leen el BCE directamente toman el KGS de `rates.json` (o de la caché); si no se puede descargar, los tipos del BCE se cargan igualmente.
 
 La URL de respaldo se puede cambiar al compilar:
 

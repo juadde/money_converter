@@ -12,6 +12,7 @@ kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 
 - Konvertavimas realiuoju laiku vedant sumą, tarp visų ECB skelbiamų valiutų (ir euro).
 - Valiutos su fiksuotu kursu euro atžvilgiu, kurių ECB neskelbia: Žaliojo Kyšulio eskudas (CVE), CFA frankai (XOF, XAF), Komorų frankas (KMF), CFP frankas (XPF), Bosnijos ir Hercegovinos konvertuojamoji markė (BAM) ir dobra (STN). Jų kursai apskaičiuojami pagal oficialų paritetą ir tos dienos ECB kursus (`lib/models/euro_pegs.dart`).
+- Kirgizijos somas (KGS), kurio ECB taip pat neskelbia ir kuris nesusietas su euru: oficialus Kirgizijos Respublikos nacionalinio banko kursas (`lib/models/nbkr.dart`).
 - Poros sukeitimas, valiutos paieška pagal kodą ar pavadinimą.
 - Naujausios valiutos sąrašo viršuje, suma perskaičiuojama ir į jas, o rezultatas nukopijuojamas vienu palietimu.
 - Suprantamos sumos su tūkstančių skyrikliais (1 000 arba 1.000); valiutos be centų (JPY, KRW, CFA frankai…) rodomos be dešimtainių.
@@ -30,6 +31,8 @@ Privatumo politika (reikalaujama parduotuvių): `site/privacy.html`, paskelbta a
 3. **Vietinė talpykla**: paskutinis atsakymas, naudojamas valandą, o vėliau kaip paskutinė išeitis, kai nėra ryšio.
 
 ECB serveris nesiunčia CORS antraštės, todėl naršyklė negali perskaityti jo XML. Dėl to žiniatinklio versija tiesiogiai skaito `rates.json` (ta pati kilmė).
+
+**Kirgizijos somas**: NBKR kiekvieną darbo dieną skelbia euro vertę somais (`https://www.nbkr.kg/XML/daily.xml`, kursas pažymėtas diena, nuo kurios jis galioja). Jo sraute yra tik dienos lentelė, todėl `tool/nbkr_to_json.py` kiekvienai `rates.json` dienai prideda tą dieną galiojusį KGS kursą, o ankstesnius kursus saugo `"nbkr"` dalyje, nuskaitydamas juos iš jau paskelbto `rates.json`. Programos, skaitančios ECB tiesiogiai, KGS ima iš `rates.json` (arba iš talpyklos); jei jo atsisiųsti nepavyksta, ECB kursai vis tiek įkeliami.
 
 Atsarginį URL galima pakeisti kompiliuojant:
 

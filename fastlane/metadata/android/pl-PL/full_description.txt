@@ -1,4 +1,4 @@
-Przeliczaj dowolne kwoty między 38 walutami po oficjalnych kursach referencyjnych Europejskiego Banku Centralnego (EBC).
+Przeliczaj dowolne kwoty między 39 walutami po oficjalnych kursach referencyjnych Europejskiego Banku Centralnego (EBC).
 
 PRZELICZANIE NA BIEŻĄCO
 Wynik pojawia się podczas wpisywania. Wybierz obie waluty z listy z wyszukiwaniem po kodzie lub nazwie i zamień je jednym dotknięciem. Ostatnio używane waluty są na początku listy, a kwota jest też pokazana po przeliczeniu na każdą z nich. Dotknięcie wyniku kopiuje go. Skopiuj link do przeliczenia, aby je udostępnić: otwiera aplikację web z tymi samymi walutami i kwotą.
@@ -11,6 +11,9 @@ Sprawdź, jak zmieniała się wybrana para w ciągu 1 tygodnia, 1 miesiąca lub 
 
 WALUTY O STAŁYM KURSIE DO EURO
 Oprócz walut EBC: escudo Zielonego Przylądka, franki CFA (BCEAO i BEAC), frank Komorów, frank CFP, marka zamienna Bośni i Hercegowiny oraz dobra Wysp Świętego Tomasza i Książęcej, obliczane na podstawie oficjalnego stałego kursu do euro.
+
+SOM KIRGISKI
+EBC nie publikuje kursu soma: aplikacja korzysta z oficjalnego kursu Narodowego Banku Republiki Kirgiskiej.
 
 DZIAŁA OFFLINE
 Ostatnio pobrane kursy są dostępne bez połączenia.

@@ -12,6 +12,7 @@ App Flutter: Android, iOS, macOS, web, Windows e Linux con un unico codice sorge
 
 - Conversione istantanea durante la digitazione, tra tutte le valute pubblicate dalla BCE (più l'euro).
 - Valute a parità fissa con l'euro, che la BCE non pubblica: escudo capoverdiano (CVE), franchi CFA (XOF, XAF), franco delle Comore (KMF), franco CFP (XPF), marco convertibile bosniaco (BAM) e dobra (STN). I loro tassi derivano dalla parità ufficiale e dai tassi BCE del giorno (`lib/models/euro_pegs.dart`).
+- Som kirghiso (KGS), che neanche la BCE pubblica e che non è legato all'euro: tasso ufficiale della Banca nazionale della Repubblica del Kirghizistan (`lib/models/nbkr.dart`).
 - Inversione della coppia, ricerca di una valuta per codice o per nome.
 - Valute recenti in cima all'elenco, importo convertito anche in ciascuna, e copia del risultato con un tocco.
 - Importi con separatori delle migliaia (1.000 o 1 000) compresi; valute senza centesimi (JPY, KRW, franchi CFA…) mostrate senza decimali.
@@ -30,6 +31,8 @@ Informativa sulla privacy (richiesta dagli store): `site/privacy.html`, pubblica
 3. **Cache locale**: l'ultima risposta, riutilizzata per un'ora e poi come ultima risorsa se la rete non è disponibile.
 
 Il server della BCE non invia l'intestazione CORS, quindi un browser non può leggerne l'XML. La versione web legge perciò direttamente `rates.json` (stessa origine).
+
+**Som kirghiso**: la NBKR pubblica ogni giorno lavorativo il valore dell'euro in som (`https://www.nbkr.kg/XML/daily.xml`, tasso datato al giorno da cui si applica). Il suo feed contiene solo la tabella del giorno, quindi `tool/nbkr_to_json.py` aggiunge il KGS a ogni giorno di `rates.json` con il tasso in vigore quel giorno e conserva i tassi precedenti in `"nbkr"`, rileggendoli dal `rates.json` già online. Le app che leggono la BCE direttamente prendono il KGS da `rates.json` (o dalla cache); se non si scarica, i tassi della BCE si caricano comunque.
 
 L'URL di riserva si può cambiare in fase di build:
 

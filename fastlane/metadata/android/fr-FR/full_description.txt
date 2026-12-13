@@ -1,4 +1,4 @@
-Convertissez un montant entre 38 devises avec les taux de référence officiels de la Banque centrale européenne (BCE).
+Convertissez un montant entre 39 devises avec les taux de référence officiels de la Banque centrale européenne (BCE).
 
 CONVERSION EN DIRECT
 Le résultat s'affiche pendant que vous tapez. Choisissez les deux devises dans une liste avec recherche par code ou par nom, et inversez-les d'un geste. Les devises récentes arrivent en tête de liste, et le montant est aussi affiché converti dans chacune. Un appui sur le résultat le copie. Copiez un lien vers une conversion pour la partager : il ouvre l'app web sur les mêmes devises et le même montant.
@@ -11,6 +11,9 @@ Visualisez l'évolution de la paire choisie sur 1 semaine, 1 mois ou 3 mois. Tou
 
 MONNAIES À PARITÉ FIXE
 En plus des devises publiées par la BCE : escudo cap-verdien, francs CFA (UEMOA et CEMAC), franc comorien, franc pacifique, mark convertible bosnien et dobra de Sao Tomé-et-Principe, calculés à partir de leur parité officielle avec l'euro.
+
+SOM KIRGHIZE
+La BCE ne publie pas le som : l'application prend le taux officiel de la Banque nationale de la République kirghize.
 
 HORS LIGNE
 Les derniers taux téléchargés restent disponibles sans connexion.

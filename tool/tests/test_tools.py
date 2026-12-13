@@ -23,9 +23,71 @@ import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
 import msstore_listing  # noqa: E402
 import msstore_submit  # noqa: E402
+import nbkr_to_json  # noqa: E402
 import play_release  # noqa: E402
 import record_channels  # noqa: E402
 import snap_promote  # noqa: E402
+
+
+
+class NbkrToJsonTest(unittest.TestCase):
+    FIXTURE = TOOL.parent / "test" / "fixtures" / "nbkr-daily-sample.xml"
+
+    def document(self):
+        return {"source": "ECB", "days": [
+            {"date": "2026-11-13", "rates": {"USD": 1.16}},
+            {"date": "2026-11-12", "rates": {"USD": 1.17}},
+            {"date": "2026-11-11", "rates": {"USD": 1.18}},
+        ]}
+
+    def test_parse_reads_the_euro_with_a_comma(self):
+        date, value = nbkr_to_json.parse(self.FIXTURE.read_bytes())
+        self.assertEqual(date, "2026-11-14")
+        self.assertAlmostEqual(value, 96.6905)
+
+    def test_parse_without_euro_fails(self):
+        xml = b'<CurrencyRates Date="14.11.2026"><Currency ISOCode="USD"><Nominal>1</Nominal><Value>87,45</Value></Currency></CurrencyRates>'
+        with self.assertRaises(ValueError):
+            nbkr_to_json.parse(xml)
+
+    def test_each_day_gets_the_rate_in_force(self):
+        observations = {"2026-11-11": 98.3635, "2026-11-12": 97.4888, "2026-11-14": 96.6905}
+        days = nbkr_to_json.merge(self.document(), observations)["days"]
+        self.assertEqual([d["rates"].get("KGS") for d in days], [97.4888, 97.4888, 98.3635])
+
+    def test_first_run_gives_the_latest_day_the_only_rate(self):
+        document = nbkr_to_json.merge(self.document(), {"2026-11-14": 96.6905})
+        self.assertEqual([d["rates"].get("KGS") for d in document["days"]], [96.6905, None, None])
+        self.assertEqual(document["nbkr"], {"KGS": [{"date": "2026-11-14", "perEuro": 96.6905}]})
+
+    def test_observations_survive_a_deployment(self):
+        first = nbkr_to_json.merge(self.document(), {"2026-11-12": 97.4888})
+        again = nbkr_to_json.previous_observations(json.loads(json.dumps(first)))
+        self.assertEqual(again, {"2026-11-12": 97.4888})
+        self.assertEqual(nbkr_to_json.previous_observations({"days": []}), {})
+        self.assertEqual(nbkr_to_json.previous_observations(None), {})
+
+    def test_old_observations_are_dropped(self):
+        observations = {f"2026-01-{d:02d}": 90.0 + d for d in range(1, 32)}
+        observations.update({f"2026-{m:02d}-{d:02d}": 95.0 for m in range(2, 8) for d in range(1, 29)})
+        kept = nbkr_to_json.merge(self.document(), observations)["nbkr"]["KGS"]
+        self.assertEqual(len(kept), nbkr_to_json.MAX_OBSERVATIONS)
+        self.assertEqual(kept[-1]["date"], "2026-07-28")
+
+    def test_command_line_keeps_the_ecb_rates_when_nbkr_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rates = pathlib.Path(tmp) / "rates.json"
+            previous = pathlib.Path(tmp) / "previous.json"
+            rates.write_text(json.dumps(self.document()))
+            previous.write_text(json.dumps({"nbkr": {"KGS": [{"date": "2026-11-10", "perEuro": 99.0}]}}))
+            subprocess.run(
+                [sys.executable, str(TOOL / "nbkr_to_json.py"), "--rates", str(rates),
+                 "--input", str(pathlib.Path(tmp) / "missing.xml"), "--previous", str(previous)],
+                check=True, capture_output=True,
+            )
+            days = json.loads(rates.read_text())["days"]
+            self.assertEqual([d["rates"]["KGS"] for d in days], [99.0, 99.0, 99.0])
+            self.assertEqual(days[0]["rates"]["USD"], 1.16)
 
 
 class MsstoreSubmitTest(unittest.TestCase):

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import '../models/nbkr.dart';
 import 'ecb_parser.dart';
 import 'rates_json.dart';
 import 'rates_source.dart';
@@ -13,7 +14,7 @@ final ecbHistoryUri = Uri.parse(
   'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml',
 );
 
-/// JSON copy of the ECB feed, rebuilt every working day by the `Scheduled`
+/// JSON copy of the ECB feed, with the NBKR currencies, rebuilt every working day by the `Scheduled`
 /// GitHub workflow and served by GitHub Pages next to the web app.
 const defaultFallbackUrl = 'https://juadde.github.io/money_converter/rates.json';
 
@@ -39,10 +40,20 @@ List<RatesSource> defaultSources(http.Client client) => [
           parse: parseEcbXml,
           client: client,
         ),
-      HttpRatesSource(
-        id: githubOrigin,
-        uri: fallbackUri(),
-        parse: parseRatesJson,
-        client: client,
-      ),
+      _githubSource(client),
     ];
+
+/// Where the apps that read the ECB directly find the NBKR currencies: the
+/// GitHub copy, which has them. The web build already reads that copy.
+RatesSource? defaultSupplement(http.Client client) =>
+    kIsWeb ? null : _githubSource(client);
+
+/// Currencies to take from [defaultSupplement] when the source lacks them.
+const supplementCurrencies = nbkrCurrencies;
+
+RatesSource _githubSource(http.Client client) => HttpRatesSource(
+      id: githubOrigin,
+      uri: fallbackUri(),
+      parse: parseRatesJson,
+      client: client,
+    );

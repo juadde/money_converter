@@ -13,7 +13,9 @@ name: GitHub Pages
 # preprod and alpha one); a level nothing reached yet serves the edge build.
 # To roll a level back, delete its newer tags. Each build comes with its
 # SBOM and the ECB rates of the day (rates.json, also the fallback data
-# source of the apps); the privacy policy is at the root.
+# source of the apps), completed with the Kyrgyzstani som of the National
+# Bank of the Kyrgyz Republic (tool/nbkr_to_json.py, which keeps its earlier
+# rates from the rates.json already online); the privacy policy is at the root.
 #
 # Called by the pipeline (ci.yml, new edge build), the Promote workflow
 # (web target) and the Scheduled workflow (fresh rates every working day).
@@ -102,6 +104,8 @@ jobs:
           done
           cp site/privacy.html public/privacy.html
           python3 tool/ecb_to_json.py --output public/rates.json
+          python3 tool/nbkr_to_json.py --rates public/rates.json \
+            --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/$repo/rates.json"
           for level in preprod alpha edge; do
             cp public/rates.json "public/$level/rates.json"
           done

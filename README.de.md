@@ -12,6 +12,7 @@ Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Code
 
 - Live-Umrechnung während der Eingabe zwischen allen von der EZB veröffentlichten Währungen (plus Euro).
 - Währungen mit festem Kurs zum Euro, die die EZB nicht veröffentlicht: Kap-Verde-Escudo (CVE), CFA-Franc (XOF, XAF), Komoren-Franc (KMF), CFP-Franc (XPF), Konvertible Mark (BAM) und Dobra (STN). Ihre Kurse ergeben sich aus der offiziellen Parität und den EZB-Kursen des Tages (`lib/models/euro_pegs.dart`).
+- Kirgisischer Som (KGS), den die EZB ebenfalls nicht veröffentlicht und der nicht an den Euro gebunden ist: amtlicher Kurs der Nationalbank der Kirgisischen Republik (`lib/models/nbkr.dart`).
 - Währungspaar tauschen, Währung nach Code oder Name suchen.
 - Zuletzt verwendete Währungen oben in der Liste, Betrag auch in sie umgerechnet, Ergebnis mit einem Tippen kopieren.
 - Beträge mit Tausendertrennzeichen (1.000 oder 1 000) werden verstanden; Währungen ohne Untereinheit (JPY, KRW, CFA-Franc…) ohne Nachkommastellen.
@@ -30,6 +31,8 @@ Datenschutzerklärung (von den Stores verlangt): `site/privacy.html`, veröffent
 3. **Lokaler Cache**: die letzte Antwort, eine Stunde lang wiederverwendet, danach als letzter Ausweg, wenn kein Netz verfügbar ist.
 
 Der EZB-Server sendet keinen CORS-Header, daher kann ein Browser das XML nicht lesen. Die Web-Version liest deshalb direkt `rates.json` (gleicher Ursprung).
+
+**Kirgisischer Som**: Die NBKR veröffentlicht an jedem Arbeitstag den Wert des Euro in Som (`https://www.nbkr.kg/XML/daily.xml`, Kurs mit dem Datum, ab dem er gilt). Ihr Feed enthält nur die aktuelle Tabelle, daher fügt `tool/nbkr_to_json.py` jedem Tag von `rates.json` den an diesem Tag gültigen KGS-Kurs hinzu und bewahrt die früheren Kurse unter `"nbkr"` auf, die es aus der bereits veröffentlichten `rates.json` liest. Die Apps, die die EZB direkt lesen, nehmen KGS aus `rates.json` (oder aus dem Cache); ist sie nicht erreichbar, werden die EZB-Kurse trotzdem geladen.
 
 Die Ersatz-URL lässt sich beim Build ändern:
 

@@ -4,6 +4,7 @@
 // real ECB rates of the day.
 //
 //   python3 tool/ecb_to_json.py --output screenshots/rates.json
+//   python3 tool/nbkr_to_json.py --rates screenshots/rates.json
 //   flutter test --update-goldens screenshots/
 //
 // Writes, per listing language, 4 phone screenshots (1080 x 1920) into
