@@ -164,7 +164,9 @@ def main():
     rates = {}
     if not args.no_xls:
         try:
-            rates.update(read_xls(_read(args.xls)))
+            history = read_xls(_read(args.xls))
+            rates.update(history)
+            print(f"NBKR history: {len(history)} days, {min(history)} to {max(history)}")
         except Exception as error:
             print(f"::warning::NBKR history unavailable ({error})")
     try:

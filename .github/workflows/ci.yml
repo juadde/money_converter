@@ -169,7 +169,16 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tool/requirements.txt
-          "$RUNNER_TEMP/venv/bin/python" tool/nbkr_to_json.py --output "$RUNNER_TEMP/nbkr.json"
+          curl -sSfL -o "$RUNNER_TEMP/dailyeng.xls" https://www.nbkr.kg/EXCEL/dailyeng.xls
+          "$RUNNER_TEMP/venv/bin/python" - "$RUNNER_TEMP/dailyeng.xls" <<'PY'
+          import sys, xlrd
+          book = xlrd.open_workbook(sys.argv[1])
+          for sheet in book.sheets():
+              print(f"sheet {sheet.name!r}: {sheet.nrows} rows")
+              for r in list(range(min(12, sheet.nrows))) + list(range(max(12, sheet.nrows - 3), sheet.nrows)):
+                  print(r, [(c.ctype, c.value) for c in sheet.row(r)])
+          PY
+          "$RUNNER_TEMP/venv/bin/python" tool/nbkr_to_json.py --output "$RUNNER_TEMP/nbkr.json" --xls "$RUNNER_TEMP/dailyeng.xls"
           python3 -c "import json, sys; d = json.load(open(sys.argv[1]))['days']; print(len(d), 'days:', d[0], '...', d[-1])" "$RUNNER_TEMP/nbkr.json"
       - name: Store listing texts and graphics
         run: python3 tool/check_store_metadata.py
