@@ -59,6 +59,20 @@ class NbkrToJsonTest(unittest.TestCase):
             datetime.date(2026, 11, 12): 97.4888,
         })
 
+    def test_parse_sheets_merges_the_years(self):
+        footer = [["* - rate will act since indicated dates", ""]]
+        sheets = [
+            [["date*", "USD"], [datetime.date(2011, 12, 31), 46.48]] + footer,
+            [["date*", "USD", "EUR"], [datetime.date(2025, 12, 31), 87.44, 102.6]] + footer,
+            [["date*", "USD", "EUR"], [datetime.date(2026, 1, 1), 87.44, 102.5188]] + footer,
+        ]
+        self.assertEqual(nbkr_to_json.parse_sheets(sheets), {
+            datetime.date(2025, 12, 31): 102.6,
+            datetime.date(2026, 1, 1): 102.5188,
+        })
+        with self.assertRaises(ValueError):
+            nbkr_to_json.parse_sheets([sheets[0]])
+
     def test_parse_rows_without_euro_fails(self):
         with self.assertRaises(ValueError):
             nbkr_to_json.parse_rows([["Date", "USD"], ["13.11.2026", 87.45]])

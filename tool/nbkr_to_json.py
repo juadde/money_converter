@@ -3,8 +3,8 @@
 
 The ECB does not publish the som. Its official rate comes from the National
 Bank of the Kyrgyz Republic (NBKR):
-- dailyeng.xls, the history of its daily rates (EUR since 2012), gives the
-  last months;
+- dailyeng.xls, the history of its daily rates (one sheet per year, EUR
+  since 2012, a rate for every calendar day), gives the last months;
 - daily.xml, its current table, gives the newest rate, in case the Excel
   file is updated later.
 
@@ -110,11 +110,26 @@ def parse_rows(rows):
     raise ValueError("No EUR column in the NBKR history")
 
 
+def parse_sheets(sheets):
+    """{date: KGS for 1 EUR} from every sheet (one per year; the first
+    years have no EUR column)."""
+    rates = {}
+    for rows in sheets:
+        try:
+            rates.update(parse_rows(rows))
+        except ValueError:
+            continue
+    if not rates:
+        raise ValueError("No EUR column in the NBKR history")
+    return rates
+
+
 def read_xls(xls_bytes):
-    """Rows of every sheet of the Excel history, dates as datetime.date."""
+    """Rates of the Excel history, read with xlrd (dates as datetime.date)."""
     import xlrd  # Only needed for the Excel file.
 
     book = xlrd.open_workbook(file_contents=xls_bytes)
+    sheets = []
     for sheet in book.sheets():
         rows = []
         for r in range(sheet.nrows):
@@ -125,11 +140,8 @@ def read_xls(xls_bytes):
                 else:
                     row.append(cell.value)
             rows.append(row)
-        try:
-            return parse_rows(rows)
-        except ValueError:
-            continue
-    raise ValueError("No EUR column in the NBKR history")
+        sheets.append(rows)
+    return parse_sheets(sheets)
 
 
 def document(rates):
