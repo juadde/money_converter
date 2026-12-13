@@ -24,7 +24,9 @@ The Store accepts one pending submission per app. When one is already
 pending (in certification, being published, failed and left pending, or a
 draft opened in Partner Center), nothing is sent: `result=skipped` and the
 reason go to $GITHUB_OUTPUT, so the pipeline opens an issue instead of
-failing. Otherwise `result=published`.
+failing. Otherwise `result=published`. In a package flight, a draft
+(PendingCommit) is deleted and replaced: a flight holds only the package of
+the pipeline, and Partner Center does not always show its drafts.
 
 Environment: TENANT_ID, CLIENT_ID, CLIENT_SECRET (Microsoft Entra ID app
 with the Manager role in Partner Center), PRODUCT_ID (Store ID).
@@ -79,6 +81,11 @@ def decide(status):
                       "not sent (it would replace the draft). Submit or delete the draft "
                       "in Partner Center; the next run then sends a new one.")
     return True, f"The pending Microsoft Store submission is in state {status}: not sent."
+
+
+def replaces_draft(status, flight):
+    """Whether the pending submission is a flight draft to delete and replace."""
+    return flight and status == "PendingCommit"
 
 
 class Api:
@@ -310,6 +317,12 @@ def main():
     status = None
     if pending:
         status = api.call("GET", f"{base}/submissions/{pending['id']}").get("status") or "unknown"
+    if replaces_draft(status, bool(args.flight)):
+        api.call("DELETE", f"{base}/submissions/{pending['id']}")
+        text = f"Draft submission {pending['id']} of the flight deleted: replaced by this build."
+        print(f"::notice::{text}")
+        summary(text)
+        status = None
     skip, message = decide(status)
     if skip:
         print(f"::warning::{message}")

@@ -29,6 +29,12 @@ import snap_promote  # noqa: E402
 
 
 class MsstoreSubmitTest(unittest.TestCase):
+    def test_replaces_draft(self):
+        self.assertTrue(msstore_submit.replaces_draft("PendingCommit", True))
+        self.assertFalse(msstore_submit.replaces_draft("PendingCommit", False))
+        self.assertFalse(msstore_submit.replaces_draft("Certification", True))
+        self.assertFalse(msstore_submit.replaces_draft(None, True))
+
     def test_decide(self):
         self.assertFalse(msstore_submit.decide(None)[0])
         for status in ("Certification", "PendingCommit", "CertificationFailed", "Weird"):
