@@ -25,8 +25,10 @@ pending (in certification, being published, failed and left pending, or a
 draft opened in Partner Center), nothing is sent: `result=skipped` and the
 reason go to $GITHUB_OUTPUT, so the pipeline opens an issue instead of
 failing. Otherwise `result=published`. In a package flight, a draft
-(PendingCommit) is deleted and replaced: a flight holds only the package of
-the pipeline, and Partner Center does not always show its drafts.
+(PendingCommit) left by the API is deleted and replaced: a flight holds only
+the package of the pipeline. A draft opened in Partner Center (it opens one
+when a flight is created) cannot be replaced by the API: result=skipped, with
+the link to it.
 
 Environment: TENANT_ID, CLIENT_ID, CLIENT_SECRET (Microsoft Entra ID app
 with the Manager role in Partner Center), PRODUCT_ID (Store ID).
@@ -83,6 +85,16 @@ def decide(status):
     return True, f"The pending Microsoft Store submission is in state {status}: not sent."
 
 
+def manual_draft_message(product, submission_id):
+    """What to do with a flight draft opened in Partner Center (the API cannot replace it)."""
+    return ("The package flight has a draft submission opened in Partner Center, which the "
+            "submission API cannot replace (Partner Center opens one when a flight is created). "
+            "Open it, upload the MSIX of this build (artifact `windows` of its pipeline run) and "
+            "select Submit to the Store, or delete it; the next promotions then go through the "
+            "pipeline: https://partner.microsoft.com/dashboard/products/"
+            f"{product}/submissions/{submission_id}")
+
+
 def replaces_draft(status, flight):
     """Whether the pending submission is a flight draft to delete and replace."""
     return flight and status == "PendingCommit"
@@ -103,7 +115,8 @@ class Api:
         print(f"::add-mask::{self.token}")
         self.app = f"applications/{product}"
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, fail=True):
+        """The JSON answer; with fail=False, None instead of exiting on an HTTP error."""
         data = json.dumps(body).encode() if body is not None else None
         request = urllib.request.Request(API + path, data=data, method=method, headers={
             "Authorization": f"Bearer {self.token}",
@@ -113,6 +126,9 @@ class Api:
             with urllib.request.urlopen(request, timeout=120) as response:
                 text = response.read().decode()
         except urllib.error.HTTPError as error:
+            if not fail:
+                print(f"{method} {path}: HTTP {error.code}\n{error.read().decode(errors='replace')}")
+                return None
             sys.exit(f"{method} {path}: HTTP {error.code}\n{error.read().decode(errors='replace')}")
         return json.loads(text) if text.strip() else {}
 
@@ -318,7 +334,12 @@ def main():
     if pending:
         status = api.call("GET", f"{base}/submissions/{pending['id']}").get("status") or "unknown"
     if replaces_draft(status, bool(args.flight)):
-        api.call("DELETE", f"{base}/submissions/{pending['id']}")
+        if api.call("DELETE", f"{base}/submissions/{pending['id']}", fail=False) is None:
+            message = manual_draft_message(env["PRODUCT_ID"], pending["id"])
+            print(f"::warning::{message}")
+            summary(message)
+            output(result="skipped", reason=message)
+            return 0
         text = f"Draft submission {pending['id']} of the flight deleted: replaced by this build."
         print(f"::notice::{text}")
         summary(text)

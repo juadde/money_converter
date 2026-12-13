@@ -29,6 +29,11 @@ import snap_promote  # noqa: E402
 
 
 class MsstoreSubmitTest(unittest.TestCase):
+    def test_manual_draft_message(self):
+        text = msstore_submit.manual_draft_message("9ABC", "115")
+        self.assertIn("https://partner.microsoft.com/dashboard/products/9ABC/submissions/115", text)
+        self.assertIn("windows", text)
+
     def test_replaces_draft(self):
         self.assertTrue(msstore_submit.replaces_draft("PendingCommit", True))
         self.assertFalse(msstore_submit.replaces_draft("PendingCommit", False))
