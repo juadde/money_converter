@@ -1,1 +1,1 @@
-Nauja: Kirgizijos somas (KGS). ECB jo neskelbia, todėl naudojamas oficialus Kirgizijos Respublikos nacionalinio banko kursas; šaltinis nurodomas po konvertavimu ir valiutų sąraše. Pataisa: iškart po atnaujinimo somo galėjo nebūti, kol nebuvo atnaujinti kursai.
+Kompiuteryje ir žiniatinklio programoje kompiuteryje valiutų paieška gauna fokusą atidarius sąrašą: iškart įveskite kodą ar pavadinimą. Telefone ar planšetėje klaviatūra vis dar atsidaro tik palietus paieškos lauką.

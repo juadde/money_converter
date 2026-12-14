@@ -1,1 +1,1 @@
-New: the Kyrgyzstani som (KGS). The ECB does not publish it, so its rate is the official one of the National Bank of the Kyrgyz Republic; the source is shown under the conversion and in the list of currencies. Fix: right after the update, the som could be missing until the rates were refreshed.
+The currency search gets the focus when the list opens on a computer and in the web app on a computer: type the code or the name right away. On a phone or a tablet, the keyboard still only opens when you tap the search field.

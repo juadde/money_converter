@@ -1,1 +1,1 @@
-Nowość: som kirgiski (KGS). EBC go nie publikuje, dlatego jego kurs to oficjalny kurs Narodowego Banku Republiki Kirgiskiej; źródło jest podane pod przeliczeniem i na liście walut. Poprawka: tuż po aktualizacji som mógł nie być widoczny do odświeżenia kursów.
+Na komputerze i w aplikacji webowej na komputerze wyszukiwanie waluty otrzymuje fokus po otwarciu listy: od razu wpisz kod lub nazwę. Na telefonie i tablecie klawiatura nadal otwiera się dopiero po dotknięciu pola wyszukiwania.
