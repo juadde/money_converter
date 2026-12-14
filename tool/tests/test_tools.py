@@ -19,6 +19,7 @@ TOOL = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOL))
 
 import aur_pkgbuild  # noqa: E402
+import choco_package  # noqa: E402
 import check_actions  # noqa: E402
 import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
@@ -424,6 +425,34 @@ end_of_record
         rows = [l for l in text.splitlines() if l.startswith("| `")]
         self.assertTrue(rows[0].startswith("| `lib/b.dart`"))
         self.assertIn("| 0/0 | 100 % |", rows[-1])
+
+
+class ChocoPackageTest(unittest.TestCase):
+    def test_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            zip_file = tmp / "money-converter-windows-x64.zip"
+            zip_file.write_bytes(b"zip")
+            out = tmp / "out"
+            argv = ["choco_package.py", "--zip", str(zip_file), "--version", "2.2.2", "--build", "153",
+                    "--tag", "v2.2.2-153", "--commit", "abc123", "--output", str(out)]
+            with unittest.mock.patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(choco_package.main(), 0)
+            nuspec = (out / "money-converter.nuspec").read_text(encoding="utf-8")
+            self.assertIn("<version>2.2.2.153</version>", nuspec)
+            self.assertIn("money_converter@abc123/snap/gui/icon.png", nuspec)
+            self.assertNotRegex(nuspec, r"@[A-Z_0-9]+@")
+            import xml.dom.minidom
+            xml.dom.minidom.parseString(nuspec.encode())
+            script = (out / "tools/chocolateyinstall.ps1").read_text(encoding="utf-8")
+            self.assertIn("releases/download/v2.2.2-153/money-converter-windows-x64.zip", script)
+            self.assertIn(hashlib.sha256(b"zip").hexdigest(), script)
+            self.assertTrue((out / "tools/chocolateyuninstall.ps1").is_file())
+
+    def test_version(self):
+        self.assertEqual(choco_package.package_version("2.2.2", 153), "2.2.2.153")
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            choco_package.package_version("2.2", 153)
 
 
 if __name__ == "__main__":

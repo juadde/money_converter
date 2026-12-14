@@ -358,6 +358,53 @@ jobs:
           path: dist
           retention-days: 90
 
+  # The Chocolatey package (choco/, tool/choco_package.py) of this build,
+  # installed and removed from a local copy of its zip: Promote publishes
+  # the same recipe, pointing at the zip of the release, in prod only.
+  chocolatey:
+    name: Chocolatey package
+    needs: [version, windows]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+      - name: Package
+        env:
+          NAME: ${{ needs.version.outputs.name }}
+          BUILD: ${{ needs.version.outputs.build }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          # A file:// URL: the install copies the zip instead of downloading it.
+          zip="file:///$(cygpath -m "$PWD/dist/money-converter-windows-x64.zip")"
+          python tool/choco_package.py --zip dist/money-converter-windows-x64.zip \
+            --version "$NAME" --build "$BUILD" --tag "$TAG" --commit "$GITHUB_SHA" \
+            --url "$zip" --output choco/out
+          mkdir -p choco/pkg
+          choco pack choco/out/money-converter.nuspec --outputdirectory "$(cygpath -w "$PWD/choco/pkg")" --no-progress
+      - name: Install, check and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install money-converter --source "$PWD\choco\pkg" -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install failed" }
+          $lib = Join-Path $env:ChocolateyInstall 'lib\money-converter\tools'
+          foreach ($file in @('moneyconverter.exe', 'flutter_windows.dll', 'moneyconverter.exe.gui')) {
+            if (-not (Test-Path (Join-Path $lib $file))) { throw "Missing $file" }
+          }
+          if (-not (Test-Path (Join-Path $env:ChocolateyInstall 'bin\moneyconverter.exe'))) { throw "Missing shim" }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Money Converter.lnk'
+          if (-not (Test-Path $shortcut)) { throw "Missing Start menu entry" }
+          choco uninstall money-converter -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco uninstall failed" }
+          if (Test-Path $shortcut) { throw "Start menu entry left behind" }
+          "Chocolatey package installed and removed" >> $env:GITHUB_STEP_SUMMARY
+
   linux:
     name: Linux
     needs: version
@@ -679,7 +726,7 @@ jobs:
     name: GitHub pre-release
     # Only when every check and every build passed: the release always has
     # all the files.
-    needs: [version, checks, security, android, windows, linux, linux-snap, linux-packages, macos, ios, web]
+    needs: [version, checks, security, android, windows, chocolatey, linux, linux-snap, linux-packages, macos, ios, web]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:

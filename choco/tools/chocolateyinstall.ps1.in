@@ -1,0 +1,21 @@
+# Installs Money Converter @VERSION@ (build @BUILD@) from the zip of its
+# GitHub release @TAG@, checked against its SHA-256.
+$ErrorActionPreference = 'Stop'
+$toolsDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
+
+$packageArgs = @{
+  packageName    = $env:ChocolateyPackageName
+  unzipLocation  = $toolsDir
+  url64bit       = '@URL@'
+  checksum64     = '@SHA256@'
+  checksumType64 = 'sha256'
+}
+Install-ChocolateyZipPackage @packageArgs
+
+# A GUI app: its shim (moneyconverter on the command line) must not wait
+# for it to close.
+New-Item -ItemType File -Force -Path (Join-Path $toolsDir 'moneyconverter.exe.gui') | Out-Null
+
+$programs = [Environment]::GetFolderPath('CommonPrograms')
+Install-ChocolateyShortcut -ShortcutFilePath (Join-Path $programs 'Money Converter.lnk') `
+  -TargetPath (Join-Path $toolsDir 'moneyconverter.exe') -WorkingDirectory $toolsDir

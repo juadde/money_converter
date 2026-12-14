@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Chocolatey package of the Windows app, rendered by tool/choco_package.py
+  (every placeholder between @ signs is replaced). It holds no binary: chocolateyinstall.ps1
+  downloads the zip of the GitHub release and checks its SHA-256.
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>money-converter</id>
+    <version>@PACKAGE_VERSION@</version>
+    <title>Money Converter (ECB)</title>
+    <authors>Julien Addé</authors>
+    <owners>@OWNER@</owners>
+    <projectUrl>https://github.com/juadde/money_converter</projectUrl>
+    <packageSourceUrl>https://github.com/juadde/money_converter/tree/main/choco</packageSourceUrl>
+    <projectSourceUrl>https://github.com/juadde/money_converter</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/juadde/money_converter/issues</bugTrackerUrl>
+    <docsUrl>https://github.com/juadde/money_converter#readme</docsUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/juadde/money_converter@@COMMIT@/snap/gui/icon.png</iconUrl>
+    <licenseUrl>https://github.com/juadde/money_converter/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <copyright>Julien Addé, GNU GPL v3</copyright>
+    <tags>currency converter exchange-rates ecb euro foss</tags>
+    <summary>Currency converter with the official reference rates of the European Central Bank.</summary>
+    <description>@DESCRIPTION@</description>
+    <releaseNotes>@RELEASE_NOTES@</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
