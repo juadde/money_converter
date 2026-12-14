@@ -12,8 +12,8 @@ Guarda l'andamento della coppia scelta su 1 settimana, 1 mese o 3 mesi. Tocca il
 VALUTE A PARITÀ FISSA
 Oltre alle valute della BCE: escudo capoverdiano, franchi CFA (BCEAO e BEAC), franco delle Comore, franco CFP, marco convertibile bosniaco e dobra di São Tomé e Príncipe, calcolati dalla loro parità ufficiale con l'euro.
 
-SOM KIRGHISO
-La BCE non pubblica il som: l'app usa il tasso ufficiale della Banca nazionale della Repubblica del Kirghizistan.
+VALUTE NON PUBBLICATE DALLA BCE
+Per una valuta che la BCE non pubblica, l'app usa il tasso ufficiale della banca centrale del paese: oggi il som kirghiso, della Banca nazionale della Repubblica del Kirghizistan. La fonte è indicata nell'elenco delle valute e sotto la conversione.
 
 FUNZIONA OFFLINE
 Gli ultimi tassi scaricati restano disponibili senza connessione.

@@ -12,8 +12,8 @@ Consulta la evolución del par elegido en 1 semana, 1 mes o 3 meses. Toca el gr�
 DIVISAS CON PARIDAD FIJA
 Además de las divisas del BCE: escudo caboverdiano, francos CFA (BCEAO y BEAC), franco comorense, franco CFP, marco convertible de Bosnia y Herzegovina y dobra santotomense, calculados a partir de su paridad oficial con el euro.
 
-SOM KIRGUÍS
-El BCE no publica el som: la aplicación usa el tipo oficial del Banco Nacional de la República Kirguisa.
+DIVISAS QUE EL BCE NO PUBLICA
+Para una divisa que el BCE no publica, la aplicación usa el tipo oficial del banco central del país: hoy el som kirguís, del Banco Nacional de la República Kirguisa. La fuente se indica en la lista de divisas y bajo la conversión.
 
 SIN CONEXIÓN
 Los últimos tipos descargados siguen disponibles sin conexión.

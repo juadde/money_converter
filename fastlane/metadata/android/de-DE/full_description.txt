@@ -12,8 +12,8 @@ Verfolgen Sie das gewählte Währungspaar über 1 Woche, 1 Monat oder 3 Monate. 
 WÄHRUNGEN MIT FESTEM EURO-KURS
 Zusätzlich zu den EZB-Währungen: Kap-Verde-Escudo, CFA-Franc (BCEAO und BEAC), Komoren-Franc, CFP-Franc, Konvertible Mark und São-toméischer Dobra, berechnet aus ihrem offiziellen festen Kurs zum Euro.
 
-KIRGISISCHER SOM
-Die EZB veröffentlicht den Som nicht: Die App nutzt den amtlichen Kurs der Nationalbank der Kirgisischen Republik.
+WÄHRUNGEN OHNE EZB-KURS
+Für eine Währung, die die EZB nicht veröffentlicht, nutzt die App den amtlichen Kurs der Zentralbank des Landes: derzeit den Kirgisischen Som, von der Nationalbank der Kirgisischen Republik. Die Quelle steht in der Währungsliste und unter der Umrechnung.
 
 OFFLINE NUTZBAR
 Die zuletzt geladenen Kurse bleiben ohne Verbindung verfügbar.

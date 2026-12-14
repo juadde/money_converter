@@ -12,8 +12,8 @@ Peržiūrėkite pasirinktos poros kitimą per 1 savaitę, 1 mėnesį ar 3 mėnes
 VALIUTOS SU FIKSUOTU KURSU EURO ATŽVILGIU
 Be ECB valiutų: Žaliojo Kyšulio eskudas, CFA frankai (BCEAO ir BEAC), Komorų frankas, CFP frankas, Bosnijos ir Hercegovinos konvertuojamoji markė ir San Tomė ir Prinsipės dobra, apskaičiuojamos pagal oficialų fiksuotą kursą euro atžvilgiu.
 
-KIRGIZIJOS SOMAS
-ECB somo kurso neskelbia: programa naudoja oficialų Kirgizijos Respublikos nacionalinio banko kursą.
+VALIUTOS, KURIŲ ECB NESKELBIA
+Valiutai, kurios ECB neskelbia, programa naudoja oficialų tos šalies centrinio banko kursą: šiuo metu Kirgizijos somui – Kirgizijos Respublikos nacionalinio banko. Šaltinis nurodomas valiutų sąraše ir po konvertavimu.
 
 VEIKIA BE RYŠIO
 Paskutiniai atsisiųsti kursai lieka prieinami ir be interneto ryšio.

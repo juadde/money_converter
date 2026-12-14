@@ -1,1 +1,1 @@
-Novedad: el som kirguís (KGS). El BCE no lo publica, así que su tipo es el oficial del Banco Nacional de la República Kirguisa; la fuente se indica bajo la conversión y en la lista de divisas.
+Novedad: el som kirguís (KGS). El BCE no lo publica, así que su tipo es el oficial del Banco Nacional de la República Kirguisa; la fuente se indica bajo la conversión y en la lista de divisas. Corrección: justo después de actualizar, el som podía faltar hasta que se actualizaban los tipos.
