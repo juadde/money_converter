@@ -1,1 +1,1 @@
-Nouveau : le som kirghize (KGS). La BCE ne le publie pas : son taux est celui, officiel, de la Banque nationale de la République kirghize ; la source est indiquée sous la conversion et dans la liste des devises. Correction : juste après la mise à jour, le som pouvait manquer tant que les taux n'étaient pas actualisés.
+Sur ordinateur et dans l'appli web sur ordinateur, la recherche de devise reçoit le focus à l'ouverture de la liste : tapez directement le code ou le nom. Sur téléphone ou tablette, le clavier ne s'ouvre toujours qu'en touchant le champ de recherche.

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
@@ -25,6 +26,14 @@ Future<String?> showCurrencyPicker(
     ),
   );
 }
+
+/// Whether the search field takes the focus when the picker opens: yes with
+/// a keyboard at hand (computer, web on a computer), not on a phone or a
+/// tablet, where the on-screen keyboard would hide half of the list (the
+/// recent currencies are usually picked without typing). On the web,
+/// [defaultTargetPlatform] is the system of the browser.
+bool searchHasFocusOnOpen(TargetPlatform platform) =>
+    platform != TargetPlatform.android && platform != TargetPlatform.iOS;
 
 class _CurrencyPicker extends StatefulWidget {
   const _CurrencyPicker({
@@ -84,7 +93,7 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
                 key: const Key('currency-search'),
-                autofocus: false,
+                autofocus: searchHasFocusOnOpen(defaultTargetPlatform),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   labelText: strings.chooseCurrency,

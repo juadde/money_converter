@@ -1,1 +1,1 @@
-Novità: il som kirghiso (KGS). La BCE non lo pubblica, quindi il suo tasso è quello ufficiale della Banca nazionale della Repubblica del Kirghizistan; la fonte è indicata sotto la conversione e nell'elenco delle valute. Correzione: subito dopo l'aggiornamento il som poteva mancare finché i tassi non venivano aggiornati.
+Sul computer e nell'app web su computer, la ricerca della valuta riceve il focus all'apertura dell'elenco: digitate subito il codice o il nome. Su telefono o tablet la tastiera si apre ancora solo toccando il campo di ricerca.

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:moneyconverter/app.dart';
 import 'package:moneyconverter/data/rates_cache.dart';
 import 'package:moneyconverter/data/rates_repository.dart';
 import 'package:moneyconverter/state/providers.dart';
+import 'package:moneyconverter/ui/currency_picker.dart';
 import 'package:moneyconverter/ui/flag_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -99,6 +102,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(resultText(tester), '2,000.00 ZAR');
+  });
+
+  bool searchFocused(WidgetTester tester) => tester
+      .widget<EditableText>(find.descendant(
+        of: find.byKey(const Key('currency-search')),
+        matching: find.byType(EditableText),
+      ))
+      .focusNode
+      .hasFocus;
+
+  testWidgets('the search takes the focus on a computer, not on a phone',
+      (tester) async {
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+
+    // flutter_test runs as Android by default.
+    await tester.tap(find.byKey(const Key('to-currency')));
+    await tester.pumpAndSettle();
+    expect(searchFocused(tester), isFalse);
+    Navigator.of(tester.element(find.byKey(const Key('currency-search')))).pop();
+    await tester.pumpAndSettle();
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await tester.tap(find.byKey(const Key('to-currency')));
+    await tester.pumpAndSettle();
+    expect(searchFocused(tester), isTrue);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('focus on open: computers only', () {
+    expect(searchHasFocusOnOpen(TargetPlatform.android), isFalse);
+    expect(searchHasFocusOnOpen(TargetPlatform.iOS), isFalse);
+    for (final platform in [
+      TargetPlatform.windows,
+      TargetPlatform.macOS,
+      TargetPlatform.linux,
+    ]) {
+      expect(searchHasFocusOnOpen(platform), isTrue);
+    }
   });
 
   testWidgets('copies the result with a tap', (tester) async {
