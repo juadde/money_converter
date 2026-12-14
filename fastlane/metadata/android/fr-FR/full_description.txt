@@ -12,8 +12,8 @@ Visualisez l'évolution de la paire choisie sur 1 semaine, 1 mois ou 3 mois. Tou
 MONNAIES À PARITÉ FIXE
 En plus des devises publiées par la BCE : escudo cap-verdien, francs CFA (UEMOA et CEMAC), franc comorien, franc pacifique, mark convertible bosnien et dobra de Sao Tomé-et-Principe, calculés à partir de leur parité officielle avec l'euro.
 
-SOM KIRGHIZE
-La BCE ne publie pas le som : l'application prend le taux officiel de la Banque nationale de la République kirghize.
+DEVISES NON PUBLIÉES PAR LA BCE
+Pour une devise que la BCE ne publie pas, l'application prend le taux officiel de la banque centrale du pays : aujourd'hui le som kirghize, de la Banque nationale de la République kirghize. La source est indiquée dans la liste des devises et sous la conversion.
 
 HORS LIGNE
 Les derniers taux téléchargés restent disponibles sans connexion.

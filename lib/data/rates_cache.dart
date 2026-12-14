@@ -6,12 +6,19 @@ import '../models/rates.dart';
 import 'rates_json.dart';
 
 /// Keeps the last downloaded rates on the device for offline use.
+///
+/// [scope] separates apps that share the same storage: on the web, the
+/// levels of the site (root, /preprod/, /alpha/, /edge/) share the browser
+/// storage of their origin, and one level must not show the rates another
+/// version saved.
 class RatesCache {
-  RatesCache(this._prefs);
+  RatesCache(this._prefs, {String scope = ''})
+      : _key = scope.isEmpty ? _baseKey : '$_baseKey@$scope';
 
-  static const _key = 'rates_cache_v1';
+  static const _baseKey = 'rates_cache_v1';
 
   final SharedPreferences _prefs;
+  final String _key;
 
   RatesSnapshot? read() {
     final raw = _prefs.getString(_key);

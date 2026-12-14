@@ -1,1 +1,1 @@
-Nowość: som kirgiski (KGS). EBC go nie publikuje, dlatego jego kurs to oficjalny kurs Narodowego Banku Republiki Kirgiskiej; źródło jest podane pod przeliczeniem i na liście walut.
+Nowość: som kirgiski (KGS). EBC go nie publikuje, dlatego jego kurs to oficjalny kurs Narodowego Banku Republiki Kirgiskiej; źródło jest podane pod przeliczeniem i na liście walut. Poprawka: tuż po aktualizacji som mógł nie być widoczny do odświeżenia kursów.

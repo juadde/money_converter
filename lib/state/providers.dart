@@ -34,7 +34,11 @@ final ratesRepositoryProvider = Provider<RatesRepository>((ref) {
   final client = ref.watch(httpClientProvider);
   return RatesRepository(
     sources: defaultSources(client),
-    cache: RatesCache(ref.watch(sharedPreferencesProvider)),
+    // On the web, one cache per level of the site (its path).
+    cache: RatesCache(
+      ref.watch(sharedPreferencesProvider),
+      scope: kIsWeb ? Uri.base.path : '',
+    ),
     supplement: defaultSupplement(client),
     supplementCurrencies: supplementCurrencies,
   );

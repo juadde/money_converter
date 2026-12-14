@@ -12,6 +12,7 @@ class RatesUnavailableException implements Exception {
 }
 
 /// Loads the rates: fresh cache, then each source in order, then stale cache.
+/// A cache without the [supplementCurrencies] is not fresh.
 ///
 /// The [supplementCurrencies], which the sources lack (the ECB has no NBKR
 /// currency), are taken from [supplement], or from the cache if that fails.
@@ -37,7 +38,8 @@ class RatesRepository {
     final cached = cache.read();
     if (!forceRefresh &&
         cached != null &&
-        _now().difference(cached.fetchedAt).abs() < cacheTtl) {
+        _now().difference(cached.fetchedAt).abs() < cacheTtl &&
+        _complete(cached)) {
       return cached;
     }
 
@@ -61,6 +63,13 @@ class RatesRepository {
     if (cached != null) return cached.copyWith(stale: true);
     throw RatesUnavailableException(lastError);
   }
+
+  /// False for rates saved without the [supplementCurrencies] (by a version
+  /// before them, or when the supplement could not be read): they are
+  /// downloaded again instead of waiting for the end of [cacheTtl].
+  bool _complete(RatesSnapshot snapshot) =>
+      supplement == null ||
+      snapshot.latest.rates.keys.toSet().containsAll(supplementCurrencies);
 
   Future<List<DailyRates>> _supplemented(
     List<DailyRates> days,

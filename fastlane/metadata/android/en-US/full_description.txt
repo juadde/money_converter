@@ -12,8 +12,8 @@ See how the selected pair moved over 1 week, 1 month or 3 months. Touch the char
 CURRENCIES PEGGED TO THE EURO
 On top of the ECB currencies: Cape Verdean escudo, CFA francs (WAEMU and CEMAC), Comorian franc, CFP franc, Bosnia-Herzegovina convertible mark and São Tomé and Príncipe dobra, computed from their official parity with the euro.
 
-KYRGYZSTANI SOM
-The ECB does not publish the som: the app takes the official rate of the National Bank of the Kyrgyz Republic.
+CURRENCIES THE ECB DOES NOT PUBLISH
+For a currency the ECB does not publish, the app takes the official rate of that country's central bank: today the Kyrgyzstani som, from the National Bank of the Kyrgyz Republic. The source is shown in the list of currencies and under the conversion.
 
 WORKS OFFLINE
 The last downloaded rates stay available without a connection.

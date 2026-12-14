@@ -59,6 +59,47 @@ void main() {
     expect([for (final d in days) d.rates['KGS']], [96.0, null, null]);
   });
 
+  test('a fresh cache without KGS (older version) is downloaded again',
+      () async {
+    await cache.write(RatesSnapshot(
+      days: sampleDays(),
+      origin: 'ecb',
+      fetchedAt: DateTime(2026, 11, 14, 11, 50),
+    ));
+    final ecb = FakeSource('ecb', sampleDays());
+    final nbkr = FakeSource('nbkr', nbkrDays());
+
+    final snapshot = await repository([ecb], nbkr).load();
+
+    expect(ecb.calls, 1);
+    expect(snapshot.currencies, contains('KGS'));
+  });
+
+  test('a fresh cache with KGS is used as is', () async {
+    final ecb = FakeSource('ecb', sampleDays());
+    final nbkr = FakeSource('nbkr', nbkrDays());
+    await repository([ecb], nbkr).load();
+
+    final snapshot = await repository([ecb], nbkr).load();
+
+    expect(ecb.calls, 1);
+    expect(snapshot.currencies, contains('KGS'));
+  });
+
+  test('each web level has its own cache', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final prod = RatesCache(prefs, scope: '/money_converter/');
+    final edge = RatesCache(prefs, scope: '/money_converter/edge/');
+    await prod.write(RatesSnapshot(
+      days: sampleDays(),
+      origin: 'github',
+      fetchedAt: DateTime(2026, 11, 14),
+    ));
+    expect(prod.read(), isNotNull);
+    expect(edge.read(), isNull);
+    expect(cache.read(), isNull);
+  });
+
   test('the ECB rates get KGS from nbkr.json', () async {
     final ecb = FakeSource('ecb', sampleDays());
     final github = FakeSource('github', sampleDays());

@@ -12,8 +12,8 @@ Sprawdź, jak zmieniała się wybrana para w ciągu 1 tygodnia, 1 miesiąca lub 
 WALUTY O STAŁYM KURSIE DO EURO
 Oprócz walut EBC: escudo Zielonego Przylądka, franki CFA (BCEAO i BEAC), frank Komorów, frank CFP, marka zamienna Bośni i Hercegowiny oraz dobra Wysp Świętego Tomasza i Książęcej, obliczane na podstawie oficjalnego stałego kursu do euro.
 
-SOM KIRGISKI
-EBC nie publikuje kursu soma: aplikacja korzysta z oficjalnego kursu Narodowego Banku Republiki Kirgiskiej.
+WALUTY, KTÓRYCH EBC NIE PUBLIKUJE
+Dla waluty, której EBC nie publikuje, aplikacja korzysta z oficjalnego kursu banku centralnego danego kraju: obecnie soma kirgiskiego, z Narodowego Banku Republiki Kirgiskiej. Źródło jest podane na liście walut i pod przeliczeniem.
 
 DZIAŁA OFFLINE
 Ostatnio pobrane kursy są dostępne bez połączenia.
