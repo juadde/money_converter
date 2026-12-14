@@ -8,6 +8,12 @@ published as open data every working day around 16:00 CET.
 
 Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base.
 
+## Get the app
+
+[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Web app](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [GitHub releases](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
+
+Windows: see the [Code signing policy](CODE_SIGNING.md).
+
 ## Features
 
 - Live conversion while typing, between all the currencies published by the ECB (plus the euro).

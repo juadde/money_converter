@@ -8,6 +8,12 @@ die an jedem Arbeitstag gegen 16:00 Uhr MEZ als Open Data veröffentlicht werden
 
 Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Codebasis.
 
+## App herunterladen
+
+[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Web-App](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [GitHub-Releases](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
+
+Windows: siehe [Code signing policy](CODE_SIGNING.md) (Signaturrichtlinie).
+
 ## Funktionen
 
 - Live-Umrechnung während der Eingabe zwischen allen von der EZB veröffentlichten Währungen (plus Euro).

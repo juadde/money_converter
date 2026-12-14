@@ -8,6 +8,12 @@ puse la dispoziție ca date deschise în fiecare zi lucrătoare în jurul orei 1
 
 Aplicație Flutter: Android, iOS, macOS, web, Windows și Linux dintr-o singură bază de cod.
 
+## Descarcă aplicația
+
+[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Aplicația web](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [Lansări GitHub](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
+
+Windows: vezi [Code signing policy](CODE_SIGNING.md) (politica de semnare).
+
 ## Funcționalități
 
 - Conversie în timp real pe măsură ce tastezi, între toate valutele publicate de BCE (plus euro).

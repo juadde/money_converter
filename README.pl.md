@@ -8,6 +8,12 @@ publikowanych jako otwarte dane w każdy dzień roboczy około 16:00 CET.
 
 Aplikacja Flutter: Android, iOS, macOS, web, Windows i Linux z jednego kodu źródłowego.
 
+## Pobierz aplikację
+
+[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Aplikacja webowa](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [Wydania GitHub](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
+
+Windows: zobacz [Code signing policy](CODE_SIGNING.md) (zasady podpisywania).
+
 ## Funkcje
 
 - Przeliczanie na bieżąco podczas wpisywania, między wszystkimi walutami publikowanymi przez EBC (plus euro).
