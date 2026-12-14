@@ -21,6 +21,9 @@
 - The README exists in the 8 languages (`README.md` in English, `README.<lang>.md` for the
   others), with a language bar at the top: change them all together.
 - Play locales: en-US, fr-FR, de-DE, es-ES, it-IT, pl-PL, ro, lt.
+- Windows code signing: SignPath Foundation (`CODE_SIGNING.md`, `store/signpath/artifact-configuration.xml`),
+  in the `windows` job of `ci.yml`, only on a manual run with `sign-windows` or every push on `main` when
+  `SIGNPATH_SIGN_EVERY_BUILD` is `true` (each request is approved by hand); never on pull requests.
 - Every build job publishes an SBOM (`anchore/sbom-action`); a new build or platform gets one too.
   Dependabot (`.github/dependabot.yml`) and the security scan cover the dependencies.
 - CI/CD: one pipeline, `.github/workflows/ci.yml` (keep this file name: its run number is the build
