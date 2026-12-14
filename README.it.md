@@ -10,7 +10,7 @@ App Flutter: Android, iOS, macOS, web, Windows e Linux con un unico codice sorge
 
 ## Scaricare l'app
 
-[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [App web](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [Release GitHub](https://github.com/juadde/money_converter/releases) (Android, Windows, Linux, macOS)
+[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [App web](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [Release GitHub](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
 
 Windows: vedere la [Code signing policy](CODE_SIGNING.md) (politica di firma).
 
