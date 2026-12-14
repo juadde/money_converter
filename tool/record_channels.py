@@ -45,6 +45,7 @@ CHANNELS = {
         "prod": "Snap Store stable",
     },
     "aur": {"prod": "AUR money-converter-bin"},
+    "choco": {"prod": "Chocolatey money-converter (moderation)"},
     "web": {
         "alpha": "Web app /alpha/",
         "preprod": "Web app /preprod/",
@@ -81,7 +82,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True)
     parser.add_argument("--level", required=True, choices=LEVELS)
-    parser.add_argument("--stores", required=True, help="comma-separated: github,play,msstore,snap,web,aur")
+    parser.add_argument("--stores", required=True, help="comma-separated: github,play,msstore,snap,web,aur,choco")
     parser.add_argument("--date", default=datetime.date.today().isoformat())
     args = parser.parse_args()
     stores = [store for store in args.stores.split(",") if store]

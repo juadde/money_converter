@@ -23,6 +23,8 @@ name: Promote
 # no edge: every submission goes through certification (hours to days) and
 # only one can be pending, so it is never sent on every push.
 #
+# The AUR and Chocolatey packages follow prod only.
+#
 # Two ways to start it:
 # - push a tag <store>/<level>/<release tag> on the commit of that build:
 #     git tag play/alpha/v2.1.0-95 v2.1.0-95 && git push origin play/alpha/v2.1.0-95
@@ -83,6 +85,10 @@ on:
         description: 'AUR: money-converter-bin (prod only)'
         type: boolean
         default: false
+      choco:
+        description: 'Chocolatey: money-converter (prod only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -113,6 +119,7 @@ jobs:
       snap-channel: ${{ steps.plan.outputs.snap-channel }}
       web: ${{ steps.plan.outputs.web }}
       aur: ${{ steps.plan.outputs.aur }}
+      choco: ${{ steps.plan.outputs.choco }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -132,6 +139,7 @@ jobs:
           IN_SNAP: ${{ inputs.snap }}
           IN_WEB: ${{ inputs.web }}
           IN_AUR: ${{ inputs.aur }}
+          IN_CHOCO: ${{ inputs.choco }}
           ALPHA_FLIGHT: ${{ vars.MSSTORE_ALPHA_FLIGHT_ID }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
@@ -142,15 +150,15 @@ jobs:
             echo "::notice::$2 Skipped."
             printf -v "$1" false
           }
-          github=false play=false msstore=false snap=false web=false aur=false
+          github=false play=false msstore=false snap=false web=false aur=false choco=false
           if [ "$EVENT" = push ]; then
             store=${REF_NAME%%/*}
             rest=${REF_NAME#*/}
             level=${rest%%/*}
             tag=${rest#*/}
             case $store in
-              github|play|msstore|snap|web|aur) printf -v "$store" true ;;
-              *) fail "Unknown store \"$store\" in $REF_NAME: github, play, msstore, snap, web or aur." ;;
+              github|play|msstore|snap|web|aur|choco) printf -v "$store" true ;;
+              *) fail "Unknown store \"$store\" in $REF_NAME: github, play, msstore, snap, web, aur or choco." ;;
             esac
           else
             level=$IN_LEVEL
@@ -161,6 +169,7 @@ jobs:
             [ "$IN_SNAP" = true ] && snap=true
             [ "$IN_WEB" = true ] && web=true
             [ "$IN_AUR" = true ] && aur=true
+            [ "$IN_CHOCO" = true ] && choco=true
             if [ "$tag" = latest ]; then
               tag=$(gh release list --limit 50 --json tagName \
                 --jq '[.[].tagName | select(test("^v.+-[0-9]+$"))][0] // empty')
@@ -177,10 +186,13 @@ jobs:
           if [ "$aur" = true ] && [ "$level" != prod ]; then
             unsupported aur "The AUR has no $level channel: money-converter-bin follows prod only."
           fi
+          if [ "$choco" = true ] && [ "$level" != prod ]; then
+            unsupported choco "Chocolatey has no $level channel: money-converter follows prod only."
+          fi
           if [ "$msstore" = true ] && [ "$level" = alpha ] && [ -z "$flight" ]; then
             unsupported msstore "Microsoft Store: no package flight for alpha (variable MSSTORE_ALPHA_FLIGHT_ID, see the README)."
           fi
-          [ "$github$play$msstore$snap$web$aur" != falsefalsefalsefalsefalsefalse ] || fail "No store to promote to."
+          [ "$github$play$msstore$snap$web$aur$choco" != falsefalsefalsefalsefalsefalsefalse ] || fail "No store to promote to."
 
           [[ "$tag" =~ ^v(.+)-([0-9]+)$ ]] || fail "\"$tag\" is not a build tag (v<version>-<build>)."
           name=${BASH_REMATCH[1]}
@@ -212,13 +224,14 @@ jobs:
             echo "snap-channel=$channel"
             echo "web=$web"
             echo "aur=$aur"
+            echo "choco=$choco"
           } | tee -a "$GITHUB_OUTPUT"
           {
             echo "### $level: Money Converter $name, build $build ($tag)"
             echo ""
-            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($(case $level in alpha) echo flight ;; preprod) echo "gradual rollout" ;; *) echo production ;; esac)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) | AUR |"
-            echo "| --- | --- | --- | --- | --- | --- |"
-            echo "| $github | $play | $msstore | $snap | $web | $aur |"
+            echo "| GitHub ($([ "$level" = prod ] && echo "latest release" || echo "pre-release · $level")) | Google Play ($track) | Microsoft Store ($(case $level in alpha) echo flight ;; preprod) echo "gradual rollout" ;; *) echo production ;; esac)) | Snap Store ($channel) | Web app ($([ "$level" = prod ] && echo root || echo "/$level/")) | AUR | Chocolatey |"
+            echo "| --- | --- | --- | --- | --- | --- | --- |"
+            echo "| $github | $play | $msstore | $snap | $web | $aur | $choco |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   github:
@@ -582,11 +595,81 @@ jobs:
           app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
+  # The money-converter Chocolatey package: its install script downloads the
+  # Windows zip of that release and checks its SHA-256 (the same recipe the
+  # pipeline installs from a local copy). The recipe and its script come from
+  # this workflow's commit (a build made before them can be published too),
+  # the description and release notes from the listing of the build. The
+  # community repository checks every version (moderation) before users get
+  # it; the first one is reviewed by a person.
+  choco:
+    name: Chocolatey
+    needs: plan
+    if: needs.plan.outputs.choco == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: choco
+      cancel-in-progress: false
+    environment:
+      name: choco-prod
+      url: https://community.chocolatey.org/packages/money-converter
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/checkout@v7
+        with:
+          path: .promote
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions/
+            choco/
+            tool/choco_package.py
+      - name: Package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          NAME: ${{ needs.plan.outputs.name }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          OWNER: ${{ vars.CHOCOLATEY_USERNAME || 'juadde' }}
+        run: |
+          gh release download "$TAG" --pattern money-converter-windows-x64.zip --dir in
+          python .promote/tool/choco_package.py --zip in/money-converter-windows-x64.zip \
+            --version "$NAME" --build "$BUILD" --tag "$TAG" --commit "$SHA" --owner "$OWNER" \
+            --metadata fastlane/metadata/android --output choco-out
+          mkdir -p choco-pkg
+          choco pack choco-out/money-converter.nuspec --outputdirectory "$(cygpath -w "$PWD/choco-pkg")" --no-progress
+      - name: Push to the community repository
+        env:
+          API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        run: |
+          if [ -z "$API_KEY" ]; then
+            echo "::error::Set the CHOCOLATEY_API_KEY secret (see README)."
+            exit 1
+          fi
+          choco push choco-pkg/*.nupkg --source https://push.chocolatey.org/ --api-key "$API_KEY" --no-progress
+          echo "money-converter sent to the Chocolatey community repository (moderation)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.promote/.github/actions/promotion-tag
+        with:
+          store: choco
+          level: prod
+          tag: ${{ needs.plan.outputs.tag }}
+          sha: ${{ needs.plan.outputs.sha }}
+          token: ${{ github.token }}
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
   # The "Channels" section of the GitHub release: when it reached which
   # channel of which store.
   record:
     name: Release notes
-    needs: [plan, github, play, msstore, snap, web-tag, aur]
+    needs: [plan, github, play, msstore, snap, web-tag, aur, choco]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -610,6 +693,7 @@ jobs:
             snap=${{ needs.snap.result }}
             web=${{ needs.web-tag.result }}
             aur=${{ needs.aur.result }}
+            choco=${{ needs.choco.result }}
         run: |
           stores=""
           for pair in $RESULTS; do

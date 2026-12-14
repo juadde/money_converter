@@ -41,7 +41,8 @@
   **prod** (with the listings). The web app has the same levels (`web/<level>/` tags: `/alpha/`,
   `/preprod/`, root). A Snap promotion also goes to each lower channel holding an older build
   number (`tool/snap_promote.py`). The AUR package `money-converter-bin` (`aur/PKGBUILD.in`,
-  `tool/aur_pkgbuild.py`) follows prod only. Promotion tags are created with a token of the release GitHub App
+  `tool/aur_pkgbuild.py`) follows prod only. So does the Chocolatey package `money-converter` (`choco/`,
+  `tool/choco_package.py`, version `<version>.<build>`, installed and removed by the `chocolatey` job of `ci.yml`). Promotion tags are created with a token of the release GitHub App
   (`RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`: the workflow token cannot tag a build whose
   workflows differ from main's); `promote.yml` ignores tags pushed by a bot (a build whose promote.yml predates that guard is
   not tagged with the app: its tag would promote it again). Its jobs that check out the build
