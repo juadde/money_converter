@@ -229,7 +229,7 @@ Each store has four levels. `main` feeds edge on every push; the `Promote` workf
 
 | Level | How | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Web app (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
-| edge | Every push on `main` | Pre-release `v<version>-<build>` | Internal testing | — | `edge` | `/edge/` |
+| edge | Every push on `main` | Pre-release `v<version>-<build>`, title ending `· edge` | Internal testing | — | `edge` | `/edge/` |
 | alpha: closed tests | Tag `<store>/alpha/…` | Pre-release, title ending `· alpha` | Closed testing (`alpha` track) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
 | preprod: open tests | Tag `<store>/preprod/…` | Pre-release, title ending `· preprod` | Open testing (`beta` track) | Production to 50 % of the customers, with the store listing | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Latest release | Production, with the store listing | Production submission, with the store listing | `stable` | Root of the site |

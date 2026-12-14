@@ -229,7 +229,7 @@ Kiekviena parduotuvė turi keturis lygius. `main` kiekvienu pakeitimu maitina ed
 
 | Lygis | Kaip | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Žiniatinklio programa (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
-| edge | Kiekvienas `main` pakeitimas | Išankstinis leidimas `v<versija>-<build>` | Vidinis testavimas | — | `edge` | `/edge/` |
+| edge | Kiekvienas `main` pakeitimas | Išankstinis leidimas `v<versija>-<build>`, pavadinimas baigiasi `· edge` | Vidinis testavimas | — | `edge` | `/edge/` |
 | alpha: uždari testavimai | Žyma `<store>/alpha/…` | Išankstinis leidimas, pavadinimas baigiasi `· alpha` | Uždaras testavimas (takelis `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
 | preprod: atviri testavimai | Žyma `<store>/preprod/…` | Išankstinis leidimas, pavadinimas baigiasi `· preprod` | Atviras testavimas (takelis `beta`) | Gamyba 50 % klientų, su aprašu | `candidate` | `/preprod/` |
 | prod | Žyma `<store>/prod/…` | Naujausias leidimas | Gamyba, su aprašu | Gamybinis pateikimas, su aprašu | `stable` | Svetainės šaknis |

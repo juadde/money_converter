@@ -229,7 +229,7 @@ Cada tienda tiene cuatro niveles. `main` alimenta edge con cada push; el workflo
 
 | Nivel | Cómo | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | App web (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
-| edge | Cada push a `main` | Pre-release `v<versión>-<build>` | Pruebas internas | — | `edge` | `/edge/` |
+| edge | Cada push a `main` | Pre-release `v<versión>-<build>`, título acabado en `· edge` | Pruebas internas | — | `edge` | `/edge/` |
 | alpha: pruebas cerradas | Etiqueta `<store>/alpha/…` | Pre-release, título acabado en `· alpha` | Prueba cerrada (canal `alpha`) | Paquete piloto `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
 | preprod: pruebas abiertas | Etiqueta `<store>/preprod/…` | Pre-release, título acabado en `· preprod` | Prueba abierta (canal `beta`) | Producción para el 50 % de los clientes, con la ficha | `candidate` | `/preprod/` |
 | prod | Etiqueta `<store>/prod/…` | Última release | Producción, con la ficha | Envío de producción, con la ficha | `stable` | Raíz del sitio |

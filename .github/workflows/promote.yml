@@ -4,7 +4,7 @@ name: Promote
 # store, without building it again: the very build that went through edge.
 #
 #   level    GitHub                 Google Play        Microsoft Store            Snap Store  Web (GitHub Pages)
-#   edge     pre-release            internal testing   -                          edge        /edge/     (ci.yml, every push on main)
+#   edge     pre-release · edge     internal testing   -                          edge        /edge/     (ci.yml, every push on main)
 #   alpha    pre-release · alpha    closed testing     flight MSSTORE_ALPHA_...   beta        /alpha/    (closed tests)
 #   preprod  pre-release · preprod  open testing       production to 50 % (*)     candidate   /preprod/  (open tests)
 #   prod     latest release · prod  production         production submission     stable      root
@@ -247,7 +247,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # "Money Converter 2.1.0 (build 95) · alpha": the level replaces the
-      # one already in the title. prod also makes it the latest release.
+      # one already in the title (edge, from the pipeline, or a lower one). prod also makes it the latest release.
       - name: Level in the title
         env:
           GH_TOKEN: ${{ github.token }}
@@ -255,7 +255,7 @@ jobs:
           LEVEL: ${{ needs.plan.outputs.level }}
         run: |
           title=$(gh release view "$TAG" --json name --jq .name)
-          title="$(sed -E 's/ · (alpha|preprod|prod)$//' <<< "$title") · $LEVEL"
+          title="$(sed -E 's/ · (edge|alpha|preprod|prod)$//' <<< "$title") · $LEVEL"
           if [ "$LEVEL" = prod ]; then
             gh release edit "$TAG" --title "$title" --prerelease=false --latest
           else

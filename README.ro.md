@@ -229,7 +229,7 @@ Fiecare magazin are patru niveluri. `main` alimentează edge la fiecare push; wo
 
 | Nivel | Cum | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Aplicația web (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
-| edge | Fiecare push pe `main` | Pre-release `v<versiune>-<build>` | Testare internă | — | `edge` | `/edge/` |
+| edge | Fiecare push pe `main` | Pre-release `v<versiune>-<build>`, titlu terminat în `· edge` | Testare internă | — | `edge` | `/edge/` |
 | alpha: testări închise | Tag `<store>/alpha/…` | Pre-release, titlu terminat în `· alpha` | Testare închisă (pista `alpha`) | Package flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
 | preprod: testări deschise | Tag `<store>/preprod/…` | Pre-release, titlu terminat în `· preprod` | Testare deschisă (pista `beta`) | Producție pentru 50 % din clienți, cu fișa | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Cel mai recent release | Producție, cu fișa | Trimitere de producție, cu fișa | `stable` | Rădăcina site-ului |
