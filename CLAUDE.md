@@ -13,8 +13,8 @@
   - the Microsoft Store listing (`tool/msstore_listing.py`) reuses those texts; update its
     features, captions and search terms when a feature changes;
   - run `python3 tool/check_store_metadata.py`.
-  - the listings go out with production releases (`promote.yml`, level prod): Google Play (fastlane, all
-    fields and screenshots), Microsoft Store (`tool/msstore_submit.py`, all fields and
+  - the listings go out with production releases (`promote.yml`, level prod): Google Play (`tool/play_release.py --listing`, in
+    the same edit as the release: all fields and screenshots), Microsoft Store (`tool/msstore_submit.py`, all fields and
     screenshots), Snap Store (English texts, icon and links in the snap via
     `tool/snap_metadata.py`, applied on release to stable; its screenshots and banner
     `store/snap/banner.png` are uploaded by hand from the `snap-listing-<build>` artifact).

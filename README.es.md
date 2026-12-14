@@ -120,7 +120,7 @@ El pipeline genera un Android App Bundle (`.aab`) firmado con la clave de subida
 | Workflow `Promote` | Prueba cerrada, prueba abierta, producción (ver «Canales de publicación») |
 | Pull request | Build firmado con una clave desechable, no se sube nada |
 
-Si Google Play no acepta enviar los cambios a revisión automáticamente (app sujeta a revisión, publicación gestionada, cambios pendientes en Play Console), la versión se sube sin enviarse a revisión y un issue pide seleccionar «Enviar a revisión» en Play Console (`tool/play_publish.sh`).
+Si Google Play no acepta enviar los cambios a revisión automáticamente (app sujeta a revisión, publicación gestionada, cambios pendientes en Play Console), la versión se sube sin enviarse a revisión y un issue pide seleccionar «Enviar a revisión» en Play Console (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Ficha del Play Store
 

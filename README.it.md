@@ -120,7 +120,7 @@ La pipeline crea un Android App Bundle (`.aab`) firmato con la chiave di caricam
 | Workflow `Promote` | Test chiuso, test aperto, produzione (vedi «Canali di rilascio») |
 | Pull request | Build firmata con una chiave usa e getta, non viene caricato nulla |
 
-Se Google Play non accetta di inviare automaticamente le modifiche in revisione (app soggetta a revisione, pubblicazione gestita, modifiche in sospeso in Play Console), la versione viene caricata senza essere inviata in revisione e una issue chiede di selezionare «Invia per la revisione» in Play Console (`tool/play_publish.sh`).
+Se Google Play non accetta di inviare automaticamente le modifiche in revisione (app soggetta a revisione, pubblicazione gestita, modifiche in sospeso in Play Console), la versione viene caricata senza essere inviata in revisione e una issue chiede di selezionare «Invia per la revisione» in Play Console (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Scheda del Play Store
 
