@@ -8,6 +8,12 @@ kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 
 „Flutter“ programa: „Android“, „iOS“, „macOS“, žiniatinklis, „Windows“ ir „Linux“ iš vieno kodo.
 
+## Atsisiųsti programą
+
+[Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Žiniatinklio programa](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [GitHub leidimai](https://github.com/juadde/money_converter/releases) (Android, Windows, Linux, macOS)
+
+Windows: žr. [Code signing policy](CODE_SIGNING.md) (pasirašymo politika).
+
 ## Funkcijos
 
 - Konvertavimas realiuoju laiku vedant sumą, tarp visų ECB skelbiamų valiutų (ir euro).
