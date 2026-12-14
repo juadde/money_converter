@@ -295,24 +295,19 @@ jobs:
           path: fastlane/metadata/android
           run-id: ${{ needs.plan.outputs.run-id }}
           github-token: ${{ github.token }}
-      - if: needs.plan.outputs.level == 'prod'
-        run: sudo gem install fastlane --no-document
-      - if: needs.plan.outputs.level == 'prod'
-        name: Store listing (texts, graphics, screenshots of the 8 languages)
-        id: listing
-        env:
-          MODE: listing
-        run: bash tool/play_publish.sh
+      # In production the listing (texts, graphics, screenshots of the 8
+      # languages) goes in the same edit as the release: one submission.
       - name: Release the build on the track
         id: release
         env:
           VERSION_CODE: ${{ needs.plan.outputs.build }}
           TRACK: ${{ needs.plan.outputs.play-track }}
           ROLLOUT: ${{ needs.plan.outputs.level == 'prod' && vars.PLAY_PRODUCTION_ROLLOUT || '' }}
+          LISTING: ${{ needs.plan.outputs.level == 'prod' && '--listing' || '' }}
         run: |
           python3 tool/play_release.py --version-code "$VERSION_CODE" --track "$TRACK" \
-            --metadata fastlane/metadata/android ${ROLLOUT:+--rollout "$ROLLOUT"}
-      - if: steps.listing.outputs.result == 'not-sent-for-review' || steps.release.outputs.result == 'not-sent-for-review'
+            --metadata fastlane/metadata/android ${ROLLOUT:+--rollout "$ROLLOUT"} $LISTING
+      - if: steps.release.outputs.result == 'not-sent-for-review'
         uses: ./.promote/.github/actions/store-issue
         with:
           store: play
@@ -325,7 +320,7 @@ jobs:
             not accept sending it for review automatically. Open the Play
             Console, Publishing overview, and select "Send for review".
           token: ${{ github.token }}
-      - if: steps.release.outputs.result == 'published' && steps.listing.outputs.result != 'not-sent-for-review'
+      - if: steps.release.outputs.result == 'published'
         uses: ./.promote/.github/actions/store-issue
         with:
           store: play

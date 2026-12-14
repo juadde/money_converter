@@ -120,7 +120,7 @@ Die Pipeline erstellt ein mit dem Upload-Schlüssel signiertes Android App Bundl
 | Workflow `Promote` | Geschlossener Test, offener Test, Produktion (siehe „Veröffentlichungskanäle“) |
 | Pull Request | Build mit Wegwerfschlüssel signiert, nichts wird hochgeladen |
 
-Akzeptiert Google Play das automatische Senden der Änderungen zur Prüfung nicht (App mit Prüfpflicht, verwaltete Veröffentlichung, ausstehende Änderungen in der Play Console), wird die Version ohne Prüfungsanfrage hochgeladen und ein Issue bittet Sie, in der Play Console „Zur Prüfung senden“ auszuwählen (`tool/play_publish.sh`).
+Akzeptiert Google Play das automatische Senden der Änderungen zur Prüfung nicht (App mit Prüfpflicht, verwaltete Veröffentlichung, ausstehende Änderungen in der Play Console), wird die Version ohne Prüfungsanfrage hochgeladen und ein Issue bittet Sie, in der Play Console „Zur Prüfung senden“ auszuwählen (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Eintrag im Play Store
 

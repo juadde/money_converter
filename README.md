@@ -120,7 +120,7 @@ The pipeline builds an Android App Bundle (`.aab`) signed with the upload key an
 | `Promote` workflow | Closed testing, open testing, production (see "Release channels") |
 | Pull request | Build signed with a throwaway key, nothing is uploaded |
 
-If Google Play does not accept sending the changes for review automatically (app under review, managed publishing, changes pending in the Play Console), the version is uploaded without being sent for review and an issue asks you to select "Send for review" in the Play Console (`tool/play_publish.sh`).
+If Google Play does not accept sending the changes for review automatically (app under review, managed publishing, changes pending in the Play Console), the version is uploaded without being sent for review and an issue asks you to select "Send for review" in the Play Console (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Play Store listing
 

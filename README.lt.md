@@ -120,7 +120,7 @@ Pipeline sukuria įkėlimo raktu pasirašytą „Android App Bundle“ (`.aab`) 
 | Darbo eiga `Promote` | Uždaras testavimas, atviras testavimas, gamyba (žr. „Leidimo kanalai“) |
 | Pull request | Kompiliavimas pasirašytas vienkartiniu raktu, niekas neįkeliama |
 
-Jei „Google Play“ nepriima automatinio pakeitimų siuntimo peržiūrai (programai taikoma peržiūra, valdomas skelbimas, laukiantys pakeitimai „Play Console“), versija įkeliama neišsiunčiant peržiūrai, o „issue“ paprašo „Play Console“ pasirinkti „Siųsti peržiūrai“ (`tool/play_publish.sh`).
+Jei „Google Play“ nepriima automatinio pakeitimų siuntimo peržiūrai (programai taikoma peržiūra, valdomas skelbimas, laukiantys pakeitimai „Play Console“), versija įkeliama neišsiunčiant peržiūrai, o „issue“ paprašo „Play Console“ pasirinkti „Siųsti peržiūrai“ (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### „Play Store“ aprašas
 

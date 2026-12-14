@@ -120,7 +120,7 @@ Pipeline-ul creează un Android App Bundle (`.aab`) semnat cu cheia de încărca
 | Workflow-ul `Promote` | Testare închisă, testare deschisă, producție (vezi „Canale de lansare”) |
 | Pull request | Build semnat cu o cheie de unică folosință, nu se încarcă nimic |
 
-Dacă Google Play nu acceptă trimiterea automată a modificărilor la examinare (aplicație supusă examinării, publicare gestionată, modificări în așteptare în Play Console), versiunea este încărcată fără a fi trimisă la examinare, iar un issue cere selectarea opțiunii „Trimite spre examinare” în Play Console (`tool/play_publish.sh`).
+Dacă Google Play nu acceptă trimiterea automată a modificărilor la examinare (aplicație supusă examinării, publicare gestionată, modificări în așteptare în Play Console), versiunea este încărcată fără a fi trimisă la examinare, iar un issue cere selectarea opțiunii „Trimite spre examinare” în Play Console (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Fișa din Play Store
 

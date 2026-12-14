@@ -242,6 +242,34 @@ class PlayReleaseTest(unittest.TestCase):
         staged = play_release.track_body("production", 87, [], 0.2)["releases"][0]
         self.assertEqual((staged["status"], staged["userFraction"]), ("inProgress", 0.2))
 
+    def test_play_listing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lang = pathlib.Path(tmp) / "fr-FR"
+            (lang / "images" / "phoneScreenshots").mkdir(parents=True)
+            (lang / "title.txt").write_text("Convertisseur\n", encoding="utf-8")
+            (lang / "full_description.txt").write_text("Texte", encoding="utf-8")
+            (lang / "images" / "icon.png").write_bytes(b"icon")
+            for name in ("2.png", "1.png"):
+                (lang / "images" / "phoneScreenshots" / name).write_bytes(name.encode())
+            self.assertEqual(play_release.listing_body(lang),
+                             {"language": "fr-FR", "title": "Convertisseur",
+                              "fullDescription": "Texte"})
+            images = play_release.local_images(lang)
+            self.assertEqual(sorted(images), ["icon", "phoneScreenshots"])
+            self.assertEqual([f.name for f in images["phoneScreenshots"]], ["1.png", "2.png"])
+            shots = images["phoneScreenshots"]
+            same = [{"sha256": play_release.sha256(f)} for f in shots]
+            self.assertFalse(play_release.images_changed(shots, same))
+            self.assertTrue(play_release.images_changed(shots, same[::-1]))
+            self.assertTrue(play_release.images_changed(shots, same[:1]))
+            self.assertIsNone(play_release.listing_body(lang / "images"))
+
+    def test_play_listing_of_the_repository(self):
+        metadata = TOOL.parent / "fastlane/metadata/android"
+        bodies = [play_release.listing_body(d) for d in sorted(metadata.iterdir()) if d.is_dir()]
+        self.assertEqual(len(bodies), 8)
+        self.assertTrue(all({"title", "shortDescription", "fullDescription"} <= set(b) for b in bodies))
+
 
 class SnapPromoteTest(unittest.TestCase):
     LISTING = """Rev.    Uploaded              Arches    Version    Channels

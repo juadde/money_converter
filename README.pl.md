@@ -120,7 +120,7 @@ Pipeline tworzy Android App Bundle (`.aab`) podpisany kluczem przesyłania i prz
 | Workflow `Promote` | Test zamknięty, test otwarty, produkcja (zob. „Kanały wydań”) |
 | Pull request | Build podpisany jednorazowym kluczem, nic nie jest przesyłane |
 
-Jeśli Google Play nie przyjmuje automatycznego wysłania zmian do weryfikacji (aplikacja podlegająca weryfikacji, zarządzana publikacja, oczekujące zmiany w Play Console), wersja jest przesyłana bez wysłania do weryfikacji, a zgłoszenie (issue) prosi o wybranie „Wyślij do weryfikacji” w Play Console (`tool/play_publish.sh`).
+Jeśli Google Play nie przyjmuje automatycznego wysłania zmian do weryfikacji (aplikacja podlegająca weryfikacji, zarządzana publikacja, oczekujące zmiany w Play Console), wersja jest przesyłana bez wysłania do weryfikacji, a zgłoszenie (issue) prosi o wybranie „Wyślij do weryfikacji” w Play Console (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Strona w Play Store
 

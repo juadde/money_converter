@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Sends to Google Play with fastlane supply, in one of two modes (MODE):
-#
-# - testing (default): uploads the Android App Bundle to the TRACK testing
-#   track with its release notes (changelogs/default.txt), without touching
-#   the store listing, which is shared by every track;
-# - listing: uploads the whole store listing (texts, icon, feature graphic
-#   and screenshots of the 8 languages) without any bundle; used with a
-#   production release (tool/play_release.py).
+# Sends to Google Play with fastlane supply (MODE testing, the default):
+# uploads the Android App Bundle to the TRACK testing track with its release
+# notes (changelogs/default.txt), without touching the store listing, which
+# is shared by every track. The production listing goes with the release
+# itself, in one edit (tool/play_release.py --listing).
 #
 # When Google refuses to send the changes for review automatically (app
 # under review requirements, managed publishing, or changes pending in the
@@ -34,10 +31,6 @@ case "$mode" in
     args=(--aab "$AAB" --track "$TRACK" --release_status "$STATUS"
           --skip_upload_metadata true --skip_upload_images true
           --skip_upload_screenshots true)
-    ;;
-  listing)
-    args=(--skip_upload_apk true --skip_upload_aab true --skip_upload_changelogs true
-          --sync_image_upload true)
     ;;
   *)
     echo "Unknown MODE: $mode" >&2

@@ -120,7 +120,7 @@ Le pipeline construit un Android App Bundle (`.aab`) signé avec la clé d'impor
 | Workflow `Promote` | Test fermé, test ouvert, production (voir « Canaux de publication ») |
 | Pull request | Build signé avec une clé jetable, rien n'est envoyé |
 
-Si Google Play refuse d'envoyer automatiquement les changements en examen (app soumise à examen, publication gérée, changements en attente dans la Play Console), la version est envoyée sans être soumise à l'examen et un ticket demande de cliquer sur « Envoyer pour examen » dans la Play Console (`tool/play_publish.sh`).
+Si Google Play refuse d'envoyer automatiquement les changements en examen (app soumise à examen, publication gérée, changements en attente dans la Play Console), la version est envoyée sans être soumise à l'examen et un ticket demande de cliquer sur « Envoyer pour examen » dans la Play Console (`tool/play_publish.sh`, `tool/play_release.py`).
 
 ### Fiche du Play Store
 
