@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import urllib.error
 
 TOOL = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOL))
@@ -242,6 +243,25 @@ class PlayReleaseTest(unittest.TestCase):
                          {"versionCodes": ["87"], "releaseNotes": [], "status": "completed"})
         staged = play_release.track_body("production", 87, [], 0.2)["releases"][0]
         self.assertEqual((staged["status"], staged["userFraction"]), ("inProgress", 0.2))
+
+    def test_play_retries(self):
+        self.assertTrue(play_release.retryable(503))
+        self.assertTrue(play_release.retryable(429))
+        self.assertFalse(play_release.retryable(400))
+        self.assertFalse(play_release.retryable(403))
+        self.assertEqual([play_release.backoff(a) for a in range(4)], [5, 10, 20, 40])
+
+    def test_play_call_tries_again_on_503(self):
+        api = play_release.PlayApi.__new__(play_release.PlayApi)
+        api.token, api.package = "t", "p"
+        busy = urllib.error.HTTPError("u", 503, "busy", {}, io.BytesIO(b"busy"))
+        answer = unittest.mock.MagicMock()
+        answer.__enter__.return_value.read.return_value = b'{"id": "1"}'
+        with unittest.mock.patch("urllib.request.urlopen", side_effect=[busy, answer]), \
+                unittest.mock.patch("time.sleep") as sleep, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(api.call("POST", "/edits"), {"id": "1"})
+        sleep.assert_called_once_with(5)
 
     def test_play_listing(self):
         with tempfile.TemporaryDirectory() as tmp:
