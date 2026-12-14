@@ -846,7 +846,7 @@ jobs:
           fi
           WINDOWS_SIGNED="$WINDOWS_SIGNED" bash tool/release_notes.sh "$GITHUB_SHA" > notes.md
           gh release create "$TAG" dist/* sbom/* \
-            --title "Money Converter ${NAME} (build ${BUILD})" \
+            --title "Money Converter ${NAME} (build ${BUILD}) · edge" \
             --notes-file notes.md \
             --target "$GITHUB_SHA" \
             --prerelease

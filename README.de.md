@@ -229,7 +229,7 @@ Jeder Store hat vier Stufen. `main` speist bei jedem Push edge; der Workflow `Pr
 
 | Stufe | Wie | GitHub (`github`) | Google Play (`play`) | Microsoft Store (`msstore`) | Snap Store (`snap`) | Web-App (`web`) |
 | --- | --- | --- | --- | --- | --- | --- |
-| edge | Jeder Push auf `main` | Pre-Release `v<Version>-<Build>` | Interner Test | — | `edge` | `/edge/` |
+| edge | Jeder Push auf `main` | Pre-Release `v<Version>-<Build>`, Titel endet auf `· edge` | Interner Test | — | `edge` | `/edge/` |
 | alpha: geschlossene Tests | Tag `<store>/alpha/…` | Pre-Release, Titel endet auf `· alpha` | Geschlossener Test (Track `alpha`) | Paket-Flight `MSSTORE_ALPHA_FLIGHT_ID` | `beta` | `/alpha/` |
 | preprod: offene Tests | Tag `<store>/preprod/…` | Pre-Release, Titel endet auf `· preprod` | Offener Test (Track `beta`) | Produktion für 50 % der Kunden, mit Store-Eintrag | `candidate` | `/preprod/` |
 | prod | Tag `<store>/prod/…` | Neuestes Release | Produktion, mit Store-Eintrag | Produktionseinreichung, mit Store-Eintrag | `stable` | Wurzel der Website |
