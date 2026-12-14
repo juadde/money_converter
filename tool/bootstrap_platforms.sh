@@ -29,6 +29,13 @@ fi
 if [ -f windows/runner/main.cpp ]; then
   perl -pi -e 's|L"moneyconverter"|L"Money Converter"|g' windows/runner/main.cpp
 fi
+# Windows executable details (SignPath checks the product name of what it
+# signs: it must be the project name).
+if [ -f windows/runner/Runner.rc ]; then
+  perl -pi -e 's#(VALUE "(?:FileDescription|ProductName)", )"moneyconverter"#$1"Money Converter"#;
+                s#(VALUE "CompanyName", )"[^"]*"#$1"juadde"#;
+                s#(VALUE "LegalCopyright", )"[^"]*"#$1"Copyright (C) juadde. GNU GPL v3."#' windows/runner/Runner.rc
+fi
 
 # App name on iOS (home screen) and macOS (the .app and its menu).
 if [ -f ios/Runner/Info.plist ]; then

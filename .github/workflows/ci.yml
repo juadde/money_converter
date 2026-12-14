@@ -64,6 +64,10 @@ on:
         description: Snap Store (edge)
         type: boolean
         default: true
+      sign-windows:
+        description: Sign the Windows app with SignPath (approved by hand in SignPath)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -239,6 +243,8 @@ jobs:
     name: Windows
     needs: version
     runs-on: windows-latest
+    outputs:
+      signed: ${{ steps.signing.outputs.enabled }}
     defaults:
       run:
         shell: bash
@@ -249,6 +255,62 @@ jobs:
       - name: Add the Visual C++ runtime
         shell: pwsh
         run: ./tool/windows_vc_runtime.ps1 build/windows/x64/runner/Release
+      # Code signing by SignPath (CODE_SIGNING.md), once the project is
+      # accepted and SIGNPATH_API_TOKEN (secret) and SIGNPATH_ORGANIZATION_ID
+      # (variable) are set. Every signing request is approved by hand in
+      # SignPath, so only these builds are signed: a manual run with
+      # sign-windows, or every push on main when SIGNPATH_SIGN_EVERY_BUILD is
+      # true. Pull requests never are. The zip and the MSIX then hold the
+      # signed moneyconverter.exe.
+      - name: Signing
+        id: signing
+        env:
+          ORGANIZATION: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+          WANTED: >-
+            ${{ (github.event_name == 'workflow_dispatch' && inputs.sign-windows)
+            || (github.event_name == 'push' && vars.SIGNPATH_SIGN_EVERY_BUILD == 'true') }}
+        run: |
+          if [ "$WANTED" = true ] && [ -n "$ORGANIZATION" ] && [ "$HAS_TOKEN" = true ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            if [ "$WANTED" = true ]; then
+              echo "::warning::Windows signing asked, but SIGNPATH_API_TOKEN or SIGNPATH_ORGANIZATION_ID is missing: the app stays unsigned."
+            fi
+          fi
+      # SignPath fetches the unsigned files from this run itself, which
+      # proves they were built here from this commit.
+      - name: Upload the unsigned app for signing
+        if: steps.signing.outputs.enabled == 'true'
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned
+          path: build/windows/x64/runner/Release
+          retention-days: 1
+      - name: Sign with SignPath
+        if: steps.signing.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'money_converter' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'windows' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          parameters: |
+            version: "${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}"
+          wait-for-completion: true
+          # Approved by hand in SignPath: leave time for it.
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: build/windows/x64/runner/Release-signed
+      - name: Use the signed app
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          rm -rf build/windows/x64/runner/Release
+          mv build/windows/x64/runner/Release-signed build/windows/x64/runner/Release
+          echo "moneyconverter.exe signed by SignPath" >> "$GITHUB_STEP_SUMMARY"
       - name: Zip
         shell: pwsh
         run: |
@@ -728,13 +790,14 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
           NAME: ${{ needs.version.outputs.name }}
           BUILD: ${{ needs.version.outputs.build }}
+          WINDOWS_SIGNED: ${{ needs.windows.outputs.signed }}
         run: |
           # A re-run of an old run: the release is already there.
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "::warning::Release $TAG already exists, not created again."
             exit 0
           fi
-          bash tool/release_notes.sh "$GITHUB_SHA" > notes.md
+          WINDOWS_SIGNED="$WINDOWS_SIGNED" bash tool/release_notes.sh "$GITHUB_SHA" > notes.md
           gh release create "$TAG" dist/* sbom/* \
             --title "Money Converter ${NAME} (build ${BUILD})" \
             --notes-file notes.md \

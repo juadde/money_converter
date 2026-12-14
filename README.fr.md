@@ -248,6 +248,17 @@ Où est chaque build : les tags (`git tag -l '*/prod/*'` pour la production, `gi
 - **Required reviewers** : ajoutez-vous, en laissant « Prevent self-review » décoché. Le job du store attend alors que vous cliquiez sur « Review deployments » dans le run (GitHub vous envoie aussi un e-mail).
 - **Deployment branches and tags** : « Selected branches and tags », avec la branche `main` (lancement à la main) et les tags de ce store et de ce niveau, par exemple `play/prod/v*` (lancement par tag). Pas de production depuis une autre branche.
 
+## Signature du code Windows
+
+[Code signing policy](CODE_SIGNING.md) (politique de signature). L'appli Windows (`moneyconverter.exe`, dans le zip des releases GitHub et dans le MSIX) sera signée gratuitement par la SignPath Foundation, un programme pour les logiciels open source : **candidature en cours**, l'appli n'est pas encore signée. D'ici là, et sans les réglages ci-dessous, elle est publiée sans signature.
+
+1. Candidater sur [signpath.org](https://signpath.org) avec ce dépôt (licence GPL-3.0). Activer la double authentification sur GitHub et sur SignPath.
+2. Une fois accepté, dans SignPath : projet `money_converter`, configuration d'artefact `windows` copiée depuis `store/signpath/artifact-configuration.xml` (seul `moneyconverter.exe` est signé, avec vérification de son nom de produit et de sa version), politique de signature `release-signing` avec approbation manuelle, liée à ce dépôt GitHub comme système de build de confiance.
+3. GitHub : secret `SIGNPATH_API_TOKEN` (jeton d'un utilisateur CI autorisé à soumettre), variable `SIGNPATH_ORGANIZATION_ID`. Facultatif : `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` si les noms diffèrent.
+4. Chaque demande de signature s'approuve à la main dans SignPath (le job attend jusqu'à 2 heures) ; seuls ces builds sont donc signés : un lancement manuel de `Pipeline` avec **sign-windows**, ou chaque push sur `main` si la variable `SIGNPATH_SIGN_EVERY_BUILD` vaut `true`. Promouvoir le build signé : les notes de release indiquent si le zip est signé.
+
+Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
 ## Licence
 
 Copyright (C) 2026 Julien Addé

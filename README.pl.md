@@ -248,6 +248,17 @@ Gdzie jest każda kompilacja: tagi (`git tag -l '*/prod/*'` dla produkcji, `git 
 - **Required reviewers**: dodaj siebie, zostawiając „Prevent self-review” niezaznaczone. Zadanie sklepu czeka wtedy, aż klikniesz „Review deployments” w uruchomieniu (GitHub wysyła też e-mail).
 - **Deployment branches and tags**: „Selected branches and tags”, z gałęzią `main` (uruchomienie ręczne) i tagami danego sklepu i poziomu, np. `play/prod/v*` (uruchomienie tagiem). Żadnej produkcji z innej gałęzi.
 
+## Podpisywanie kodu Windows
+
+[Code signing policy](CODE_SIGNING.md) (zasady podpisywania). Aplikację Windows (`moneyconverter.exe`, w archiwum zip wydań GitHub i w pakiecie MSIX) będzie bezpłatnie podpisywać SignPath Foundation, program dla oprogramowania open source: **wniosek w toku**, aplikacja nie jest jeszcze podpisana. Do tego czasu, a także bez poniższych ustawień, jest publikowana bez podpisu.
+
+1. Złóż wniosek na [signpath.org](https://signpath.org) z tym repozytorium (licencja GPL-3.0). Włącz uwierzytelnianie dwuskładnikowe w GitHub i SignPath.
+2. Po akceptacji, w SignPath: projekt `money_converter`, konfiguracja artefaktu `windows` skopiowana z `store/signpath/artifact-configuration.xml` (podpisywany jest tylko `moneyconverter.exe`, ze sprawdzeniem nazwy produktu i wersji), zasady podpisywania `release-signing` z ręcznym zatwierdzaniem, powiązane z tym repozytorium GitHub jako zaufanym systemem budowania.
+3. GitHub: sekret `SIGNPATH_API_TOKEN` (token użytkownika CI uprawnionego do wysyłania żądań), zmienna `SIGNPATH_ORGANIZATION_ID`. Opcjonalnie: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, jeśli nazwy są inne.
+4. Każde żądanie podpisu zatwierdza się ręcznie w SignPath (zadanie czeka do 2 godzin), więc podpisywane są tylko te buildy: ręczne uruchomienie `Pipeline` z **sign-windows** albo każdy push na `main`, gdy zmienna `SIGNPATH_SIGN_EVERY_BUILD` ma wartość `true`. Promuj podpisany build: informacje o wydaniu mówią, czy zip jest podpisany.
+
+Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
 ## Licencja
 
 Copyright (C) 2026 Julien Addé
