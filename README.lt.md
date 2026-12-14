@@ -250,14 +250,14 @@ Kur yra kiekvienas kompiliavimas: žymos (`git tag -l '*/prod/*'` gamybai, `git 
 
 ## Windows kodo pasirašymas
 
-[Code signing policy](CODE_SIGNING.md) (pasirašymo politika). Windows programą (`moneyconverter.exe`, GitHub leidimų zip archyve ir MSIX pakete) nemokamai gali pasirašyti SignPath Foundation – atvirojo kodo programinei įrangai skirta programa. Be toliau nurodytų nustatymų ji skelbiama nepasirašyta.
+[Code signing policy](CODE_SIGNING.md) (pasirašymo politika). Windows programą (`moneyconverter.exe`, GitHub leidimų zip archyve ir MSIX pakete) nemokamai pasirašys SignPath Foundation – atvirojo kodo programinei įrangai skirta programa: **paraiška nagrinėjama**, programa dar nepasirašyta. Iki tol, taip pat be toliau nurodytų nustatymų, ji skelbiama nepasirašyta.
 
 1. Pateikite paraišką [signpath.org](https://signpath.org) su šia saugykla (licencija GPL-3.0). Įjunkite dviejų veiksnių autentifikavimą GitHub ir SignPath.
 2. Priėmus, SignPath: projektas `money_converter`, artefakto konfigūracija `windows`, nukopijuota iš `store/signpath/artifact-configuration.xml` (pasirašomas tik `moneyconverter.exe`, tikrinant produkto pavadinimą ir versiją), pasirašymo politika `release-signing` su rankiniu patvirtinimu, susieta su šia GitHub saugykla kaip patikima kūrimo sistema.
 3. GitHub: paslaptis `SIGNPATH_API_TOKEN` (CI naudotojo, kuriam leidžiama teikti užklausas, žetonas), kintamasis `SIGNPATH_ORGANIZATION_ID`. Pasirinktinai: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, jei pavadinimai skiriasi.
 4. Kiekviena pasirašymo užklausa SignPath patvirtinama rankiniu būdu (užduotis laukia iki 2 valandų), todėl pasirašomi tik šie buildai: rankinis `Pipeline` paleidimas su **sign-windows** arba kiekvienas push į `main`, kai kintamasis `SIGNPATH_SIGN_EVERY_BUILD` yra `true`. Paaukštinkite pasirašytą buildą: leidimo pastabose nurodyta, ar zip pasirašytas.
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Licencija
 

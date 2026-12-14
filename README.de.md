@@ -250,14 +250,14 @@ Wo welcher Build ist: die Tags (`git tag -l '*/prod/*'` für die Produktion, `gi
 
 ## Code-Signatur für Windows
 
-[Code signing policy](CODE_SIGNING.md) (Signaturrichtlinie). Die Windows-App (`moneyconverter.exe`, im Zip der GitHub-Releases und im MSIX) kann kostenlos von der SignPath Foundation signiert werden, einem Programm für Open-Source-Software. Ohne die folgenden Einstellungen wird sie unsigniert veröffentlicht.
+[Code signing policy](CODE_SIGNING.md) (Signaturrichtlinie). Die Windows-App (`moneyconverter.exe`, im Zip der GitHub-Releases und im MSIX) wird kostenlos von der SignPath Foundation signiert werden, einem Programm für Open-Source-Software: **Bewerbung läuft**, die App ist noch nicht signiert. Bis dahin und ohne die folgenden Einstellungen wird sie unsigniert veröffentlicht.
 
 1. Bei [signpath.org](https://signpath.org) mit diesem Repository bewerben (Lizenz GPL-3.0). Zwei-Faktor-Authentifizierung auf GitHub und SignPath aktivieren.
 2. Nach der Annahme in SignPath: Projekt `money_converter`, Artefaktkonfiguration `windows` aus `store/signpath/artifact-configuration.xml` (nur `moneyconverter.exe` wird signiert, Produktname und Version werden geprüft), Signaturrichtlinie `release-signing` mit manueller Freigabe, mit diesem GitHub-Repository als vertrauenswürdigem Build-System verknüpft.
 3. GitHub: Secret `SIGNPATH_API_TOKEN` (Token eines CI-Benutzers, der Anfragen stellen darf), Variable `SIGNPATH_ORGANIZATION_ID`. Optional: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, falls die Namen abweichen.
 4. Jede Signaturanfrage wird in SignPath von Hand freigegeben (der Job wartet bis zu 2 Stunden); signiert werden daher nur diese Builds: ein manueller Lauf von `Pipeline` mit **sign-windows** oder jeder Push auf `main`, wenn die Variable `SIGNPATH_SIGN_EVERY_BUILD` `true` ist. Den signierten Build befördern: Die Release-Notes geben an, ob das Zip signiert ist.
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Lizenz
 

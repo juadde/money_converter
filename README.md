@@ -250,14 +250,14 @@ Where each build is: the tags (`git tag -l '*/prod/*'` for production, `git tag 
 
 ## Windows code signing
 
-[Code signing policy](CODE_SIGNING.md). The Windows app (`moneyconverter.exe`, in the zip of the GitHub releases and in the MSIX) can be signed for free by the SignPath Foundation, a programme for open source software. Without the settings below, it is published unsigned.
+[Code signing policy](CODE_SIGNING.md). The Windows app (`moneyconverter.exe`, in the zip of the GitHub releases and in the MSIX) will be signed for free by the SignPath Foundation, a programme for open source software: **application pending**, the app is not signed yet. Until then, and without the settings below, it is published unsigned.
 
 1. Apply at [signpath.org](https://signpath.org) with this repository (GPL-3.0 licence). Enable multi-factor authentication on GitHub and on SignPath.
 2. Once accepted, in SignPath: project `money_converter`, artifact configuration `windows` copied from `store/signpath/artifact-configuration.xml` (only `moneyconverter.exe` is signed, with its product name and version checked), signing policy `release-signing` with manual approval, linked to this GitHub repository as a trusted build system.
 3. GitHub: secret `SIGNPATH_API_TOKEN` (token of a CI user allowed to submit), variable `SIGNPATH_ORGANIZATION_ID`. Optional: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` if the names differ.
 4. Every signing request is approved by hand in SignPath (the job waits up to 2 hours), so only these builds are signed: a manual run of `Pipeline` with **sign-windows**, or every push on `main` when the `SIGNPATH_SIGN_EVERY_BUILD` variable is `true`. Promote the signed build: the release notes say whether the zip is signed.
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## License
 
