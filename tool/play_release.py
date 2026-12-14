@@ -40,12 +40,24 @@ API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/
 UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 NOTES_LIMIT = 500
+# Google Play answers 5xx (and 429) now and then, mostly while images are
+# uploaded: each call is tried again a few times, waiting longer each time.
+RETRIES = 4
 # images/<type>.png, or images/<type>/ for the screenshots (fastlane layout).
 SINGLE_IMAGES = ("icon", "featureGraphic", "promoGraphic", "tvBanner")
 SCREENSHOTS = ("phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots",
                "tvScreenshots", "wearScreenshots")
 TEXTS = {"title": "title.txt", "shortDescription": "short_description.txt",
          "fullDescription": "full_description.txt"}
+
+
+def retryable(code):
+    return code == 429 or 500 <= code < 600
+
+
+def backoff(attempt):
+    """Seconds to wait before attempt + 2: 5, 10, 20, 40."""
+    return 5 * 2 ** attempt
 
 
 def b64url(data):
@@ -153,12 +165,24 @@ class PlayApi:
             "Authorization": f"Bearer {self.token}",
             "Content-Type": content_type,
         })
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                text = response.read().decode()
-        except urllib.error.HTTPError as error:
-            raise ApiError(error.code, error.read().decode(errors="replace")) from None
-        return json.loads(text) if text.strip() else {}
+        for attempt in range(RETRIES + 1):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    text = response.read().decode()
+                return json.loads(text) if text.strip() else {}
+            except urllib.error.HTTPError as error:
+                body = error.read().decode(errors="replace")
+                if not retryable(error.code) or attempt == RETRIES:
+                    raise ApiError(error.code, body) from None
+                wait = backoff(attempt)
+                print(f"::warning::{method} {path}: HTTP {error.code}, trying again in {wait} s")
+                time.sleep(wait)
+            except (urllib.error.URLError, TimeoutError) as error:
+                if attempt == RETRIES:
+                    raise ApiError(0, str(error)) from None
+                wait = backoff(attempt)
+                print(f"::warning::{method} {path}: {error}, trying again in {wait} s")
+                time.sleep(wait)
 
 
 class ApiError(Exception):
