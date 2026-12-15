@@ -12,7 +12,7 @@ Aplicación Flutter: Android, iOS, macOS, web, Windows y Linux con una única ba
 
 [Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [App web](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [Releases de GitHub](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
 
-Windows: ver la [Code signing policy](CODE_SIGNING.md) (política de firma).
+Windows: la versión de [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) está firmada; el zip de las releases de GitHub no (Windows SmartScreen puede pedir confirmación).
 
 ## Funciones
 
@@ -255,17 +255,6 @@ Dónde está cada build: las etiquetas (`git tag -l '*/prod/*'` para producción
 
 - **Required reviewers**: añádase usted, dejando «Prevent self-review» sin marcar. El job de la tienda espera entonces a que pulse «Review deployments» en la ejecución (GitHub también le envía un correo).
 - **Deployment branches and tags**: «Selected branches and tags», con la rama `main` (ejecución a mano) y las etiquetas de esa tienda y ese nivel, por ejemplo `play/prod/v*` (ejecución por etiqueta). Nada de producción desde otra rama.
-
-## Firma de código de Windows
-
-[Code signing policy](CODE_SIGNING.md) (política de firma). La app de Windows (`moneyconverter.exe`, en el zip de las releases de GitHub y en el MSIX) la firmará gratis la SignPath Foundation, un programa para software de código abierto: **solicitud en curso**, la app aún no está firmada. Hasta entonces, y sin los ajustes siguientes, se publica sin firmar.
-
-1. Solicitarlo en [signpath.org](https://signpath.org) con este repositorio (licencia GPL-3.0). Activar la autenticación en dos pasos en GitHub y en SignPath.
-2. Una vez aceptado, en SignPath: proyecto `money_converter`, configuración de artefacto `windows` copiada de `store/signpath/artifact-configuration.xml` (solo se firma `moneyconverter.exe`, comprobando su nombre de producto y su versión), política de firma `release-signing` con aprobación manual, vinculada a este repositorio de GitHub como sistema de build de confianza.
-3. GitHub: secreto `SIGNPATH_API_TOKEN` (token de un usuario de CI autorizado a enviar), variable `SIGNPATH_ORGANIZATION_ID`. Opcional: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` si los nombres difieren.
-4. Cada solicitud de firma se aprueba a mano en SignPath (el job espera hasta 2 horas), así que solo se firman estos builds: una ejecución manual de `Pipeline` con **sign-windows**, o cada push en `main` si la variable `SIGNPATH_SIGN_EVERY_BUILD` vale `true`. Promover el build firmado: las notas de la release indican si el zip está firmado.
-
-Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Licencia
 

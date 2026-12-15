@@ -64,10 +64,6 @@ on:
         description: Snap Store (edge)
         type: boolean
         default: true
-      sign-windows:
-        description: Sign the Windows app with SignPath (approved by hand in SignPath)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -255,21 +251,29 @@ jobs:
       - name: Add the Visual C++ runtime
         shell: pwsh
         run: ./tool/windows_vc_runtime.ps1 build/windows/x64/runner/Release
-      # Code signing by SignPath (CODE_SIGNING.md), once the project is
-      # accepted and SIGNPATH_API_TOKEN (secret) and SIGNPATH_ORGANIZATION_ID
-      # (variable) are set. Every signing request is approved by hand in
-      # SignPath, so only these builds are signed: a manual run with
-      # sign-windows, or every push on main when SIGNPATH_SIGN_EVERY_BUILD is
-      # true. Pull requests never are. The zip and the MSIX then hold the
-      # signed moneyconverter.exe.
+      # Windows code signing with SignPath, NOT IN USE: the Windows zip is
+      # published unsigned (the Microsoft Store package is signed by
+      # Microsoft). The SignPath Foundation (free signing for open source)
+      # declined the project in December 2026 for lack of public visibility;
+      # a paid SignPath subscription issues certificates to registered
+      # organizations only. These steps stay as the way to do it if the
+      # project applies again: they run only when SIGNPATH_API_TOKEN (secret),
+      # SIGNPATH_ORGANIZATION_ID and SIGNPATH_SIGN_EVERY_BUILD=true
+      # (variables) are set, never on pull requests. SignPath then fetches the
+      # unsigned build from this run, signs moneyconverter.exe after a manual
+      # approval (store/signpath/artifact-configuration.xml checks its product
+      # name and version), and the zip and the MSIX hold the signed
+      # executable. SignPath also requires a public code signing policy page
+      # (what is signed, roles, privacy) linked from the README and the
+      # download page, and the attribution "Free code signing provided by
+      # SignPath.io, certificate by SignPath Foundation".
       - name: Signing
         id: signing
         env:
           ORGANIZATION: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
           WANTED: >-
-            ${{ (github.event_name == 'workflow_dispatch' && inputs.sign-windows)
-            || (github.event_name == 'push' && vars.SIGNPATH_SIGN_EVERY_BUILD == 'true') }}
+            ${{ github.event_name == 'push' && vars.SIGNPATH_SIGN_EVERY_BUILD == 'true' }}
         run: |
           if [ "$WANTED" = true ] && [ -n "$ORGANIZATION" ] && [ "$HAS_TOKEN" = true ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"

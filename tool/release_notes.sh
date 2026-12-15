@@ -23,9 +23,9 @@ echo "| File | Platform | How to install |"
 echo "| --- | --- | --- |"
 echo "| \`money-converter-android.apk\` | Android 5.0+ | Open the file on the phone (allow installs from this source). Signed with the developer's own key: uninstall a Google Play version first. |"
 if [ "${WINDOWS_SIGNED:-}" = true ]; then
-  echo "| \`money-converter-windows-x64.zip\` | Windows 10/11 (x64) | Unzip and run \`moneyconverter.exe\`. Signed: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) ([code signing policy](https://github.com/juadde/money_converter/blob/main/CODE_SIGNING.md)). |"
+  echo "| \`money-converter-windows-x64.zip\` | Windows 10/11 (x64) | Unzip and run \`moneyconverter.exe\` (signed). |"
 else
-  echo "| \`money-converter-windows-x64.zip\` | Windows 10/11 (x64) | Unzip and run \`moneyconverter.exe\`. Not signed yet (SignPath Foundation application pending): Windows SmartScreen may ask for confirmation ([code signing policy](https://github.com/juadde/money_converter/blob/main/CODE_SIGNING.md)). |"
+  echo "| \`money-converter-windows-x64.zip\` | Windows 10/11 (x64) | Unzip and run \`moneyconverter.exe\`. Not signed: Windows SmartScreen may ask for confirmation; the [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) version is signed. |"
 fi
 echo "| \`money-converter-linux-x64.tar.gz\` | Linux (x64, GTK 3) | Extract and run \`./moneyconverter\`. |"
 echo "| \`money-converter-linux-amd64.snap\` | Linux (snapd) | \`sudo snap install --dangerous money-converter-linux-amd64.snap\` |"

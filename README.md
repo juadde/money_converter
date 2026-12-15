@@ -12,7 +12,7 @@ Flutter app: Android, iOS, macOS, web, Windows and Linux from a single code base
 
 [Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Web app](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [GitHub releases](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
 
-Windows: see the [Code signing policy](CODE_SIGNING.md).
+Windows: the [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) version is signed; the zip of the GitHub releases is not (Windows SmartScreen may ask for confirmation).
 
 ## Features
 
@@ -255,17 +255,6 @@ Where each build is: the tags (`git tag -l '*/prod/*'` for production, `git tag 
 
 - **Required reviewers**: add yourself, and leave "Prevent self-review" unchecked. The store job then waits until you click "Review deployments" on the run (GitHub also sends you an email).
 - **Deployment branches and tags**: "Selected branches and tags", with the `main` branch (runs by hand) and the tags of that store and level, such as `play/prod/v*` (runs by tag). No production from another branch.
-
-## Windows code signing
-
-[Code signing policy](CODE_SIGNING.md). The Windows app (`moneyconverter.exe`, in the zip of the GitHub releases and in the MSIX) will be signed for free by the SignPath Foundation, a programme for open source software: **application pending**, the app is not signed yet. Until then, and without the settings below, it is published unsigned.
-
-1. Apply at [signpath.org](https://signpath.org) with this repository (GPL-3.0 licence). Enable multi-factor authentication on GitHub and on SignPath.
-2. Once accepted, in SignPath: project `money_converter`, artifact configuration `windows` copied from `store/signpath/artifact-configuration.xml` (only `moneyconverter.exe` is signed, with its product name and version checked), signing policy `release-signing` with manual approval, linked to this GitHub repository as a trusted build system.
-3. GitHub: secret `SIGNPATH_API_TOKEN` (token of a CI user allowed to submit), variable `SIGNPATH_ORGANIZATION_ID`. Optional: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` if the names differ.
-4. Every signing request is approved by hand in SignPath (the job waits up to 2 hours), so only these builds are signed: a manual run of `Pipeline` with **sign-windows**, or every push on `main` when the `SIGNPATH_SIGN_EVERY_BUILD` variable is `true`. Promote the signed build: the release notes say whether the zip is signed.
-
-Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## License
 

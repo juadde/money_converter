@@ -12,7 +12,7 @@ Aplicație Flutter: Android, iOS, macOS, web, Windows și Linux dintr-o singură
 
 [Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Aplicația web](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [Lansări GitHub](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
 
-Windows: vezi [Code signing policy](CODE_SIGNING.md) (politica de semnare).
+Windows: versiunea din [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) este semnată; arhiva zip a lansărilor GitHub nu (Windows SmartScreen poate cere o confirmare).
 
 ## Funcționalități
 
@@ -255,17 +255,6 @@ Unde este fiecare build: tagurile (`git tag -l '*/prod/*'` pentru producție, `g
 
 - **Required reviewers**: adăugați-vă pe dumneavoastră, lăsând „Prevent self-review” nebifat. Jobul magazinului așteaptă atunci să apăsați „Review deployments” în rulare (GitHub trimite și un e-mail).
 - **Deployment branches and tags**: „Selected branches and tags”, cu ramura `main` (pornire manuală) și tagurile magazinului și nivelului respectiv, de exemplu `play/prod/v*` (pornire prin tag). Fără producție din altă ramură.
-
-## Semnarea codului Windows
-
-[Code signing policy](CODE_SIGNING.md) (politica de semnare). Aplicația Windows (`moneyconverter.exe`, în arhiva zip a lansărilor GitHub și în MSIX) va fi semnată gratuit de SignPath Foundation, un program pentru software open source: **candidatură în curs**, aplicația nu este încă semnată. Până atunci, și fără setările de mai jos, este publicată nesemnată.
-
-1. Candidați pe [signpath.org](https://signpath.org) cu acest depozit (licență GPL-3.0). Activați autentificarea în doi pași pe GitHub și pe SignPath.
-2. După acceptare, în SignPath: proiectul `money_converter`, configurația de artefact `windows` copiată din `store/signpath/artifact-configuration.xml` (se semnează doar `moneyconverter.exe`, cu verificarea numelui produsului și a versiunii), politica de semnare `release-signing` cu aprobare manuală, legată de acest depozit GitHub ca sistem de build de încredere.
-3. GitHub: secretul `SIGNPATH_API_TOKEN` (tokenul unui utilizator CI autorizat să trimită cereri), variabila `SIGNPATH_ORGANIZATION_ID`. Opțional: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` dacă numele diferă.
-4. Fiecare cerere de semnare se aprobă manual în SignPath (jobul așteaptă până la 2 ore), deci se semnează doar aceste build-uri: o rulare manuală a `Pipeline` cu **sign-windows** sau fiecare push pe `main` dacă variabila `SIGNPATH_SIGN_EVERY_BUILD` este `true`. Promovați build-ul semnat: notele lansării arată dacă arhiva zip este semnată.
-
-Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Licență
 
