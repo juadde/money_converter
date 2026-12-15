@@ -40,7 +40,7 @@ name: Pipeline
 # pending, Google Play changes to send for review) does not fail the run: it
 # opens a GitHub issue (label store:<key>), closed by the next publication.
 #
-# Setup: see "Continuous integration and deployment" in the README.
+# Setup: see "Continuous integration and deployment" in docs/MAINTAINING.md.
 
 on:
   pull_request:
@@ -113,7 +113,7 @@ jobs:
               snap) label="Snap Store" has=$HAS_SNAP ;;
             esac
             if [ "${!store}" = true ] && [ "$has" != true ]; then
-              echo "::warning::$label: publication requested but its credentials are not set (see README), skipped."
+              echo "::warning::$label: publication requested but its credentials are not set (see docs/MAINTAINING.md), skipped."
               printf -v "$store" false
             elif [ "${!store}" != true ]; then
               printf -v "$store" false
@@ -343,7 +343,7 @@ jobs:
             args+=(--publisher-display-name "$PUBLISHER_DISPLAY_NAME")
           fi
           if [ "$PUBLISH" = true ] && { [ -z "$IDENTITY_NAME" ] || [ -z "$PUBLISHER" ]; }; then
-            echo "::error::Set the MSSTORE_IDENTITY_NAME and MSSTORE_PUBLISHER variables (see README)."
+            echo "::error::Set the MSSTORE_IDENTITY_NAME and MSSTORE_PUBLISHER variables (see docs/MAINTAINING.md)."
             exit 1
           fi
           dart run msix:create "${args[@]}"

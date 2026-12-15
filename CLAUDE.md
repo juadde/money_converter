@@ -18,13 +18,15 @@
     screenshots), Snap Store (English texts, icon and links in the snap via
     `tool/snap_metadata.py`, applied on release to stable; its screenshots and banner
     `store/snap/banner.png` are uploaded by hand from the `snap-listing-<build>` artifact).
-- The README exists in the 8 languages (`README.md` in English, `README.<lang>.md` for the
-  others), with a language bar at the top: change them all together.
+- The README is for users and exists in the 8 languages (`README.md` in English, `README.<lang>.md`
+  for the others), with a language bar at the top: change them all together, and keep it short (what
+  the app does, where to get it, how to run it). Everything about building, publishing and setting up
+  (CI, stores, release channels, signing) goes in `docs/MAINTAINING.md`, in English only.
 - Play locales: en-US, fr-FR, de-DE, es-ES, it-IT, pl-PL, ro, lt.
 - Windows: the zip of the GitHub releases is unsigned (the Microsoft Store package is signed by
   Microsoft). The SignPath steps of the `windows` job in `ci.yml` (with
   `store/signpath/artifact-configuration.xml`) are kept, dormant, as the way to sign it if the project
-  applies to the SignPath Foundation again; no SignPath mention elsewhere until then.
+  applies to the SignPath Foundation again (how: `docs/MAINTAINING.md`); no SignPath mention for users until then.
 - Every build job publishes an SBOM (`anchore/sbom-action`); a new build or platform gets one too.
   Dependabot (`.github/dependabot.yml`) and the security scan cover the dependencies.
 - CI/CD: one pipeline, `.github/workflows/ci.yml` (keep this file name: its run number is the build

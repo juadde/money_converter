@@ -244,7 +244,7 @@ def main():
 
     for name in ("PLAY_JSON", "PACKAGE_NAME"):
         if not os.environ.get(name):
-            sys.exit(f"Missing {name} (see README, Play Store).")
+            sys.exit(f"Missing {name} (see docs/MAINTAINING.md, Play Store).")
     api = PlayApi(os.environ["PLAY_JSON"], os.environ["PACKAGE_NAME"])
     edit = api.call("POST", "/edits")["id"]
     if args.listing:
