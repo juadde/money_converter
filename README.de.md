@@ -12,7 +12,7 @@ Flutter-App: Android, iOS, macOS, Web, Windows und Linux aus einer einzigen Code
 
 [Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Web-App](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [GitHub-Releases](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
 
-Windows: siehe [Code signing policy](CODE_SIGNING.md) (Signaturrichtlinie).
+Windows: Die Version aus dem [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) ist signiert, das Zip der GitHub-Releases nicht (Windows SmartScreen kann eine Bestätigung verlangen).
 
 ## Funktionen
 
@@ -255,17 +255,6 @@ Wo welcher Build ist: die Tags (`git tag -l '*/prod/*'` für die Produktion, `gi
 
 - **Required reviewers**: sich selbst eintragen und „Prevent self-review“ nicht ankreuzen. Der Store-Job wartet dann, bis Sie im Lauf auf „Review deployments“ klicken (GitHub schickt auch eine E-Mail).
 - **Deployment branches and tags**: „Selected branches and tags“, mit dem Branch `main` (manueller Start) und den Tags dieses Stores und dieser Stufe, etwa `play/prod/v*` (Start per Tag). Keine Produktion von einem anderen Branch.
-
-## Code-Signatur für Windows
-
-[Code signing policy](CODE_SIGNING.md) (Signaturrichtlinie). Die Windows-App (`moneyconverter.exe`, im Zip der GitHub-Releases und im MSIX) wird kostenlos von der SignPath Foundation signiert werden, einem Programm für Open-Source-Software: **Bewerbung läuft**, die App ist noch nicht signiert. Bis dahin und ohne die folgenden Einstellungen wird sie unsigniert veröffentlicht.
-
-1. Bei [signpath.org](https://signpath.org) mit diesem Repository bewerben (Lizenz GPL-3.0). Zwei-Faktor-Authentifizierung auf GitHub und SignPath aktivieren.
-2. Nach der Annahme in SignPath: Projekt `money_converter`, Artefaktkonfiguration `windows` aus `store/signpath/artifact-configuration.xml` (nur `moneyconverter.exe` wird signiert, Produktname und Version werden geprüft), Signaturrichtlinie `release-signing` mit manueller Freigabe, mit diesem GitHub-Repository als vertrauenswürdigem Build-System verknüpft.
-3. GitHub: Secret `SIGNPATH_API_TOKEN` (Token eines CI-Benutzers, der Anfragen stellen darf), Variable `SIGNPATH_ORGANIZATION_ID`. Optional: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, falls die Namen abweichen.
-4. Jede Signaturanfrage wird in SignPath von Hand freigegeben (der Job wartet bis zu 2 Stunden); signiert werden daher nur diese Builds: ein manueller Lauf von `Pipeline` mit **sign-windows** oder jeder Push auf `main`, wenn die Variable `SIGNPATH_SIGN_EVERY_BUILD` `true` ist. Den signierten Build befördern: Die Release-Notes geben an, ob das Zip signiert ist.
-
-Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Lizenz
 

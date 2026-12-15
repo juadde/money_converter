@@ -12,7 +12,7 @@ kurie kaip atvirieji duomenys skelbiami kiekvieną darbo dieną apie 16:00 CET.
 
 [Google Play](https://play.google.com/store/apps/details?id=com.juadde.moneyconverter) · [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) · [Žiniatinklio programa](https://juadde.github.io/money_converter/) · [AUR](https://aur.archlinux.org/packages/money-converter-bin) · [GitHub leidimai](https://github.com/juadde/money_converter/releases/latest) (Android, Windows, Linux, macOS)
 
-Windows: žr. [Code signing policy](CODE_SIGNING.md) (pasirašymo politika).
+Windows: [Microsoft Store](https://apps.microsoft.com/detail/9PMNLM6P3S9Z) versija pasirašyta; GitHub leidimų zip – ne (Windows SmartScreen gali paprašyti patvirtinimo).
 
 ## Funkcijos
 
@@ -255,17 +255,6 @@ Kur yra kiekvienas kompiliavimas: žymos (`git tag -l '*/prod/*'` gamybai, `git 
 
 - **Required reviewers**: pridėkite save, palikdami „Prevent self-review“ nepažymėtą. Parduotuvės užduotis tada laukia, kol vykdyme spustelėsite „Review deployments“ (GitHub taip pat atsiunčia el. laišką).
 - **Deployment branches and tags**: „Selected branches and tags“, su šaka `main` (paleidimas rankiniu būdu) ir tos parduotuvės bei lygio žymomis, pvz., `play/prod/v*` (paleidimas žyma). Jokios gamybos iš kitos šakos.
-
-## Windows kodo pasirašymas
-
-[Code signing policy](CODE_SIGNING.md) (pasirašymo politika). Windows programą (`moneyconverter.exe`, GitHub leidimų zip archyve ir MSIX pakete) nemokamai pasirašys SignPath Foundation – atvirojo kodo programinei įrangai skirta programa: **paraiška nagrinėjama**, programa dar nepasirašyta. Iki tol, taip pat be toliau nurodytų nustatymų, ji skelbiama nepasirašyta.
-
-1. Pateikite paraišką [signpath.org](https://signpath.org) su šia saugykla (licencija GPL-3.0). Įjunkite dviejų veiksnių autentifikavimą GitHub ir SignPath.
-2. Priėmus, SignPath: projektas `money_converter`, artefakto konfigūracija `windows`, nukopijuota iš `store/signpath/artifact-configuration.xml` (pasirašomas tik `moneyconverter.exe`, tikrinant produkto pavadinimą ir versiją), pasirašymo politika `release-signing` su rankiniu patvirtinimu, susieta su šia GitHub saugykla kaip patikima kūrimo sistema.
-3. GitHub: paslaptis `SIGNPATH_API_TOKEN` (CI naudotojo, kuriam leidžiama teikti užklausas, žetonas), kintamasis `SIGNPATH_ORGANIZATION_ID`. Pasirinktinai: `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, jei pavadinimai skiriasi.
-4. Kiekviena pasirašymo užklausa SignPath patvirtinama rankiniu būdu (užduotis laukia iki 2 valandų), todėl pasirašomi tik šie buildai: rankinis `Pipeline` paleidimas su **sign-windows** arba kiekvienas push į `main`, kai kintamasis `SIGNPATH_SIGN_EVERY_BUILD` yra `true`. Paaukštinkite pasirašytą buildą: leidimo pastabose nurodyta, ar zip pasirašytas.
-
-Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Licencija
 

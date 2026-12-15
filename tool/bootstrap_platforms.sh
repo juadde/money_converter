@@ -29,8 +29,8 @@ fi
 if [ -f windows/runner/main.cpp ]; then
   perl -pi -e 's|L"moneyconverter"|L"Money Converter"|g' windows/runner/main.cpp
 fi
-# Windows executable details (SignPath checks the product name of what it
-# signs: it must be the project name).
+# Windows executable details (a code signing service checks that the product
+# name of what it signs is the project name).
 if [ -f windows/runner/Runner.rc ]; then
   perl -pi -e 's#(VALUE "(?:FileDescription|ProductName)", )"moneyconverter"#$1"Money Converter"#;
                 s#(VALUE "CompanyName", )"[^"]*"#$1"juadde"#;

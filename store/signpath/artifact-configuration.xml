@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  SignPath artifact configuration of the Windows app (slug: windows; paste
-  it into the SignPath project, Artifact configurations). The Pipeline
+  SignPath artifact configuration of the Windows app, NOT IN USE: kept with
+  the dormant signing steps of the windows job in ci.yml (slug: windows;
+  paste it into the SignPath project, Artifact configurations). The Pipeline
   workflow uploads build/windows/x64/runner/Release as a zip; only our own
   executable is signed, after its product name and version are checked
   (the version parameter is sent by the workflow: <pubspec version>+<build>,
