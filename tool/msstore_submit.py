@@ -315,7 +315,7 @@ def main():
     env = os.environ
     for name in ("TENANT_ID", "CLIENT_ID", "CLIENT_SECRET", "PRODUCT_ID"):
         if not env.get(name):
-            sys.exit(f"Missing {name} (see README, Microsoft Store).")
+            sys.exit(f"Missing {name} (see docs/MAINTAINING.md, Microsoft Store).")
     if not args.package or not args.package.is_file():
         sys.exit(f"Package not found: {args.package}")
     api = Api(env["TENANT_ID"], env["CLIENT_ID"], env["CLIENT_SECRET"], env["PRODUCT_ID"])

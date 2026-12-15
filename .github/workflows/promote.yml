@@ -40,7 +40,7 @@ name: Promote
 # the "Channels" section of each GitHub release, and the repository's
 # Deployments (one environment per store and level: play-alpha, snap-prod...;
 # github-pages for the web app, which must allow the web/*/v* tags).
-# Protect the prod environments (Settings → Environments, see the README)
+# Protect the prod environments (Settings → Environments, see docs/MAINTAINING.md)
 # with yourself as required reviewer and the allowed refs main and
 # <store>/prod/v*, to confirm every production release.
 #
@@ -190,7 +190,7 @@ jobs:
             unsupported choco "Chocolatey has no $level channel: money-converter follows prod only."
           fi
           if [ "$msstore" = true ] && [ "$level" = alpha ] && [ -z "$flight" ]; then
-            unsupported msstore "Microsoft Store: no package flight for alpha (variable MSSTORE_ALPHA_FLIGHT_ID, see the README)."
+            unsupported msstore "Microsoft Store: no package flight for alpha (variable MSSTORE_ALPHA_FLIGHT_ID, see docs/MAINTAINING.md)."
           fi
           [ "$github$play$msstore$snap$web$aur$choco" != falsefalsefalsefalsefalsefalsefalse ] || fail "No store to promote to."
 
@@ -569,7 +569,7 @@ jobs:
           AUR_EMAIL: ${{ vars.AUR_EMAIL }}
         run: |
           if [ -z "$AUR_USERNAME" ] || [ -z "$AUR_EMAIL" ]; then
-            echo "::error::Set the AUR_USERNAME and AUR_EMAIL variables (see README)."
+            echo "::error::Set the AUR_USERNAME and AUR_EMAIL variables (see docs/MAINTAINING.md)."
             exit 1
           fi
           gh release download "$TAG" --pattern money-converter-linux-x64.tar.gz --dir in
@@ -650,7 +650,7 @@ jobs:
           API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
         run: |
           if [ -z "$API_KEY" ]; then
-            echo "::error::Set the CHOCOLATEY_API_KEY secret (see README)."
+            echo "::error::Set the CHOCOLATEY_API_KEY secret (see docs/MAINTAINING.md)."
             exit 1
           fi
           choco push choco-pkg/*.nupkg --source https://push.chocolatey.org/ --api-key "$API_KEY" --no-progress

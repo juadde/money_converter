@@ -78,7 +78,7 @@ runs:
           exit 0
         else
           if [ "$APP" != true ]; then
-            echo "::error::Tag $NAME not created: set up the release GitHub App (RELEASE_APP_CLIENT_ID, RELEASE_APP_PRIVATE_KEY, see the README); the workflow token cannot tag a build whose workflows differ from those of main."
+            echo "::error::Tag $NAME not created: set up the release GitHub App (RELEASE_APP_CLIENT_ID, RELEASE_APP_PRIVATE_KEY, see docs/MAINTAINING.md); the workflow token cannot tag a build whose workflows differ from those of main."
           fi
           exit 1
         fi
