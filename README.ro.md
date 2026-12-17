@@ -48,7 +48,9 @@ flutter run -d chrome
 
 ## Securitate
 
-Pentru a raporta o vulnerabilitate, vezi [SECURITY.md](SECURITY.md). Fiecare fișier de lansare are o atestare de proveniență și o atestare SBOM: `gh attestation verify <fișier> -R juadde/money_converter`.
+Ai găsit o problemă de securitate? Nu deschide un tichet public: raporteaz-o în privat pe GitHub cu [Security → Report a vulnerability](https://github.com/juadde/money_converter/security/advisories/new), precizând versiunea și platforma afectate, pașii pentru a o reproduce și impactul pe care îl vezi. Primești un răspuns în 7 zile și o evaluare în 30 de zile și ești menționat în avizul de securitate, dacă nu preferi altfel. Te rugăm să lași timp pentru o remediere înainte de a o face publică. Versiuni acceptate și domeniu: [SECURITY.md](SECURITY.md) (în engleză).
+
+Fiecare fișier de lansare are o atestare de proveniență și o atestare SBOM: `gh attestation verify <fișier> -R juadde/money_converter`.
 
 ## Întreținere
 

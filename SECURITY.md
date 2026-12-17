@@ -6,21 +6,7 @@ Only the latest version is supported: the latest [GitHub release](https://github
 
 ## Reporting a vulnerability
 
-Please **do not open a public issue** for a security problem.
-
-Report it privately through GitHub: [Security → Report a vulnerability](https://github.com/juadde/money_converter/security/advisories/new). Include what you can of:
-
-- the affected version, platform and file (APK, Windows zip, Linux tar.gz or snap, web app, store build);
-- the steps to reproduce, or a proof of concept;
-- the impact as you see it.
-
-This is a personal project maintained on free time. You can expect:
-
-- an acknowledgement within 7 days;
-- an assessment, and a fix plan if confirmed, within 30 days;
-- credit in the advisory and the release notes, unless you prefer not to be named.
-
-Please give a reasonable time to release a fix before disclosing it publicly.
+Please **do not open a public issue**: report it privately with [Security → Report a vulnerability](https://github.com/juadde/money_converter/security/advisories/new). What to include and what to expect are in the [README](README.md#security), available in every language of the app.
 
 ## Scope
 
@@ -33,7 +19,7 @@ In scope:
 Out of scope:
 
 - the European Central Bank feed itself, GitHub, the app stores and other third-party services: report to them directly;
-- vulnerabilities in dependencies with no impact on this app. Those are tracked automatically (Dependabot and the vulnerability scan of the pipeline, see docs/MAINTAINING.md).
+- vulnerabilities in dependencies with no impact on this app. Those are tracked automatically (Dependabot and the security scans of the pipeline, see [docs/MAINTAINING.md](docs/MAINTAINING.md#security-and-sbom)).
 
 ## What the app handles
 

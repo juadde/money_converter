@@ -50,6 +50,7 @@ name: Promote
 on:
   push:
     tags: ['*/alpha/v*', '*/preprod/v*', '*/prod/v*']
+  # checkov:skip=CKV_GHA_7: nothing is built here; the inputs only pick an existing build, its level and stores
   workflow_dispatch:
     inputs:
       build:

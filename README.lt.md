@@ -48,7 +48,9 @@ flutter run -d chrome
 
 ## Saugumas
 
-Norėdami pranešti apie pažeidžiamumą, žr. [SECURITY.md](SECURITY.md). Kiekvienas leidimo failas turi kilmės ir SBOM patvirtinimus: `gh attestation verify <failas> -R juadde/money_converter`.
+Radote saugumo problemą? Nekurkite viešo pranešimo: praneškite apie ją privačiai „GitHub“ per [Security → Report a vulnerability](https://github.com/juadde/money_converter/security/advisories/new), nurodydami paveiktą versiją ir platformą, atkūrimo veiksmus ir pastebėtą poveikį. Atsakymą gausite per 7 dienas, o įvertinimą – per 30 dienų; būsite paminėti saugumo pranešime, nebent nenorėtumėte. Prašome palikti laiko pataisymui prieš viešinant problemą. Palaikomos versijos ir apimtis: [SECURITY.md](SECURITY.md) (anglų kalba).
+
+Kiekvienas leidimo failas turi kilmės ir SBOM patvirtinimus: `gh attestation verify <failas> -R juadde/money_converter`.
 
 ## Priežiūra
 

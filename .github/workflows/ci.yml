@@ -3,7 +3,7 @@ name: Pipeline
 # Everything that builds or publishes the app, in one run:
 #
 #   version ─┬─ checks (analysis, tests, store listing, up-to-date versions)
-#            ├─ security (vulnerability scan)
+#            ├─ security (vulnerability and configuration scans)
 #            ├─ android (APK + AAB)  ─┐
 #            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release) ─ pages (web app at /edge/)
 #            ├─ linux (tar.gz) ─┬ snap├─ play (Google Play internal testing)
