@@ -48,7 +48,7 @@ dart run flutter_launcher_icons
 - **Pipeline** (`.github/workflows/ci.yml`), on every PR, every push on `main`, and by hand from the Actions tab (choosing what to publish). In parallel: checks (analysis, tests with their coverage in the run summary, unit tests of the `tool/` scripts, store listing, Dart packages and GitHub Actions up to date), vulnerability scan, and every build once: Android APK and App Bundle, Windows zip and MSIX, Linux tar.gz, snap, .deb, .rpm and Arch Linux packages, macOS zip, unsigned iOS `.ipa`, web app, store screenshots. Then, outside pull requests and only if all of that passed: the GitHub pre-release `v<version>-<build>`, the web app at `/edge/` on GitHub Pages, and the edge level of each store once enabled (Google Play internal testing, Snap Store `edge`). One build number for every platform: the run number of this workflow.
 - **Promote** (`.github/workflows/promote.yml`): moves one of these builds to the closed tests, the open tests or production, store by store, and tags it (see "Release channels").
 - **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, the site is deployed again with an up-to-date `rates.json`, without building anything: the web apps come from the GitHub releases.
-- **Security** (`.github/workflows/security.yml`): vulnerability scan, every Monday and by hand; the pipeline also runs it on every PR and push.
+- **Security** (`.github/workflows/security.yml`): vulnerability scan and configuration scan, every Monday and by hand; the pipeline also runs them on every PR and push.
 - Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-pages.yml` (the GitHub Pages site).
 - A store upload that needs you (Microsoft Store submission still pending, Google Play changes to send for review) does not fail the run: it opens a GitHub issue labelled `store:<store>`, so you get an email, and the next publication on that store closes it.
 
@@ -60,11 +60,12 @@ dart run flutter_launcher_icons
 
 ## Security and SBOM
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md) (private report on GitHub, no public issue).
+Reporting a vulnerability is for users and lives in the [README](../README.md#security) (private report on GitHub, no public issue); [SECURITY.md](../SECURITY.md) keeps the supported versions and the scope.
 
 - **SBOM**: every build has a software bill of materials in SPDX format, made by [Syft](https://github.com/anchore/syft) (Dart and Flutter packages from `pubspec.lock`, and the components found in the build). The GitHub releases have one per file (`<file>.spdx.json`); the web app publishes its own at [sbom.spdx.json](https://juadde.github.io/money_converter/sbom.spdx.json); the store builds keep theirs as run artifacts.
 - **Attestations**: the release files have a build provenance and an SBOM attestation, signed with Sigstore. To check a file: `gh attestation verify money-converter-android.apk -R juadde/money_converter`.
 - **Vulnerability scan**: the pipeline's `Security` job scans the SBOM with [Grype](https://github.com/anchore/grype). A pull request fails on a high or critical vulnerability that has a fix. On `main` and every Monday, all the results go to the Security tab (Code scanning), and the dependencies to the dependency graph.
+- **Configuration scan**: the `Configuration scan (Checkov)` job of the same workflow runs [Checkov](https://www.checkov.io/) on the repository: the GitHub workflows and local actions (permissions, injection of untrusted inputs, risky steps, secrets in clear) and any other configuration it knows (Dockerfile, Kubernetes, Terraform…). It fails on any failed check, pull requests included. A justified exception goes next to the code, as `# checkov:skip=<check>: <reason>` (today only `CKV_GHA_7` on the inputs of `promote.yml`, which rebuilds nothing). On `main` and every Monday, the results go to the Security tab too (category `checkov`). To run it locally: `pip install checkov && checkov -d . --quiet`.
 - **Dependabot** (`.github/dependabot.yml`): every Monday, one pull request for the Dart packages and one for the GitHub Actions; security updates right away.
 
 One-time setting: Settings → Code security → enable "Private vulnerability reporting", "Dependabot alerts" and "Dependabot security updates".

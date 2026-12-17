@@ -1,5 +1,7 @@
 name: Security
 
+# Two scans, in parallel.
+#
 # Vulnerability scan of the app's dependencies:
 # - an SBOM of the project (Dart and Flutter packages, from pubspec.lock)
 #   is scanned with Grype against the known vulnerabilities;
@@ -7,6 +9,14 @@ name: Security
 # - outside pull requests, the full results go to the Security tab (Code
 #   scanning) and the dependencies to the dependency graph, which lets
 #   Dependabot raise alerts and security updates.
+#
+# Configuration scan with Checkov: the workflows and local actions
+# (.github), and any other configuration Checkov knows (Dockerfile,
+# Kubernetes, Terraform...), are checked against its policies (permissions,
+# injection of untrusted inputs, unpinned or risky steps, secrets in clear).
+# The job fails on any failed check; a justified exception is written next to
+# the code as `# checkov:skip=<check>: <reason>`. Outside pull requests, the
+# results go to the Security tab too.
 #
 # Runs every Monday (new vulnerabilities appear without any code change)
 # and by hand, and is called by the pipeline (ci.yml) on every pull request
@@ -83,4 +93,57 @@ jobs:
             echo '```'
             if [ -s grype.txt ]; then cat grype.txt; else echo "No vulnerability with a fix at high or critical severity."; fi
             echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checkov:
+    name: Configuration scan (Checkov)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # code scanning results (outside PRs)
+    env:
+      ON_MAIN: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Checkov
+        id: checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          quiet: true
+          output_format: cli,sarif
+          output_file_path: console,checkov.sarif
+
+      - name: Send the results to code scanning
+        if: always() && env.ON_MAIN == 'true' && hashFiles('checkov.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: checkov.sarif
+          category: checkov
+
+      - name: Summary
+        if: always()
+        env:
+          OUTCOME: ${{ steps.checkov.outcome }}
+        run: |
+          {
+            echo "## Configuration scan (Checkov)"
+            echo ""
+            python3 - <<'PY'
+          import json, os
+          try:
+              run = json.load(open('checkov.sarif'))['runs'][0]
+          except Exception:
+              print('No results (' + os.environ['OUTCOME'] + ').')
+              raise SystemExit
+          results = run.get('results', [])
+          failed = [r for r in results if not r.get('suppressions')]
+          print(f"{len(failed)} failed check(s), {len(results) - len(failed)} skipped in the code (`checkov:skip`).")
+          print('')
+          for r in failed:
+              loc = r['locations'][0]['physicalLocation']
+              line = loc.get('region', {}).get('startLine', '?')
+              print(f"- `{r['ruleId']}` {loc['artifactLocation']['uri']}:{line}: {r['message']['text']}")
+          PY
           } >> "$GITHUB_STEP_SUMMARY"

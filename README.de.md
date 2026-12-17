@@ -48,7 +48,9 @@ flutter run -d chrome
 
 ## Sicherheit
 
-Um eine Sicherheitslücke zu melden, siehe [SECURITY.md](SECURITY.md). Jede Release-Datei hat eine Build-Provenienz- und eine SBOM-Attestierung: `gh attestation verify <Datei> -R juadde/money_converter`.
+Sie haben ein Sicherheitsproblem gefunden? Bitte eröffnen Sie kein öffentliches Issue, sondern melden Sie es vertraulich auf GitHub über [Security → Report a vulnerability](https://github.com/juadde/money_converter/security/advisories/new), mit der betroffenen Version und Plattform, den Schritten zur Reproduktion und den Auswirkungen, die Sie sehen. Sie erhalten innerhalb von 7 Tagen eine Antwort und innerhalb von 30 Tagen eine Bewertung und werden im Sicherheitshinweis genannt, sofern Sie das nicht ablehnen. Bitte lassen Sie Zeit für eine Korrektur, bevor Sie es veröffentlichen. Unterstützte Versionen und Geltungsbereich: [SECURITY.md](SECURITY.md) (auf Englisch).
+
+Jede Release-Datei hat eine Build-Provenienz- und eine SBOM-Attestierung: `gh attestation verify <Datei> -R juadde/money_converter`.
 
 ## Wartung
 
