@@ -37,10 +37,13 @@ class RatesRepository {
   /// The rates saved by the last download, whatever their age.
   RatesSnapshot? saved() => cache.read();
 
+  /// True when [snapshot] was downloaded less than [cacheTtl] ago.
+  bool isRecent(RatesSnapshot snapshot) =>
+      _now().difference(snapshot.fetchedAt).abs() < cacheTtl;
+
   /// True when [snapshot] needs no download yet.
   bool isFresh(RatesSnapshot snapshot) =>
-      _now().difference(snapshot.fetchedAt).abs() < cacheTtl &&
-      _complete(snapshot);
+      isRecent(snapshot) && _complete(snapshot);
 
   Future<RatesSnapshot> load({bool forceRefresh = false}) async {
     final cached = saved();

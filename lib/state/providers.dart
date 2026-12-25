@@ -67,15 +67,17 @@ class RatesController extends AsyncNotifier<RatesSnapshot> {
   /// Forces a download, keeping what is on screen if it fails.
   Future<void> refresh() => _download();
 
-  /// Downloads the rates when those on screen are no longer fresh: called
-  /// when the app comes back to the foreground, as it can stay open for days.
+  /// Downloads the rates when those on screen are old: called when the app
+  /// comes back to the foreground, as it can stay open for days. On a computer
+  /// that is every click on its window, so an unreachable supplement does not
+  /// count here.
   Future<void> refreshIfOld() async {
     final shown = state.value;
     if (shown == null) {
       // Failed before: try again. Otherwise the first loading is under way.
       return state.hasError ? _download() : null;
     }
-    if (ref.read(ratesRepositoryProvider).isFresh(shown)) return;
+    if (ref.read(ratesRepositoryProvider).isRecent(shown)) return;
     return _download(background: true);
   }
 

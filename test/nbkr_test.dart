@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moneyconverter/data/rates_cache.dart';
 import 'package:moneyconverter/data/rates_json.dart';
@@ -5,6 +6,7 @@ import 'package:moneyconverter/data/rates_repository.dart';
 import 'package:moneyconverter/l10n/app_strings.dart';
 import 'package:moneyconverter/models/nbkr.dart';
 import 'package:moneyconverter/models/rates.dart';
+import 'package:moneyconverter/state/providers.dart';
 import 'package:moneyconverter/ui/formatters.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,6 +138,21 @@ void main() {
 
     expect(snapshot.origin, 'ecb');
     expect(snapshot.currencies, isNot(contains('KGS')));
+  });
+
+  test('without KGS, coming back to the app within the hour downloads nothing',
+      () async {
+    final ecb = FakeSource('ecb', sampleDays());
+    final container = ProviderContainer(overrides: [
+      ratesRepositoryProvider
+          .overrideWithValue(repository([ecb], FakeSource('nbkr', null))),
+    ]);
+    addTearDown(container.dispose);
+    await container.read(ratesProvider.future);
+
+    await container.read(ratesProvider.notifier).refreshIfOld();
+
+    expect(ecb.calls, 1);
   });
 
   test('without nbkr.json, KGS comes from the saved rates', () async {
