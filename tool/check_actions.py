@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Fails when a workflow uses an older major version of a GitHub Action.
+"""Fails when a workflow uses an older major version of a GitHub Action, or
+an action that is not pinned to a commit.
 
-Every `uses: owner/repo[/path]@vN` of .github/workflows and of the local
-actions (.github/actions) is compared with
-the newest major tag (vN) of the action's repository, read with
-`git ls-remote` (no token needed for public actions). Dependabot opens the
-update pull requests; this check makes the build say so in the meantime.
-It also fails when the tag does not exist (some actions publish only vX.Y.Z
-tags, without a moving vN tag).
+Every `uses: owner/repo[/path]@<commit> # vX.Y.Z` of .github/workflows and of
+the local actions (.github/actions) is compared with the tags of the action's
+repository, read with `git ls-remote` (no token needed for public actions):
+- the commit is the one of the tag in the comment: a tag can be moved to other
+  code, a commit cannot. Not checked for a moving tag (vN), for the actions
+  that publish nothing more precise;
+- the major version is the newest one. Dependabot opens the update pull
+  requests (commit and comment); this check makes the build say so meanwhile.
 
 Tools installed with `go install github.com/owner/repo/...@vX.Y.Z` (nFPM)
 are pinned to an exact version, which Dependabot does not follow: they are
@@ -19,7 +21,8 @@ import re
 import subprocess
 import sys
 
-USES = re.compile(r"^\s*-?\s*uses:\s*([\w.-]+/[\w.-]+)(?:/[\w./-]+)?@(\S+)", re.M)
+USES = re.compile(r"^\s*-?\s*uses:\s*([\w.-]+/[\w.-]+)(?:/[\w./-]+)?@(\S+)(?:[ \t]+#[ \t]*(\S+))?", re.M)
+COMMIT = re.compile(r"[0-9a-f]{40}")
 GO_INSTALL = re.compile(r"go install github\.com/([\w.-]+/[\w.-]+)(?:/[\w./-]+)?@v(\d+\.\d+\.\d+)")
 
 
@@ -47,30 +50,47 @@ def has_tag(listing, ref):
     return re.search(rf"refs/tags/{re.escape(ref)}(?:\^\{{\}})?$", listing, re.M) is not None
 
 
+def commit_of(listing, tag):
+    """The commit of a tag of the listing: for an annotated tag, the peeled
+    line (`^{}`) has it, not the line of the tag object."""
+    commits = dict(reversed(line.split("\t", 1)) for line in listing.splitlines() if "\t" in line)
+    return commits.get(f"refs/tags/{tag}^{{}}") or commits.get(f"refs/tags/{tag}")
+
+
+def problem(listing, ref, version):
+    """What is wrong with a `uses: action@ref # version`, or None."""
+    if not COMMIT.fullmatch(ref):
+        return "not pinned to a commit (action@<commit> # vX.Y.Z)"
+    match = re.fullmatch(r"v(\d+)((?:\.\d+)*)", version or "")
+    if not match:
+        return "no version comment after the commit (# vX.Y.Z)"
+    if not has_tag(listing, version):
+        return f"no such tag {version}"
+    if match.group(2) and commit_of(listing, version) != ref:
+        return f"the commit is not the one of {version} ({commit_of(listing, version)})"
+    latest = newest_major(listing)
+    if latest is not None and int(match.group(1)) < latest:
+        return f"v{latest} is available"
+    return None
+
+
 def main():
     used = {}
     workflows = sorted(pathlib.Path(".github/workflows").glob("*.y*ml"))
     workflows += sorted(pathlib.Path(".github/actions").glob("*/action.y*ml"))
     for workflow in workflows:
-        for repo, ref in USES.findall(workflow.read_text(encoding="utf-8")):
-            used.setdefault((repo, ref), []).append(str(workflow))
+        for repo, ref, version in USES.findall(workflow.read_text(encoding="utf-8")):
+            used.setdefault((repo, ref, version), set()).add(str(workflow))
     problems = 0
-    for (repo, ref), files in sorted(used.items()):
-        match = re.fullmatch(r"v(\d+)(?:\.\d+)*", ref)
-        if not match:
-            print(f"::notice::{repo}@{ref} is not a version tag, not checked")
-            continue
-        listing = tags(repo)
-        if not has_tag(listing, ref):
+    listings = {repo: tags(repo) for repo in sorted({repo for repo, _, _ in used})}
+    for (repo, ref, version), files in sorted(used.items()):
+        name = f"{repo}@{ref[:12]} {version}".rstrip()
+        found = problem(listings[repo], ref, version)
+        if found:
             problems += 1
-            print(f"::error::{repo}@{ref} in {', '.join(files)}: no such tag")
-            continue
-        latest = newest_major(listing)
-        if latest is not None and int(match.group(1)) < latest:
-            problems += 1
-            print(f"::error::{repo}@{ref} in {', '.join(files)}: v{latest} is available")
+            print(f"::error::{name} in {', '.join(sorted(files))}: {found}")
         else:
-            print(f"{repo}@{ref}: up to date")
+            print(f"{name}: up to date")
     pinned = {}
     for workflow in workflows:
         for repo, version in GO_INSTALL.findall(workflow.read_text(encoding="utf-8")):

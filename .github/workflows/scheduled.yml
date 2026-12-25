@@ -21,5 +21,6 @@ jobs:
     uses: ./.github/workflows/reusable-pages.yml
     permissions:
       contents: read
+      attestations: read
       pages: write
       id-token: write

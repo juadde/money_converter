@@ -1,0 +1,11 @@
+# Settings of zizmor, the workflow scan of security.yml.
+rules:
+  # Dependabot proposes updates without waiting: the pipeline itself fails
+  # when an action or a package is behind (tool/check_actions.py,
+  # tool/check_outdated.py), so a cooldown would only block it.
+  dependabot-cooldown:
+    disable: true
+  # `./` paths are also needed for the actions of the workflow's own commit
+  # (.promote/.github/actions in promote.yml): one syntax everywhere.
+  self-repository:
+    disable: true

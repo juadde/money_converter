@@ -3,7 +3,7 @@ name: Pipeline
 # Everything that builds or publishes the app, in one run:
 #
 #   version ─┬─ checks (analysis, tests, store listing, up-to-date versions)
-#            ├─ security (vulnerability and configuration scans)
+#            ├─ security (vulnerability, configuration, workflow and code scans)
 #            ├─ android (APK + AAB)  ─┐
 #            ├─ windows (zip + MSIX)  ├─ release (GitHub pre-release) ─ pages (web app at /edge/)
 #            ├─ linux (tar.gz) ─┬ snap├─ play (Google Play internal testing)
@@ -76,6 +76,7 @@ jobs:
   version:
     name: Version and what to publish
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       name: ${{ steps.plan.outputs.name }}
       build: ${{ steps.plan.outputs.build }}
@@ -86,7 +87,9 @@ jobs:
       play: ${{ steps.plan.outputs.play }}
       snap: ${{ steps.plan.outputs.snap }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -149,8 +152,11 @@ jobs:
   checks:
     name: Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --coverage
@@ -197,8 +203,11 @@ jobs:
     name: Android
     needs: version
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           java: 'true'
@@ -220,15 +229,26 @@ jobs:
           mkdir -p dist
           cp build/app/outputs/bundle/release/app-release.aab dist/money-converter-android.aab
           cp build/app/outputs/flutter-apk/app-release.apk dist/money-converter-android.apk
+      # The next steps run third-party actions, which need none of this.
+      - name: Remove the upload key from the runner
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/upload.jks"
+          if [ -f android/gradle.properties ]; then
+            sed -i '/^android\.injected\.signing\./d' android/gradle.properties
+          fi
+          for name in KEYSTORE_PATH KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            echo "ANDROID_$name=" >> "$GITHUB_ENV"
+          done
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
           output-file: dist/money-converter-android.apk.spdx.json
           upload-artifact: false
       - run: cp dist/money-converter-android.apk.spdx.json dist/money-converter-android.aab.spdx.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Pull requests: signed with a throwaway key, never to be uploaded.
           name: ${{ needs.version.outputs.dry-run == 'true' && 'android-dry-run' || 'android' }}
@@ -239,15 +259,21 @@ jobs:
     name: Windows
     needs: version
     runs-on: windows-latest
+    timeout-minutes: 150
     outputs:
       signed: ${{ steps.signing.outputs.enabled }}
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: flutter build windows --release --build-number ${{ needs.version.outputs.build }}
+      - name: Build
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: flutter build windows --release --build-number "$BUILD"
       - name: Add the Visual C++ runtime
         shell: pwsh
         run: ./tool/windows_vc_runtime.ps1 build/windows/x64/runner/Release
@@ -288,14 +314,14 @@ jobs:
       - name: Upload the unsigned app for signing
         if: steps.signing.outputs.enabled == 'true'
         id: unsigned
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-unsigned
           path: build/windows/x64/runner/Release
           retention-days: 1
       - name: Sign with SignPath
         if: steps.signing.outputs.enabled == 'true'
-        uses: signpath/github-action-submit-signing-request@v3
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -349,14 +375,14 @@ jobs:
           dart run msix:create "${args[@]}"
           ls -l dist
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
           output-file: dist/money-converter-windows-x64.zip.spdx.json
           upload-artifact: false
       - run: cp dist/money-converter-windows-x64.zip.spdx.json dist/money-converter-windows-x64.msix.spdx.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: dist
@@ -369,12 +395,15 @@ jobs:
     name: Chocolatey package
     needs: [version, windows]
     runs-on: windows-latest
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows
           path: dist
@@ -413,24 +442,30 @@ jobs:
     name: Linux
     needs: version
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           linux: 'true'
-      - run: flutter build linux --release --build-number ${{ needs.version.outputs.build }}
+      - name: Build
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: flutter build linux --release --build-number "$BUILD"
       - name: tar.gz
         run: |
           mkdir -p dist
           tar -czf dist/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
           output-file: dist/money-converter-linux-x64.tar.gz.spdx.json
           upload-artifact: false
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux
           path: dist
@@ -446,8 +481,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux
           path: dist
@@ -456,7 +493,9 @@ jobs:
           mkdir -p build/linux/x64/release/bundle
           tar -xzf dist/money-converter-linux-x64.tar.gz -C build/linux/x64/release/bundle
       - name: Snap version and store texts
-        run: python3 tool/snap_metadata.py --version "${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}"
+        env:
+          VERSION: ${{ needs.version.outputs.name }}+${{ needs.version.outputs.build }}
+        run: python3 tool/snap_metadata.py --version "$VERSION"
       # The Snap Store sometimes drops downloads from the runners: install
       # the snap tools with retries first (the next action then finds them).
       - name: Snap tools (with retries)
@@ -467,19 +506,21 @@ jobs:
             sleep 30
           done
           exit 1
-      - uses: canonical/craft-actions/snapcraft/pack@v1
+      - uses: canonical/craft-actions/snapcraft/pack@88a0380ce7249ee4d7fc8afa3008b1f7d096f369 # v1.1.2
         id: snap
         with:
           verbosity: brief
       # Same bundle as the tar.gz (the GNOME libraries come from the gnome
       # content snap at run time), so the same SBOM.
       - name: Collect the files
+        env:
+          SNAP: ${{ steps.snap.outputs.snaps }}
         run: |
           mkdir -p snap-dist
-          cp "${{ steps.snap.outputs.snaps }}" snap-dist/money-converter-linux-amd64.snap
+          cp "$SNAP" snap-dist/money-converter-linux-amd64.snap
           cp dist/money-converter-linux-x64.tar.gz.spdx.json snap-dist/money-converter-linux-amd64.snap.spdx.json
           ls -l snap-dist
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-snap
           path: snap-dist
@@ -493,9 +534,12 @@ jobs:
     name: Linux packages
     needs: [version, linux]
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux
           path: in
@@ -527,7 +571,7 @@ jobs:
           test -f /usr/share/applications/money-converter.desktop
           missing=$(ldd /usr/lib/money-converter/moneyconverter | grep "not found" || true)
           [ -z "$missing" ] || { echo "::error::Missing libraries: $missing"; exit 1; }
-          tar --zstd -tf dist/money-converter-linux-x86_64.pkg.tar.zst | grep -q '^usr/bin/money-converter$'
+          tar --zstd -tf dist/money-converter-linux-x86_64.pkg.tar.zst | grep '^usr/bin/money-converter$' > /dev/null
       # Each package installed on its own distribution (Docker images): the
       # dependencies resolve and the app finds every library it needs.
       - name: Install on Debian, Fedora, openSUSE and Arch Linux
@@ -573,7 +617,7 @@ jobs:
             test -f /usr/share/applications/money-converter.desktop
             ! ldd /usr/lib/money-converter/moneyconverter | grep "not found"'
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
@@ -583,7 +627,7 @@ jobs:
         run: |
           cp dist/money-converter-linux-amd64.deb.spdx.json dist/money-converter-linux-x86_64.rpm.spdx.json
           cp dist/money-converter-linux-amd64.deb.spdx.json dist/money-converter-linux-x86_64.pkg.tar.zst.spdx.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-packages
           path: dist
@@ -595,10 +639,16 @@ jobs:
     name: macOS
     needs: version
     runs-on: macos-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: flutter build macos --release --build-number ${{ needs.version.outputs.build }}
+      - name: Build
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: flutter build macos --release --build-number "$BUILD"
       - name: Zip
         run: |
           mkdir -p dist
@@ -606,13 +656,13 @@ jobs:
             dist/money-converter-macos.zip
           ls -l dist
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
           output-file: dist/money-converter-macos.zip.spdx.json
           upload-artifact: false
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos
           path: dist
@@ -624,10 +674,16 @@ jobs:
     name: iOS
     needs: version
     runs-on: macos-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: flutter build ios --release --no-codesign --build-number ${{ needs.version.outputs.build }}
+      - name: Build
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: flutter build ios --release --no-codesign --build-number "$BUILD"
       - name: Unsigned .ipa
         run: |
           mkdir -p dist ipa/Payload
@@ -635,13 +691,13 @@ jobs:
           (cd ipa && zip -qry ../dist/money-converter-ios-unsigned.ipa Payload)
           ls -l dist
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
           output-file: dist/money-converter-ios-unsigned.ipa.spdx.json
           upload-artifact: false
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios
           path: dist
@@ -654,26 +710,32 @@ jobs:
     name: Web
     needs: version
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Build
+        env:
+          REPOSITORY: ${{ github.event.repository.name }}
+          BUILD: ${{ needs.version.outputs.build }}
         run: >-
           flutter build web --release
-          --base-href "/${{ github.event.repository.name }}/"
-          --build-number ${{ needs.version.outputs.build }}
+          --base-href "/$REPOSITORY/"
+          --build-number "$BUILD"
       - name: zip
         run: |
           mkdir -p dist
           (cd build/web && zip -qr ../../dist/money-converter-web.zip .)
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
           output-file: dist/money-converter-web.zip.spdx.json
           upload-artifact: false
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web
           path: dist
@@ -686,8 +748,11 @@ jobs:
     name: Store screenshots
     needs: version
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Screenshots
         run: |
@@ -705,7 +770,7 @@ jobs:
           mkdir -p build/snap-listing
           cp store/windows/en-US/screenshots/*.png store/snap/banner.png build/snap-listing/
           ls -l build/snap-listing
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-store-listing
           path: fastlane/metadata/android
@@ -713,12 +778,12 @@ jobs:
       # Kept 90 days for the Promote workflow (Google Play and Microsoft
       # Store listings); unzipped, it also gives the msstore-listing folder
       # to import as is in Partner Center.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-store-listing-${{ needs.version.outputs.build }}
           path: build/msstore
           retention-days: 90
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snap-listing-${{ needs.version.outputs.build }}
           path: build/snap-listing
@@ -733,41 +798,44 @@ jobs:
     needs: [version, checks, security, android, windows, chocolatey, linux, linux-snap, linux-packages, macos, ios, web]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-snap
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-packages
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios
           path: all
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: web
           path: all
@@ -789,31 +857,31 @@ jobs:
       # workflow from this commit, and which components it contains.
       # Check with: gh attestation verify <file> -R juadde/money_converter
       - name: Build provenance attestation
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/*
       - name: SBOM attestation (apk)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-android.apk
           sbom-path: sbom/money-converter-android.apk.spdx.json
       - name: SBOM attestation (Windows)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-windows-x64.zip
           sbom-path: sbom/money-converter-windows-x64.zip.spdx.json
       - name: SBOM attestation (tar.gz)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-linux-x64.tar.gz
           sbom-path: sbom/money-converter-linux-x64.tar.gz.spdx.json
       - name: SBOM attestation (snap)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-linux-amd64.snap
           sbom-path: sbom/money-converter-linux-amd64.snap.spdx.json
       - name: SBOM attestation (deb, rpm, Arch Linux)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
             dist/money-converter-linux-amd64.deb
@@ -821,17 +889,17 @@ jobs:
             dist/money-converter-linux-x86_64.pkg.tar.zst
           sbom-path: sbom/money-converter-linux-amd64.deb.spdx.json
       - name: SBOM attestation (macOS)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-macos.zip
           sbom-path: sbom/money-converter-macos.zip.spdx.json
       - name: SBOM attestation (iOS)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-ios-unsigned.ipa
           sbom-path: sbom/money-converter-ios-unsigned.ipa.spdx.json
       - name: SBOM attestation (web)
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/money-converter-web.zip
           sbom-path: sbom/money-converter-web.zip.spdx.json
@@ -865,6 +933,7 @@ jobs:
     uses: ./.github/workflows/reusable-pages.yml
     permissions:
       contents: read
+      attestations: read
       pages: write
       id-token: write
 
@@ -876,6 +945,7 @@ jobs:
     needs: [version, checks, security, android]
     if: needs.version.outputs.play == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       issues: write
@@ -886,8 +956,10 @@ jobs:
       name: play-edge
       url: https://play.google.com/apps/testing/com.juadde.moneyconverter
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android
           path: dist
@@ -937,7 +1009,7 @@ jobs:
       name: snap-edge
       url: https://snapcraft.io/money-converter
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-snap
           path: dist
@@ -951,7 +1023,7 @@ jobs:
             sleep 30
           done
           exit 1
-      - uses: canonical/craft-actions/snapcraft/setup@v1
+      - uses: canonical/craft-actions/snapcraft/setup@88a0380ce7249ee4d7fc8afa3008b1f7d096f369 # v1.1.2
       - name: Publish
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
