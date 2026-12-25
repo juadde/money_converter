@@ -22,6 +22,8 @@ sys.path.insert(0, str(TOOL))
 import aur_pkgbuild  # noqa: E402
 import choco_package  # noqa: E402
 import check_actions  # noqa: E402
+import web_finalize  # noqa: E402
+import web_smoke  # noqa: E402
 import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
 import msstore_listing  # noqa: E402
@@ -397,6 +399,35 @@ class PinnedToolTest(unittest.TestCase):
         self.assertFalse(check_actions.has_tag(listing, "v4"))
         self.assertFalse(check_actions.has_tag(listing, "v4.2"))
         self.assertEqual(check_actions.newest_major(listing), 4)
+
+
+class WebBuildTest(unittest.TestCase):
+    LOCAL = '_flutter.buildConfig = {"useLocalCanvasKit":true};'
+    FONTS = '[{"family":"Roboto","fonts":[]}]'
+
+    def test_policy_comes_before_everything_it_covers(self):
+        html = '<head><meta charset="UTF-8"><script src="a.js"></script></head>'
+        result = web_finalize.with_policy(html)
+        self.assertLess(result.index("Content-Security-Policy"), result.index("<script"))
+        self.assertEqual(web_finalize.with_policy(result), result)
+        with self.assertRaises(SystemExit):
+            web_finalize.with_policy("<head></head>")
+
+    def test_refuses_a_build_that_needs_google(self):
+        web_finalize.check_local(self.LOCAL, self.FONTS)
+        with self.assertRaises(SystemExit):
+            web_finalize.check_local("_flutter.buildConfig = {};", self.FONTS)
+        with self.assertRaises(SystemExit):
+            web_finalize.check_local(self.LOCAL, '[{"family":"MaterialIcons","fonts":[]}]')
+
+    def test_smoke_problems(self):
+        page = "<body><flutter-view></flutter-view></body>"
+        self.assertEqual(web_smoke.problems(page, "[1:INFO:CONSOLE:1] \"hello\""), [])
+        self.assertEqual(len(web_smoke.problems("<body></body>", "")), 1)
+        refused = '[1:INFO:CONSOLE:1] "Refused to connect: Content Security Policy"'
+        self.assertEqual(web_smoke.problems(page, refused), [refused])
+        missing = '[1:ERROR:CONSOLE:1] "Failed to load resource: 404", source: http://x/nbkr.json'
+        self.assertEqual(web_smoke.problems(page, missing), [])
 
 
 class AurPkgbuildTest(unittest.TestCase):

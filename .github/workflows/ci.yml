@@ -662,6 +662,17 @@ jobs:
           flutter build web --release
           --base-href "/${{ github.event.repository.name }}/"
           --build-number ${{ needs.version.outputs.build }}
+          --no-web-resources-cdn
+      # Nothing from another server: privacy of the visitors, and a policy
+      # the browser enforces.
+      - name: Content Security Policy
+        run: python3 tool/web_finalize.py build/web
+      - name: Open it in Chrome
+        env:
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          python3 tool/ecb_to_json.py --input test/fixtures/eurofxref-hist-sample.xml --output "$RUNNER_TEMP/rates.json"
+          python3 tool/web_smoke.py build/web --base "/$REPOSITORY/" --rates "$RUNNER_TEMP/rates.json"
       - name: zip
         run: |
           mkdir -p dist
