@@ -1,1 +1,1 @@
-Auf dem Computer und in der Web-App am Computer erhält die Währungssuche beim Öffnen der Liste den Fokus: Code oder Name direkt eintippen. Auf Smartphone oder Tablet öffnet sich die Tastatur weiterhin erst beim Tippen auf das Suchfeld.
+Auf Computer und Tablet stehen Umrechner und Diagramm jetzt nebeneinander, und beim Bewegen der Maus über das Diagramm erscheint der Kurs jedes Tages. Lange Beträge werden immer vollständig angezeigt. Die Währungssuche ignoriert Akzente und Umlaute.

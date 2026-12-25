@@ -1,1 +1,1 @@
-Kompiuteryje ir žiniatinklio programoje kompiuteryje valiutų paieška gauna fokusą atidarius sąrašą: iškart įveskite kodą ar pavadinimą. Telefone ar planšetėje klaviatūra vis dar atsidaro tik palietus paieškos lauką.
+Kompiuteryje ir planšetėje keitiklis ir grafikas dabar rodomi greta, o užvedus pelę ant grafiko matomas kiekvienos dienos kursas. Ilgos sumos visada rodomos visos. Valiutų paieška nepaiso diakritinių ženklų.

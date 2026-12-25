@@ -2,7 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Small dependency-free line chart. Tap or drag to select a point.
+/// Small dependency-free line chart. Tap or drag to select a point, or move the
+/// mouse over it.
 class RateChart extends StatelessWidget {
   const RateChart({
     super.key,
@@ -18,7 +19,9 @@ class RateChart extends StatelessWidget {
   final String minLabel;
   final String maxLabel;
   final int? selectedIndex;
-  final ValueChanged<int>? onSelect;
+
+  /// Null when the mouse leaves the chart.
+  final ValueChanged<int?>? onSelect;
 
   int _indexAt(double dx, double width) {
     if (values.length < 2 || width <= 0) return 0;
@@ -32,22 +35,27 @@ class RateChart extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => onSelect?.call(_indexAt(d.localPosition.dx, width)),
-          onHorizontalDragUpdate: (d) =>
-              onSelect?.call(_indexAt(d.localPosition.dx, width)),
-          child: CustomPaint(
-            size: Size(width, constraints.maxHeight),
-            painter: _ChartPainter(
-              values: values,
-              minLabel: minLabel,
-              maxLabel: maxLabel,
-              selectedIndex: selectedIndex,
-              lineColor: theme.colorScheme.primary,
-              gridColor: theme.colorScheme.outlineVariant,
-              labelStyle: (theme.textTheme.labelSmall ?? const TextStyle())
-                  .copyWith(color: theme.colorScheme.onSurfaceVariant),
+        void select(Offset position) =>
+            onSelect?.call(_indexAt(position.dx, width));
+        return MouseRegion(
+          onHover: (event) => select(event.localPosition),
+          onExit: (_) => onSelect?.call(null),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => select(d.localPosition),
+            onHorizontalDragUpdate: (d) => select(d.localPosition),
+            child: CustomPaint(
+              size: Size(width, constraints.maxHeight),
+              painter: _ChartPainter(
+                values: values,
+                minLabel: minLabel,
+                maxLabel: maxLabel,
+                selectedIndex: selectedIndex,
+                lineColor: theme.colorScheme.primary,
+                gridColor: theme.colorScheme.outlineVariant,
+                labelStyle: (theme.textTheme.labelSmall ?? const TextStyle())
+                    .copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
             ),
           ),
         );
@@ -119,7 +127,15 @@ class _ChartPainter extends CustomPainter {
       ..lineTo(size.width, bottom)
       ..lineTo(0, bottom)
       ..close();
-    canvas.drawPath(area, Paint()..color = lineColor.withAlpha(36));
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, top),
+          Offset(0, bottom),
+          [lineColor.withAlpha(90), lineColor.withAlpha(8)],
+        ),
+    );
 
     canvas.drawPath(
       line,
@@ -142,6 +158,11 @@ class _ChartPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
       canvas.drawCircle(point, 4.5, Paint()..color = lineColor);
+    } else {
+      // The latest rate, the one used by the conversion.
+      final last = Offset(size.width, y(values.last));
+      canvas.drawCircle(last, 7, Paint()..color = lineColor.withAlpha(50));
+      canvas.drawCircle(last, 3.5, Paint()..color = lineColor);
     }
 
     _paintLabel(canvas, maxLabel, const Offset(0, 0));

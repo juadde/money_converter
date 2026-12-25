@@ -1,1 +1,1 @@
-En el ordenador y en la app web en un ordenador, la búsqueda de divisas recibe el foco al abrir la lista: escriba directamente el código o el nombre. En el teléfono o la tableta, el teclado sigue abriéndose solo al tocar el campo de búsqueda.
+En el ordenador y la tableta, el conversor y el gráfico aparecen ahora uno al lado del otro, y al pasar el ratón por el gráfico se ve el tipo de cada día. Los importes largos se muestran siempre completos. La búsqueda de divisas ignora los acentos.

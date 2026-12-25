@@ -9,6 +9,12 @@ import 'package:moneyconverter/models/rates.dart';
 import 'package:moneyconverter/ui/formatters.dart';
 
 void main() {
+  test('search ignores accents and case', () {
+    expect(searchable('Złoty POLSKI'), 'zloty polski');
+    expect(searchable('Coroană suedeză'), 'coroana suedeza');
+    expect(searchable('Žaliojo Kyšulio'), 'zaliojo kysulio');
+  });
+
   final xml = File('test/fixtures/eurofxref-hist-sample.xml').readAsStringSync();
 
   group('parseEcbXml', () {
