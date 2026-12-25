@@ -421,13 +421,16 @@ class WebBuildTest(unittest.TestCase):
             web_finalize.check_local(self.LOCAL, '[{"family":"MaterialIcons","fonts":[]}]')
 
     def test_smoke_problems(self):
-        page = "<body><flutter-view></flutter-view></body>"
-        self.assertEqual(web_smoke.problems(page, "[1:INFO:CONSOLE:1] \"hello\""), [])
-        self.assertEqual(len(web_smoke.problems("<body></body>", "")), 1)
+        page = "<head><title>Currency converter</title></head>"
+        hello = '[1:INFO:CONSOLE:1] "hello"'
+        self.assertEqual(web_smoke.problems(page, hello, "Money Converter"), [])
+        # Still the title of index.html, or a page without any: not started.
+        for blank in ("<title>Money Converter</title>", "<body></body>"):
+            self.assertEqual(len(web_smoke.problems(blank, "", "Money Converter")), 1)
         refused = '[1:INFO:CONSOLE:1] "Refused to connect: Content Security Policy"'
-        self.assertEqual(web_smoke.problems(page, refused), [refused])
+        self.assertEqual(web_smoke.problems(page, refused, "Money Converter"), [refused])
         missing = '[1:ERROR:CONSOLE:1] "Failed to load resource: 404", source: http://x/nbkr.json'
-        self.assertEqual(web_smoke.problems(page, missing), [])
+        self.assertEqual(web_smoke.problems(page, missing, "Money Converter"), [])
 
 
 class AurPkgbuildTest(unittest.TestCase):
