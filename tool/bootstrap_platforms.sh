@@ -53,6 +53,28 @@ for entitlements in macos/Runner/Release.entitlements macos/Runner/DebugProfile.
   fi
 done
 
+# Web app: name and description (browser tab, search engines, link previews,
+# installed app). The page is shared by the 8 languages: English here, the app
+# then sets the tab title in its own language.
+if [ -f web/index.html ]; then
+  WEB_DESCRIPTION='Free currency converter with the official reference rates of the European Central Bank. No ads, no account, no trackers.'
+  export WEB_DESCRIPTION
+  perl -0pi -e '
+    s|<title>moneyconverter</title>|<title>Money Converter</title>|;
+    s|(name="apple-mobile-web-app-title" content=")moneyconverter"|$1Money Converter"|;
+    s|<meta name="description" content="A new Flutter project.">|<meta name="description" content="$ENV{WEB_DESCRIPTION}">\n  <meta name="theme-color" content="#1E8E4E">\n  <meta property="og:title" content="Money Converter">\n  <meta property="og:description" content="$ENV{WEB_DESCRIPTION}">\n  <meta property="og:type" content="website">\n  <meta property="og:image" content="https://juadde.github.io/money_converter/icons/Icon-512.png">|;
+  ' web/index.html
+  perl -0pi -e '
+    s|("(?:short_)?name": )"moneyconverter"|$1"Money Converter"|g;
+    s|("description": )"A new Flutter project."|$1"$ENV{WEB_DESCRIPTION}"|;
+    s|("orientation": )"portrait-primary"|$1"any"|;
+  ' web/manifest.json
+  if grep -qE 'moneyconverter|A new Flutter project' web/index.html web/manifest.json; then
+    echo "The Flutter web template changed: update tool/bootstrap_platforms.sh." >&2
+    exit 1
+  fi
+fi
+
 # App icons (config in pubspec.yaml).
 flutter pub get
 dart run flutter_launcher_icons
