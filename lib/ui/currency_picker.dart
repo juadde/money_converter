@@ -5,6 +5,7 @@ import '../l10n/app_strings.dart';
 import '../models/euro_pegs.dart';
 import '../models/nbkr.dart';
 import 'flag_icon.dart';
+import 'formatters.dart';
 
 /// Opens a searchable list of currencies and returns the chosen code. The
 /// [recent] currencies come first while nothing is searched.
@@ -56,12 +57,12 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final query = _query.trim().toLowerCase();
+    final query = searchable(_query.trim());
     final matches = [
       for (final code in widget.currencies)
         if (query.isEmpty ||
             code.toLowerCase().contains(query) ||
-            strings.currencyName(code).toLowerCase().contains(query))
+            searchable(strings.currencyName(code)).contains(query))
           code,
     ];
     final recent = query.isEmpty

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ import 'package:moneyconverter/data/rates_repository.dart';
 import 'package:moneyconverter/state/providers.dart';
 import 'package:moneyconverter/ui/currency_picker.dart';
 import 'package:moneyconverter/ui/flag_icon.dart';
+import 'package:moneyconverter/ui/rate_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -89,6 +92,100 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('puts the history next to the converter in a wide window',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+
+    Offset chart() => tester.getTopLeft(find.byType(RateChart));
+    Offset amount() => tester.getTopLeft(find.byKey(const Key('amount')));
+    expect(chart().dx, greaterThan(amount().dx + 300));
+
+    // The chosen period survives a change of layout.
+    await tester.tap(find.text('1W'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(600, 1200);
+    await tester.pumpAndSettle();
+    expect(chart().dy, greaterThan(amount().dy + 100));
+    expect(
+      tester
+          .widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>))
+          .selected,
+      {7},
+    );
+  });
+
+  testWidgets('reads a day of the chart under the mouse', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+    String shown() =>
+        tester.widget<Text>(find.byKey(const Key('chart-value'))).data!;
+    expect(shown(), 'Nov 13, 2026 · 2.0000');
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(
+      tester.getTopLeft(find.byType(RateChart)) + const Offset(2, 50),
+    );
+    await tester.pump();
+    expect(shown(), 'Nov 11, 2026 · 1.8000');
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(shown(), 'Nov 13, 2026 · 2.0000');
+  });
+
+  testWidgets('describes the chart to screen readers', (tester) async {
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^History EUR/USD: .*\+11\.11 %$')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('never cuts a long result nor the title', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())],
+        savedPrefs: {'language': 'fr', 'amount': '123456789012'});
+
+    for (final text in [
+      find.byKey(const Key('result')),
+      find.text('Convertisseur de devises'),
+    ]) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: text, matching: find.byType(RichText)),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      // As wide as its text asks for: nothing is replaced by "…".
+      expect(
+        paragraph.size.width,
+        greaterThanOrEqualTo(
+          paragraph.getMaxIntrinsicWidth(double.infinity).floorToDouble(),
+        ),
+      );
+      final box = tester.getRect(text);
+      expect(box.right, lessThanOrEqualTo(360));
+    }
+  });
+
+  testWidgets('finds a currency without its accents', (tester) async {
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())],
+        savedPrefs: {'language': 'fr'});
+    await tester.tap(find.byKey(const Key('to-currency')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byKey(const Key('currency-search')), 'dollar americain');
+    await tester.pumpAndSettle();
+    expect(find.text('Dollar américain'), findsOneWidget);
   });
 
   testWidgets('lets the user pick any currency', (tester) async {

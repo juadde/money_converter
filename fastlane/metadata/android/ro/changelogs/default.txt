@@ -1,1 +1,1 @@
-Pe computer și în aplicația web pe computer, căutarea valutei primește focusul la deschiderea listei: tastați direct codul sau numele. Pe telefon sau tabletă, tastatura se deschide în continuare doar când atingeți câmpul de căutare.
+Pe computer și tabletă, convertorul și graficul sunt acum alăturate, iar trecerea mouse-ului peste grafic arată cursul fiecărei zile. Sumele lungi sunt afișate întotdeauna complet. Căutarea valutelor ignoră diacriticele.

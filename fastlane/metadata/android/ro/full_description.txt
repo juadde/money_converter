@@ -7,7 +7,7 @@ CURSURILE BCE
 BCE publică cursurile de referință în fiecare zi lucrătoare în jurul orei 16:00 CET. Aplicația le preia direct de la sursă, cu o copie de rezervă dacă site-ul BCE nu răspunde.
 
 GRAFICUL EVOLUȚIEI
-Urmărește evoluția perechii alese pe 1 săptămână, 1 lună sau 3 luni. Atinge graficul pentru a citi valoarea dintr-o anumită zi.
+Urmărește evoluția perechii alese pe 1 săptămână, 1 lună sau 3 luni. Atinge graficul sau treci mouse-ul peste el pentru a citi valoarea dintr-o anumită zi.
 
 VALUTE CU PARITATE FIXĂ
 În plus față de valutele BCE: escudo capverdian, francii CFA (BCEAO și BEAC), francul comorian, francul CFP, marca convertibilă bosniacă și dobra din São Tomé și Príncipe, calculate din paritatea lor oficială cu euro.

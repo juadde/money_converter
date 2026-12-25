@@ -1,1 +1,1 @@
-Sur ordinateur et dans l'appli web sur ordinateur, la recherche de devise reçoit le focus à l'ouverture de la liste : tapez directement le code ou le nom. Sur téléphone ou tablette, le clavier ne s'ouvre toujours qu'en touchant le champ de recherche.
+Sur ordinateur et tablette, le convertisseur et le graphique sont maintenant côte à côte, et passer la souris sur le graphique affiche le taux de chaque jour. Les longs montants s'affichent toujours en entier. La recherche de devise ignore les accents.

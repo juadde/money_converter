@@ -1,1 +1,1 @@
-Na komputerze i w aplikacji webowej na komputerze wyszukiwanie waluty otrzymuje fokus po otwarciu listy: od razu wpisz kod lub nazwę. Na telefonie i tablecie klawiatura nadal otwiera się dopiero po dotknięciu pola wyszukiwania.
+Na komputerze i tablecie przelicznik i wykres są teraz obok siebie, a po najechaniu myszą na wykres widać kurs z każdego dnia. Długie kwoty są zawsze widoczne w całości. Wyszukiwanie walut nie wymaga polskich znaków.

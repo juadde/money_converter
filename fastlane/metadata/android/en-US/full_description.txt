@@ -7,7 +7,7 @@ ECB RATES
 The ECB publishes its reference rates every working day around 16:00 CET. The app fetches them straight from the source, with a backup copy if the ECB website does not answer.
 
 HISTORY CHART
-See how the selected pair moved over 1 week, 1 month or 3 months. Touch the chart to read the value of a given day.
+See how the selected pair moved over 1 week, 1 month or 3 months. Touch the chart, or move the mouse over it, to read the value of a given day.
 
 CURRENCIES PEGGED TO THE EURO
 On top of the ECB currencies: Cape Verdean escudo, CFA francs (WAEMU and CEMAC), Comorian franc, CFP franc, Bosnia-Herzegovina convertible mark and São Tomé and Príncipe dobra, computed from their official parity with the euro.
