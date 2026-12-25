@@ -398,6 +398,14 @@ class PinnedToolTest(unittest.TestCase):
         self.assertFalse(check_actions.has_tag(listing, "v4.2"))
         self.assertEqual(check_actions.newest_major(listing), 4)
 
+    def test_gems_are_pinned_to_a_version(self):
+        find = check_actions.GEM_INSTALL.findall
+        self.assertEqual(find("run: sudo gem install fastlane -v 2.243.0 --no-document"),
+                         [("fastlane", "2.243.0")])
+        self.assertEqual(find("run: sudo gem install fastlane --no-document"), [("fastlane", "")])
+        listing = "a\trefs/tags/2.242.0\nb\trefs/tags/2.243.0\nc\trefs/tags/fastlane/9.0.0\n"
+        self.assertEqual(check_actions.newest_version(listing), (2, 243, 0))
+
     def test_actions_are_pinned_to_the_commit_of_their_version(self):
         old, tag_object, new = "a" * 40, "b" * 40, "c" * 40
         listing = (f"{old}\trefs/tags/v3.9.0\n"

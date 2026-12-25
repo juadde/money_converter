@@ -11,9 +11,10 @@ repository, read with `git ls-remote` (no token needed for public actions):
 - the major version is the newest one. Dependabot opens the update pull
   requests (commit and comment); this check makes the build say so meanwhile.
 
-Tools installed with `go install github.com/owner/repo/...@vX.Y.Z` (nFPM)
-are pinned to an exact version, which Dependabot does not follow: they are
-compared with the newest vX.Y.Z tag of their repository.
+Tools installed with `go install github.com/owner/repo/...@vX.Y.Z` (nFPM) or
+`gem install name -v X.Y.Z` (fastlane) are pinned to an exact version, which
+Dependabot does not follow: they are compared with the newest X.Y.Z tag of
+their repository.
 """
 
 import pathlib
@@ -24,6 +25,9 @@ import sys
 USES = re.compile(r"^\s*-?\s*uses:\s*([\w.-]+/[\w.-]+)(?:/[\w./-]+)?@(\S+)(?:[ \t]+#[ \t]*(\S+))?", re.M)
 COMMIT = re.compile(r"[0-9a-f]{40}")
 GO_INSTALL = re.compile(r"go install github\.com/([\w.-]+/[\w.-]+)(?:/[\w./-]+)?@v(\d+\.\d+\.\d+)")
+GEM_INSTALL = re.compile(r"gem install ([\w-]+)(?: -v (\d+\.\d+\.\d+))?")
+# The repository of each gem the workflows install.
+GEMS = {"fastlane": "fastlane/fastlane"}
 
 
 def tags(repo):
@@ -33,9 +37,9 @@ def tags(repo):
 
 
 def newest_version(listing):
-    """The highest vX.Y.Z release tag of a `git ls-remote --tags` listing."""
+    """The highest X.Y.Z or vX.Y.Z release tag of a `git ls-remote --tags` listing."""
     versions = [tuple(map(int, v)) for v in
-                re.findall(r"refs/tags/v(\d+)\.(\d+)\.(\d+)(?:\^\{\})?$", listing, re.M)]
+                re.findall(r"refs/tags/v?(\d+)\.(\d+)\.(\d+)(?:\^\{\})?$", listing, re.M)]
     return max(versions) if versions else None
 
 
@@ -93,14 +97,20 @@ def main():
             print(f"{name}: up to date")
     pinned = {}
     for workflow in workflows:
-        for repo, version in GO_INSTALL.findall(workflow.read_text(encoding="utf-8")):
+        text = workflow.read_text(encoding="utf-8")
+        gems = [(GEMS[gem], version) for gem, version in GEM_INSTALL.findall(text)]
+        for repo, version in GO_INSTALL.findall(text) + gems:
             pinned.setdefault((repo, version), []).append(str(workflow))
     for (repo, version), where in sorted(pinned.items()):
+        if not version:
+            problems += 1
+            print(f"::error::{repo} in {', '.join(where)}: no exact version (gem install name -v X.Y.Z)")
+            continue
         latest = newest_version(tags(repo))
         if latest and tuple(map(int, version.split("."))) < latest:
             problems += 1
             newest = ".".join(map(str, latest))
-            print(f"::error::{repo} v{version} (go install) in {', '.join(where)}: v{newest} is available")
+            print(f"::error::{repo} v{version} in {', '.join(where)}: v{newest} is available")
         else:
             print(f"{repo} v{version}: up to date")
     if problems:
