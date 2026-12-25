@@ -34,26 +34,34 @@ class RatesRepository {
   final Duration cacheTtl;
   final DateTime Function() _now;
 
-  Future<RatesSnapshot> load({bool forceRefresh = false}) async {
-    final cached = cache.read();
-    if (!forceRefresh &&
-        cached != null &&
-        _now().difference(cached.fetchedAt).abs() < cacheTtl &&
-        _complete(cached)) {
-      return cached;
-    }
+  /// The rates saved by the last download, whatever their age.
+  RatesSnapshot? saved() => cache.read();
 
+  /// True when [snapshot] was downloaded less than [cacheTtl] ago.
+  bool isRecent(RatesSnapshot snapshot) =>
+      _now().difference(snapshot.fetchedAt).abs() < cacheTtl;
+
+  /// True when [snapshot] needs no download yet.
+  bool isFresh(RatesSnapshot snapshot) =>
+      isRecent(snapshot) && _complete(snapshot);
+
+  Future<RatesSnapshot> load({bool forceRefresh = false}) async {
+    final cached = saved();
+    if (!forceRefresh && cached != null && isFresh(cached)) return cached;
+
+    // Downloaded at the same time as the rates, not after them.
+    final extra = _fetchSupplement();
     Object? lastError;
     for (final source in sources) {
       try {
         final days = await source.fetch();
         if (days.isEmpty) throw const FormatException('Empty rates');
         final snapshot = RatesSnapshot(
-          days: await _supplemented(days, source, cached),
+          days: await _supplemented(days, source, extra, cached),
           origin: source.id,
           fetchedAt: _now(),
         );
-        await cache.write(snapshot);
+        await _save(snapshot);
         return snapshot;
       } catch (e) {
         lastError = e;
@@ -62,6 +70,22 @@ class RatesRepository {
 
     if (cached != null) return cached.copyWith(stale: true);
     throw RatesUnavailableException(lastError);
+  }
+
+  /// Rates that cannot be saved (storage full or refused) are still good.
+  Future<void> _save(RatesSnapshot snapshot) async {
+    try {
+      await cache.write(snapshot);
+    } catch (_) {}
+  }
+
+  /// Days of the [supplement], null without one or when it fails.
+  Future<List<DailyRates>?> _fetchSupplement() async {
+    try {
+      return await supplement?.fetch();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// False for rates saved without the [supplementCurrencies] (by a version
@@ -74,19 +98,14 @@ class RatesRepository {
   Future<List<DailyRates>> _supplemented(
     List<DailyRates> days,
     RatesSource source,
+    Future<List<DailyRates>?> fetched,
     RatesSnapshot? cached,
   ) async {
-    final extraSource = supplement;
-    if (extraSource == null || extraSource.id == source.id) return days;
+    if (supplement == null || supplement!.id == source.id) return days;
     if (days.first.rates.keys.toSet().containsAll(supplementCurrencies)) {
       return days;
     }
-    List<DailyRates>? extra;
-    try {
-      extra = await extraSource.fetch();
-    } catch (_) {
-      extra = cached?.days;
-    }
+    final extra = await fetched ?? cached?.days;
     if (extra == null || extra.isEmpty) return days;
     return withCurrenciesFrom(days, extra, supplementCurrencies);
   }

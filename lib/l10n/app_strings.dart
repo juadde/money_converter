@@ -335,7 +335,6 @@ class AppStrings {
         lt: 'Kopijuoti rezultatą',
       );
 
-  /// Shown once the result is in the clipboard, for example "Copied: 7,713".
   String get copyLink => _t(
         en: 'Copy a link to this conversion',
         fr: 'Copier un lien vers cette conversion',
@@ -358,6 +357,7 @@ class AppStrings {
         lt: 'Nuoroda nukopijuota',
       );
 
+  /// Shown once the result is in the clipboard, for example "Copied: 7,713".
   String copied(String value) => _t(
         en: 'Copied: $value',
         fr: 'Copié : $value',

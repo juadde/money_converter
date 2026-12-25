@@ -6,7 +6,7 @@ How the app is built, published and set up: continuous integration, stores and r
 
 1. **ECB, directly**: `eurofxref-hist-90d.xml` (90 days, so today's rates and the history in one request).
 2. **Fallback**: `rates.json`, a JSON copy of the same file, rebuilt by the `Scheduled` workflow and served by GitHub Pages next to the web app.
-3. **Local cache**: the last response, reused for one hour, then as a last resort when the network is down.
+3. **Local cache**: the last response, shown at once when the app opens (or comes back to the foreground) and replaced as soon as newer rates arrive; nothing is downloaded when it is less than an hour old.
 
 The ECB server sends no CORS header, so a browser cannot read its XML. The web version therefore reads `rates.json` directly (same origin).
 

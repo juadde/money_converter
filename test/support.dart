@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:moneyconverter/data/rates_source.dart';
 import 'package:moneyconverter/models/rates.dart';
 
@@ -10,9 +12,13 @@ class FakeSource implements RatesSource {
   List<DailyRates>? days;
   int calls = 0;
 
+  /// When set, an answer waits for it.
+  Completer<void>? gate;
+
   @override
   Future<List<DailyRates>> fetch() async {
     calls++;
+    await gate?.future;
     final result = days;
     if (result == null) throw Exception('$id unreachable');
     return result;

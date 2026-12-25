@@ -1,1 +1,1 @@
-En el ordenador y en la app web en un ordenador, la búsqueda de divisas recibe el foco al abrir la lista: escriba directamente el código o el nombre. En el teléfono o la tableta, el teclado sigue abriéndose solo al tocar el campo de búsqueda.
+La app se abre al instante con los últimos tipos guardados mientras descarga los nuevos: se acabó la espera con una conexión lenta. También actualiza los tipos cuando vuelve a ella tras dejarla abierta mucho tiempo.

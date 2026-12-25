@@ -1,1 +1,1 @@
-Pe computer și în aplicația web pe computer, căutarea valutei primește focusul la deschiderea listei: tastați direct codul sau numele. Pe telefon sau tabletă, tastatura se deschide în continuare doar când atingeți câmpul de căutare.
+Aplicația se deschide imediat cu ultimele cursuri salvate, în timp ce le descarcă pe cele noi: gata cu așteptarea la o conexiune lentă. Actualizează cursurile și când reveniți la ea după ce a rămas deschisă mult timp.
