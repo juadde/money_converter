@@ -39,8 +39,14 @@ jobs:
   site:
     name: Site
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: site
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,6 +97,18 @@ jobs:
               gh release download "$tag" --dir "$files" \
                 --pattern money-converter-web.zip --pattern money-converter-web.zip.spdx.json \
                 || fail "Release $tag has no web app (money-converter-web.zip): builds before the edge site cannot be served."
+              # Files of a release can be replaced: only what the pipeline built
+              # on main is served (Sigstore attestation, tried three times).
+              local attempt verified=false
+              for attempt in 1 2 3; do
+                if gh attestation verify "$files/money-converter-web.zip" -R "$GH_REPO" \
+                  --signer-workflow "$GH_REPO/.github/workflows/ci.yml" --source-ref refs/heads/main; then
+                  verified=true
+                  break
+                fi
+                sleep $((attempt * 10))
+              done
+              [ "$verified" = true ] || fail "The web app of $tag has no valid build provenance: not served."
             fi
             mkdir -p "$dir"
             unzip -q "$files/money-converter-web.zip" -d "$dir"
@@ -127,7 +145,7 @@ jobs:
             echo "| /$repo/alpha/ | alpha | $alpha |"
             echo "| /$repo/edge/ | edge | $edge |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public
 
@@ -135,6 +153,7 @@ jobs:
     name: Deploy
     needs: site
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -146,4 +165,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -50,6 +50,9 @@
   workflows differ from main's); `promote.yml` ignores tags pushed by a bot (a build whose promote.yml predates that guard is
   not tagged with the app: its tag would promote it again). Its jobs that check out the build
   take the local actions from the workflow's commit (`.promote/.github/actions`), not the build's. Never publish beyond edge from `ci.yml`.
+- Actions are pinned to a commit with the version as a comment (`uses: owner/repo@<commit> # vX.Y.Z`),
+  checkouts have `persist-credentials: false`, jobs have `timeout-minutes`, and values reach the shell
+  scripts through `env`, never `${{ }}` in `run`. Check with `actionlint` and `zizmor .github`.
 - `tool/` scripts have unit tests in `tool/tests/` (run by the CI); add tests with new scripts.
 - Material widgets come from `package:material_ui/material_ui.dart` (the SDK's `flutter/material.dart`
   is deprecated since Flutter 3.47); `GlobalMaterialLocalizations.delegates` from it brings the
