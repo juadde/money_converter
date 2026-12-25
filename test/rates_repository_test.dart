@@ -1,9 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moneyconverter/data/rates_cache.dart';
 import 'package:moneyconverter/data/rates_repository.dart';
+import 'package:moneyconverter/models/rates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
+
+class _FullCache extends RatesCache {
+  _FullCache(super.prefs);
+
+  @override
+  Future<void> write(RatesSnapshot snapshot) =>
+      Future.error(Exception('storage full'));
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +94,32 @@ void main() {
 
     expect(snapshot.stale, isTrue);
     expect(snapshot.latest.rates['USD'], 2.0);
+  });
+
+  test('downloads the supplement at the same time as the rates', () async {
+    final ecb = FakeSource('ecb', sampleDays())..gate = Completer<void>();
+    final nbkr = FakeSource('nbkr', sampleDays());
+    final loading = RatesRepository(
+      sources: [ecb],
+      cache: cache,
+      supplement: nbkr,
+      supplementCurrencies: const {'KGS'},
+    ).load();
+    await pumpEventQueue();
+
+    expect(nbkr.calls, 1);
+    ecb.gate!.complete();
+    expect((await loading).origin, 'ecb');
+  });
+
+  test('gives the rates even when they cannot be saved', () async {
+    final snapshot = await RatesRepository(
+      sources: [FakeSource('ecb', sampleDays())],
+      cache: _FullCache(await SharedPreferences.getInstance()),
+    ).load();
+
+    expect(snapshot.origin, 'ecb');
+    expect(snapshot.stale, isFalse);
   });
 
   test('throws when nothing is available', () async {

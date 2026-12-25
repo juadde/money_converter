@@ -1,1 +1,1 @@
-The currency search gets the focus when the list opens on a computer and in the web app on a computer: type the code or the name right away. On a phone or a tablet, the keyboard still only opens when you tap the search field.
+The app opens at once on your last saved rates while it downloads the new ones: no more waiting on a slow connection. It also updates the rates when you come back to it after leaving it open for a long time.

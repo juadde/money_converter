@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
@@ -8,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:moneyconverter/app.dart';
 import 'package:moneyconverter/data/rates_cache.dart';
 import 'package:moneyconverter/data/rates_repository.dart';
+import 'package:moneyconverter/models/rates.dart';
 import 'package:moneyconverter/state/providers.dart';
 import 'package:moneyconverter/ui/currency_picker.dart';
 import 'package:moneyconverter/ui/flag_icon.dart';
@@ -22,6 +25,9 @@ void main() {
     WidgetTester tester,
     List<FakeSource> sources, {
     Map<String, Object> savedPrefs = const {},
+    DateTime? ratesSavedAt,
+    DateTime Function()? now,
+    bool settle = true,
   }) async {
     SharedPreferences.setMockInitialValues({
       'from': 'EUR',
@@ -30,19 +36,30 @@ void main() {
       ...savedPrefs,
     });
     final prefs = await SharedPreferences.getInstance();
+    if (ratesSavedAt != null) {
+      await RatesCache(prefs).write(RatesSnapshot(
+        days: sampleDays().sublist(1),
+        origin: 'ecb',
+        fetchedAt: ratesSavedAt,
+      ));
+    }
     await tester.pumpWidget(
       ProviderScope(
         retry: noAutomaticRetry,
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           ratesRepositoryProvider.overrideWithValue(
-            RatesRepository(sources: sources, cache: RatesCache(prefs)),
+            RatesRepository(
+              sources: sources,
+              cache: RatesCache(prefs),
+              now: now,
+            ),
           ),
         ],
         child: const MoneyConverterApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   String resultText(WidgetTester tester) =>
@@ -323,6 +340,71 @@ void main() {
     );
 
     expect(find.text('Montant'), findsOneWidget);
+  });
+
+  testWidgets('shows old saved rates at once, then the new ones',
+      (tester) async {
+    final source = FakeSource('ecb', sampleDays())..gate = Completer<void>();
+    await pumpApp(
+      tester,
+      [source],
+      ratesSavedAt: DateTime.now().subtract(const Duration(days: 2)),
+      settle: false,
+    );
+    await tester.pump();
+
+    // 1.9 USD the day before, 2.0 on the latest day.
+    expect(resultText(tester), '190.00 USD');
+    expect(find.byKey(const Key('updating')), findsOneWidget);
+
+    source.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(resultText(tester), '200.00 USD');
+    expect(find.byKey(const Key('updating')), findsNothing);
+  });
+
+  testWidgets('old saved rates stay, as offline, when nothing answers',
+      (tester) async {
+    await pumpApp(
+      tester,
+      [FakeSource('ecb', null)],
+      ratesSavedAt: DateTime.now().subtract(const Duration(days: 2)),
+    );
+
+    expect(resultText(tester), '190.00 USD');
+    expect(find.text('Offline: showing the last saved rates.'), findsOneWidget);
+    expect(find.byKey(const Key('updating')), findsNothing);
+  });
+
+  testWidgets('updates old rates when the app comes back', (tester) async {
+    var clock = DateTime(2026, 11, 13, 17);
+    final source = FakeSource('ecb', sampleDays().sublist(1));
+    await pumpApp(tester, [source], now: () => clock);
+    expect(resultText(tester), '190.00 USD');
+
+    Future<void> leaveAndComeBack() async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    source.days = sampleDays();
+    clock = clock.add(const Duration(minutes: 10));
+    await leaveAndComeBack();
+    expect(source.calls, 1, reason: 'still fresh');
+
+    clock = clock.add(const Duration(days: 1));
+    await leaveAndComeBack();
+    expect(source.calls, 2);
+    expect(resultText(tester), '200.00 USD');
   });
 
   testWidgets('shows an error with a retry button when nothing loads',

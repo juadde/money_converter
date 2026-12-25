@@ -1,1 +1,1 @@
-Na komputerze i w aplikacji webowej na komputerze wyszukiwanie waluty otrzymuje fokus po otwarciu listy: od razu wpisz kod lub nazwę. Na telefonie i tablecie klawiatura nadal otwiera się dopiero po dotknięciu pola wyszukiwania.
+Aplikacja otwiera się od razu z ostatnio zapisanymi kursami i w tym czasie pobiera nowe: koniec czekania przy wolnym połączeniu. Aktualizuje też kursy, gdy wracasz do niej po dłuższym czasie.

@@ -1,3 +1,4 @@
+import 'dart:async' show FutureOr, unawaited;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -14,12 +15,12 @@ import '../l10n/app_strings.dart';
 import '../models/rates.dart';
 import '../ui/formatters.dart';
 
-/// Overridden in `main()` with the real instance.
 /// For [ProviderScope.retry]: no automatic retry when a provider fails.
 /// Loading the rates already tries every source in turn and falls back to the
 /// saved rates, and the error screen has its own retry button.
 Duration? noAutomaticRetry(int retryCount, Object error) => null;
 
+/// Overridden in `main()` with the real instance.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('sharedPreferencesProvider not set'),
 );
@@ -48,19 +49,58 @@ final ratesProvider =
     AsyncNotifierProvider<RatesController, RatesSnapshot>(RatesController.new);
 
 class RatesController extends AsyncNotifier<RatesSnapshot> {
+  Future<void>? _running;
+
+  /// Saved rates are shown at once, whatever their age; when they are not
+  /// fresh, newer ones are downloaded meanwhile.
   @override
-  Future<RatesSnapshot> build() => ref.watch(ratesRepositoryProvider).load();
+  FutureOr<RatesSnapshot> build() {
+    final repository = ref.watch(ratesRepositoryProvider);
+    final saved = repository.saved();
+    if (saved == null) return repository.load();
+    if (repository.isFresh(saved)) return saved;
+    // After this build, which has to give the state first.
+    unawaited(Future.microtask(() => _download(background: true)));
+    return saved.copyWith(updating: true);
+  }
 
   /// Forces a download, keeping what is on screen if it fails.
-  Future<void> refresh() async {
+  Future<void> refresh() => _download();
+
+  /// Downloads the rates when those on screen are no longer fresh: called
+  /// when the app comes back to the foreground, as it can stay open for days.
+  Future<void> refreshIfOld() async {
+    final shown = state.value;
+    if (shown == null) {
+      // Failed before: try again. Otherwise the first loading is under way.
+      return state.hasError ? _download() : null;
+    }
+    if (ref.read(ratesRepositoryProvider).isFresh(shown)) return;
+    return _download(background: true);
+  }
+
+  /// One download at a time. In the [background], nobody asked for it: the
+  /// page shows that it is under way.
+  Future<void> _download({bool background = false}) => _running ??=
+      _load(background: background).whenComplete(() => _running = null);
+
+  Future<void> _load({required bool background}) async {
+    if (!ref.mounted) return;
     final previous = state.value;
-    if (previous == null) state = const AsyncLoading();
+    if (previous == null) {
+      state = const AsyncLoading();
+    } else if (background) {
+      state = AsyncData(previous.copyWith(updating: true));
+    }
     try {
       final snapshot =
           await ref.read(ratesRepositoryProvider).load(forceRefresh: true);
-      state = AsyncData(snapshot);
+      if (ref.mounted) state = AsyncData(snapshot);
     } catch (e, stack) {
-      if (previous == null) state = AsyncError(e, stack);
+      if (!ref.mounted) return;
+      state = previous == null
+          ? AsyncError(e, stack)
+          : AsyncData(previous.copyWith(updating: false));
     }
   }
 }

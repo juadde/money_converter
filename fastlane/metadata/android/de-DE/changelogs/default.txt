@@ -1,1 +1,1 @@
-Auf dem Computer und in der Web-App am Computer erhält die Währungssuche beim Öffnen der Liste den Fokus: Code oder Name direkt eintippen. Auf Smartphone oder Tablet öffnet sich die Tastatur weiterhin erst beim Tippen auf das Suchfeld.
+Die App öffnet sich sofort mit den zuletzt gespeicherten Kursen, während sie die neuen lädt: kein Warten mehr bei langsamer Verbindung. Sie aktualisiert die Kurse auch, wenn Sie nach längerer Zeit zur geöffneten App zurückkehren.
