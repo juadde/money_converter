@@ -34,7 +34,7 @@ dart run flutter_launcher_icons
 | --- | --- |
 | `lib/models` | Rates of a day, snapshot, history of a pair, euro parities |
 | `lib/data` | ECB XML and JSON parsing, HTTP sources, cache, repository with fallback, links to a conversion |
-| `lib/state` | Riverpod providers (rates, remembered pair, amount, language and recent currencies) |
+| `lib/state` | Riverpod providers (rates, remembered pair, amount, language, theme and recent currencies) |
 | `lib/ui` | Main screen, currency picker, chart, flags |
 | `lib/l10n` | Texts in the 8 languages |
 | `screenshots` | Store screenshot generator |

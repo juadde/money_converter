@@ -254,6 +254,56 @@ class AppStrings {
         ro: 'Cursuri de referință ale Băncii Centrale Europene, publicate în fiecare zi lucrătoare în jurul orei 16:00 CET. Valori orientative.',
         lt: 'Europos Centrinio Banko orientaciniai kursai, skelbiami kiekvieną darbo dieną apie 16:00 CET. Informacinio pobūdžio.',
       );
+  String get settings => _t(
+        en: 'Settings',
+        fr: 'Réglages',
+        de: 'Einstellungen',
+        es: 'Ajustes',
+        it: 'Impostazioni',
+        pl: 'Ustawienia',
+        ro: 'Setări',
+        lt: 'Nustatymai',
+      );
+  String get theme => _t(
+        en: 'Theme',
+        fr: 'Thème',
+        de: 'Design',
+        es: 'Tema',
+        it: 'Tema',
+        pl: 'Motyw',
+        ro: 'Temă',
+        lt: 'Tema',
+      );
+  String get themeSystem => _t(
+        en: 'System',
+        fr: 'Système',
+        de: 'System',
+        es: 'Sistema',
+        it: 'Sistema',
+        pl: 'Systemowy',
+        ro: 'Sistem',
+        lt: 'Sistemos',
+      );
+  String get themeLight => _t(
+        en: 'Light',
+        fr: 'Clair',
+        de: 'Hell',
+        es: 'Claro',
+        it: 'Chiaro',
+        pl: 'Jasny',
+        ro: 'Deschisă',
+        lt: 'Šviesi',
+      );
+  String get themeDark => _t(
+        en: 'Dark',
+        fr: 'Sombre',
+        de: 'Dunkel',
+        es: 'Oscuro',
+        it: 'Scuro',
+        pl: 'Ciemny',
+        ro: 'Întunecată',
+        lt: 'Tamsi',
+      );
   String get language => _t(
         en: 'Language',
         fr: 'Langue',

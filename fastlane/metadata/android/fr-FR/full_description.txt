@@ -22,7 +22,7 @@ SIMPLE ET RESPECTUEUSE
 • Sans publicité, sans compte, sans traceur
 • Aucune donnée personnelle collectée
 • 8 langues : français, anglais, allemand, espagnol, italien, polonais, roumain, lituanien
-• Thème clair et sombre
+• Thème clair ou sombre : celui de l'appareil, ou celui que vous choisissez
 • Code source ouvert sur GitHub
 
 Les taux de la BCE sont des taux de référence, donnés à titre indicatif. Ils peuvent différer des taux appliqués par votre banque ou un bureau de change.

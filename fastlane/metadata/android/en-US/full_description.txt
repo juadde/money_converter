@@ -22,7 +22,7 @@ SIMPLE AND RESPECTFUL
 • No ads, no account, no trackers
 • No personal data collected
 • 8 languages: English, French, German, Spanish, Italian, Polish, Romanian, Lithuanian
-• Light and dark theme
+• Light or dark theme: the one of your device, or the one you choose
 • Open source on GitHub
 
 ECB rates are reference rates, for information only. They may differ from the rates applied by your bank or an exchange office.

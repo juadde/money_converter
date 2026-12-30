@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/config.dart';
@@ -259,6 +260,33 @@ class LanguageController extends Notifier<Locale?> {
       await prefs.remove(_key);
     } else {
       await prefs.setString(_key, locale.languageCode);
+    }
+  }
+}
+
+/// Light or dark theme chosen in the app; [ThemeMode.system] follows the
+/// device.
+final themeModeProvider =
+    NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+
+class ThemeModeController extends Notifier<ThemeMode> {
+  static const _key = 'theme';
+
+  @override
+  ThemeMode build() =>
+      switch (ref.watch(sharedPreferencesProvider).getString(_key)) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+
+  Future<void> set(ThemeMode mode) async {
+    state = mode;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (mode == ThemeMode.system) {
+      await prefs.remove(_key);
+    } else {
+      await prefs.setString(_key, mode.name);
     }
   }
 }

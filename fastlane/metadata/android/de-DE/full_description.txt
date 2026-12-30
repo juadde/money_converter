@@ -22,7 +22,7 @@ EINFACH UND FAIR
 • Keine Werbung, kein Konto, kein Tracking
 • Keine Erhebung personenbezogener Daten
 • 8 Sprachen: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Polnisch, Rumänisch, Litauisch
-• Helles und dunkles Design
+• Helles oder dunkles Design: wie auf dem Gerät oder nach Wahl
 • Open Source auf GitHub
 
 Die EZB-Kurse sind Referenzkurse und dienen nur zur Information. Sie können von den Kursen Ihrer Bank oder Wechselstube abweichen.

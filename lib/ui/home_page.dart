@@ -16,6 +16,7 @@ import 'currency_picker.dart';
 import 'flag_icon.dart';
 import 'formatters.dart';
 import 'rate_chart.dart';
+import 'settings_sheet.dart';
 
 /// From this window width, the converter and the history are side by side.
 const wideLayoutWidth = 900.0;
@@ -113,7 +114,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             tooltip: strings.copyLink,
             onPressed: () => _copyLink(context),
           ),
-          const _LanguageMenu(),
+          IconButton(
+            key: const Key('settings'),
+            icon: const Icon(Icons.settings),
+            tooltip: strings.settings,
+            onPressed: () => showSettings(context),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: strings.refresh,
@@ -746,65 +752,6 @@ class _HistoryCardState extends State<_HistoryCard> {
           children: children,
         ),
       ),
-    );
-  }
-}
-
-/// App bar menu to pick the language; the choice is remembered.
-class _LanguageMenu extends ConsumerWidget {
-  const _LanguageMenu();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final strings = AppStrings.of(context);
-    final current = ref.watch(languageProvider)?.languageCode;
-
-    PopupMenuItem<String> item(String value, Widget leading, String label) {
-      return PopupMenuItem<String>(
-        key: Key('language-$value'),
-        value: value,
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: leading,
-              ),
-            ),
-            Expanded(child: Text(label)),
-            if (value == (current ?? 'system'))
-              const Padding(
-                padding: EdgeInsets.only(left: 12),
-                child: Icon(Icons.check, size: 20),
-              ),
-          ],
-        ),
-      );
-    }
-
-    return PopupMenuButton<String>(
-      key: const Key('language-menu'),
-      icon: const Icon(Icons.translate),
-      tooltip: strings.language,
-      onSelected: (value) => ref
-          .read(languageProvider.notifier)
-          .set(value == 'system' ? null : Locale(value)),
-      itemBuilder: (context) => [
-        item(
-          'system',
-          const Icon(Icons.smartphone, size: 20),
-          strings.deviceLanguage,
-        ),
-        const PopupMenuDivider(),
-        for (final locale in AppStrings.supportedLocales)
-          item(
-            locale.languageCode,
-            LanguageFlag(locale.languageCode),
-            AppStrings.languageNames[locale.languageCode] ??
-                locale.languageCode,
-          ),
-      ],
     );
   }
 }

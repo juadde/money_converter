@@ -1,2 +1,3 @@
-Aplicația se deschide imediat cu ultimele cursuri salvate, în timp ce le descarcă pe cele noi: gata cu așteptarea la o conexiune lentă. Actualizează cursurile și când reveniți la ea după ce a rămas deschisă mult timp.
-Pe computer și tabletă, convertorul și graficul sunt acum alăturate, iar trecerea mouse-ului peste grafic arată cursul fiecărei zile. Sumele lungi sunt afișate întotdeauna complet. Căutarea valutelor ignoră diacriticele.
+Aplicația se deschide imediat cu ultimele cursuri salvate, în timp ce le descarcă pe cele noi, și le actualizează când reveniți la ea după mult timp.
+Buton nou de setări: temă deschisă sau întunecată și limbă.
+Pe computer și tabletă, convertorul și graficul sunt acum alăturate, iar trecerea mouse-ului peste grafic arată cursul fiecărei zile. Sumele lungi sunt afișate complet. Căutarea valutelor ignoră diacriticele.

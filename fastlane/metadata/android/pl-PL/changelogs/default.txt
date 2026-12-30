@@ -1,2 +1,3 @@
-Aplikacja otwiera się od razu z ostatnio zapisanymi kursami i w tym czasie pobiera nowe: koniec czekania przy wolnym połączeniu. Aktualizuje też kursy, gdy wracasz do niej po dłuższym czasie.
+Aplikacja otwiera się od razu z ostatnio zapisanymi kursami i w tym czasie pobiera nowe. Aktualizuje je też, gdy wracasz do niej po dłuższym czasie.
+Nowy przycisk ustawień: jasny lub ciemny motyw oraz język.
 Na komputerze i tablecie przelicznik i wykres są teraz obok siebie, a po najechaniu myszą na wykres widać kurs z każdego dnia. Długie kwoty są zawsze widoczne w całości. Wyszukiwanie walut nie wymaga polskich znaków.
