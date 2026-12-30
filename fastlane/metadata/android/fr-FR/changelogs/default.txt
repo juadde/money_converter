@@ -1,1 +1,1 @@
-Sur ordinateur et dans l'appli web sur ordinateur, la recherche de devise reçoit le focus à l'ouverture de la liste : tapez directement le code ou le nom. Sur téléphone ou tablette, le clavier ne s'ouvre toujours qu'en touchant le champ de recherche.
+L'appli s'ouvre aussitôt sur vos derniers taux enregistrés pendant qu'elle télécharge les nouveaux : plus d'attente quand la connexion est lente. Elle met aussi les taux à jour quand vous y revenez après l'avoir laissée ouverte longtemps.

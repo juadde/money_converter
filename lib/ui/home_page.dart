@@ -27,17 +27,22 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final _refreshKey = GlobalKey<RefreshIndicatorState>();
   late final TextEditingController _amountController;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _amountController =
         TextEditingController(text: ref.read(converterProvider).amountText);
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(ratesProvider.notifier).refreshIfOld(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _showInAddressBar());
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _amountController.dispose();
     super.dispose();
   }
@@ -103,6 +108,17 @@ class _HomePageState extends ConsumerState<HomePage> {
             onPressed: () => _refreshKey.currentState?.show(),
           ),
         ],
+        // Saved rates on screen, newer ones on their way. The space is always
+        // there, so that nothing moves.
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2),
+          child: rates.value?.updating ?? false
+              ? const LinearProgressIndicator(
+                  key: Key('updating'),
+                  minHeight: 2,
+                )
+              : const SizedBox(height: 2),
+        ),
       ),
       body: RefreshIndicator(
         key: _refreshKey,

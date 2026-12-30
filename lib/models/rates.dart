@@ -68,6 +68,7 @@ class RatesSnapshot {
     required this.origin,
     required this.fetchedAt,
     this.stale = false,
+    this.updating = false,
   });
 
   /// Newest first, never empty.
@@ -79,6 +80,9 @@ class RatesSnapshot {
 
   /// True when the network was unreachable and an old cached copy is shown.
   final bool stale;
+
+  /// True for saved rates shown while newer ones are being downloaded.
+  final bool updating;
 
   DailyRates get latest => days.first;
 
@@ -101,10 +105,11 @@ class RatesSnapshot {
     return points;
   }
 
-  RatesSnapshot copyWith({bool? stale}) => RatesSnapshot(
+  RatesSnapshot copyWith({bool? stale, bool? updating}) => RatesSnapshot(
         days: days,
         origin: origin,
         fetchedAt: fetchedAt,
         stale: stale ?? this.stale,
+        updating: updating ?? this.updating,
       );
 }

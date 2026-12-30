@@ -1,1 +1,1 @@
-Sul computer e nell'app web su computer, la ricerca della valuta riceve il focus all'apertura dell'elenco: digitate subito il codice o il nome. Su telefono o tablet la tastiera si apre ancora solo toccando il campo di ricerca.
+L'app si apre subito con gli ultimi tassi salvati mentre scarica quelli nuovi: niente più attese con una connessione lenta. Aggiorna i tassi anche quando ci tornate dopo averla lasciata aperta a lungo.
