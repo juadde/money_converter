@@ -1,1 +1,13 @@
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Generated folders. The Flutter tool (3.50) adds here each one it finds
+    # missing: without the whole list, `flutter pub get` modifies this file.
+    - build/**
+    - android/**
+    - ios/**
+    - linux/**
+    - macos/**
+    - web/**
+    - windows/**
