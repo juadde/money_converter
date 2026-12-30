@@ -976,7 +976,7 @@ jobs:
           path: dist
       # Exact version, as it is given the key of the Google Play account:
       # tool/check_actions.py (Checks job) says when a newer one is out.
-      - run: sudo gem install fastlane -v 2.243.0 --no-document
+      - run: sudo gem install fastlane -v 2.243.1 --no-document
       - name: Upload the bundle to internal testing
         id: publish
         env:
