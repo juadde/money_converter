@@ -398,6 +398,34 @@ class PinnedToolTest(unittest.TestCase):
         self.assertFalse(check_actions.has_tag(listing, "v4.2"))
         self.assertEqual(check_actions.newest_major(listing), 4)
 
+    def test_gems_are_pinned_to_a_version(self):
+        find = check_actions.GEM_INSTALL.findall
+        self.assertEqual(find("run: sudo gem install fastlane -v 2.243.0 --no-document"),
+                         [("fastlane", "2.243.0")])
+        self.assertEqual(find("run: sudo gem install fastlane --no-document"), [("fastlane", "")])
+        listing = "a\trefs/tags/2.242.0\nb\trefs/tags/2.243.0\nc\trefs/tags/fastlane/9.0.0\n"
+        self.assertEqual(check_actions.newest_version(listing), (2, 243, 0))
+
+    def test_actions_are_pinned_to_the_commit_of_their_version(self):
+        old, tag_object, new = "a" * 40, "b" * 40, "c" * 40
+        listing = (f"{old}\trefs/tags/v3.9.0\n"
+                   f"{tag_object}\trefs/tags/v4.2.0\n{new}\trefs/tags/v4.2.0^{{}}\n"
+                   f"{new}\trefs/tags/v4\n")
+        self.assertIsNone(check_actions.problem(listing, new, "v4.2.0"))
+        # A moving tag is not compared with the commit.
+        self.assertIsNone(check_actions.problem(listing, old, "v4"))
+        self.assertIn("not pinned", check_actions.problem(listing, "v4", ""))
+        self.assertIn("no version comment", check_actions.problem(listing, new, ""))
+        self.assertIn("no such tag", check_actions.problem(listing, new, "v4.3.0"))
+        self.assertIn("not the one of v4.2.0", check_actions.problem(listing, old, "v4.2.0"))
+        self.assertIn("v4 is available", check_actions.problem(listing, old, "v3.9.0"))
+
+    def test_uses_with_and_without_a_version_comment(self):
+        text = (f"      - uses: owner/repo/path@{'a' * 40} # v1.2.3\n"
+                "        uses: owner/other@v2\n      - uses: ./.github/actions/setup\n")
+        self.assertEqual(check_actions.USES.findall(text),
+                         [("owner/repo", "a" * 40, "v1.2.3"), ("owner/other", "v2", "")])
+
 
 class AurPkgbuildTest(unittest.TestCase):
     def test_renders_every_placeholder(self):
