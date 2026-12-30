@@ -1,1 +1,2 @@
 L'app si apre subito con gli ultimi tassi salvati mentre scarica quelli nuovi: niente più attese con una connessione lenta. Aggiorna i tassi anche quando ci tornate dopo averla lasciata aperta a lungo.
+Su computer e tablet il convertitore e il grafico sono ora affiancati, e passando il mouse sul grafico si vede il tasso di ogni giorno. Gli importi lunghi sono sempre mostrati per intero. La ricerca delle valute ignora gli accenti.

@@ -17,6 +17,9 @@ import 'flag_icon.dart';
 import 'formatters.dart';
 import 'rate_chart.dart';
 
+/// From this window width, the converter and the history are side by side.
+const wideLayoutWidth = 900.0;
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -26,6 +29,10 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   final _refreshKey = GlobalKey<RefreshIndicatorState>();
+  // They keep their state (focus, period) when a resized window goes from one
+  // layout to the other.
+  final _converterKey = GlobalKey();
+  final _historyKey = GlobalKey();
   late final TextEditingController _amountController;
   late final AppLifecycleListener _lifecycle;
 
@@ -86,14 +93,19 @@ class _HomePageState extends ConsumerState<HomePage> {
     final rates = ref.watch(ratesProvider);
     ref.listen(converterProvider, (_, __) => _showInAddressBar());
     final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= wideLayoutWidth;
     final padding = EdgeInsets.symmetric(
-      horizontal: math.max(16.0, (width - 560) / 2),
+      horizontal: math.max(16.0, (width - (wide ? 1120 : 560)) / 2),
       vertical: 16,
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.appTitle),
+        // Smaller rather than cut on a phone (long in some languages).
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(strings.appTitle),
+        ),
         actions: [
           IconButton(
             key: const Key('copy-link'),
@@ -127,7 +139,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: padding,
           children: rates.when(
-            data: (snapshot) => _content(context, snapshot),
+            data: (snapshot) => _content(context, snapshot, wide: wide),
             loading: () => const [
               SizedBox(
                 height: 320,
@@ -141,7 +153,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  List<Widget> _content(BuildContext context, RatesSnapshot snapshot) {
+  List<Widget> _content(
+    BuildContext context,
+    RatesSnapshot snapshot, {
+    required bool wide,
+  }) {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final locale = strings.localeName;
@@ -189,12 +205,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       }
     }
 
-    return [
-      if (snapshot.stale) ...[
-        _OfflineBanner(text: strings.offline),
-        const SizedBox(height: 12),
-      ],
+    final converterCards = <Widget>[
       Card(
+        key: _converterKey,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -270,14 +283,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                           // Read again by screen readers whenever it changes.
                           child: Semantics(
                             liveRegion: true,
-                            child: Text(
-                              resultText,
-                              key: const Key('result'),
-                              textAlign: TextAlign.end,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
+                            // A long amount gets smaller: cut, it would
+                            // read as another one.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(
+                                resultText,
+                                key: const Key('result'),
+                                maxLines: 1,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -340,8 +357,34 @@ class _HomePageState extends ConsumerState<HomePage> {
           },
         ),
       ],
-      const SizedBox(height: 12),
-      _HistoryCard(snapshot: snapshot, from: from, to: to),
+    ];
+    final history = _HistoryCard(
+      key: _historyKey,
+      snapshot: snapshot,
+      from: from,
+      to: to,
+      chartHeight: wide ? 260 : 180,
+    );
+
+    return [
+      if (snapshot.stale) ...[
+        _OfflineBanner(text: strings.offline),
+        const SizedBox(height: 12),
+      ],
+      if (wide)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Column(children: converterCards)),
+            const SizedBox(width: 12),
+            Expanded(child: history),
+          ],
+        )
+      else ...[
+        ...converterCards,
+        const SizedBox(height: 12),
+        history,
+      ],
       const SizedBox(height: 16),
       Text(
         '${strings.ratesOf(formatDate(snapshot.latest.date, locale))} · '
@@ -521,14 +564,17 @@ class _ErrorView extends StatelessWidget {
 /// Past values of the selected pair, with a period selector.
 class _HistoryCard extends StatefulWidget {
   const _HistoryCard({
+    super.key,
     required this.snapshot,
     required this.from,
     required this.to,
+    required this.chartHeight,
   });
 
   final RatesSnapshot snapshot;
   final String from;
   final String to;
+  final double chartHeight;
 
   @override
   State<_HistoryCard> createState() => _HistoryCardState();
@@ -538,13 +584,31 @@ class _HistoryCardState extends State<_HistoryCard> {
   int _periodDays = 30;
   int? _selected;
 
+  // Computed only when the pair, the period or the rates change: this card is
+  // also rebuilt at every key typed in the amount.
+  late List<RatePoint> _points;
+  late List<double> _values;
+
+  void _readHistory() {
+    _points = widget.snapshot
+        .history(widget.from, widget.to, maxDays: _periodDays);
+    _values = [for (final point in _points) point.value];
+    _selected = null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _readHistory();
+  }
+
   @override
   void didUpdateWidget(_HistoryCard old) {
     super.didUpdateWidget(old);
     if (old.from != widget.from ||
         old.to != widget.to ||
         old.snapshot != widget.snapshot) {
-      _selected = null;
+      _readHistory();
     }
   }
 
@@ -553,10 +617,8 @@ class _HistoryCardState extends State<_HistoryCard> {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final locale = strings.localeName;
-    final points = widget.snapshot
-        .history(widget.from, widget.to, maxDays: _periodDays);
-    final selected =
-        (_selected != null && _selected! < points.length) ? _selected : null;
+    final points = _points;
+    final selected = _selected;
 
     final children = <Widget>[
       Text(
@@ -577,7 +639,7 @@ class _HistoryCardState extends State<_HistoryCard> {
           selected: {_periodDays},
           onSelectionChanged: (value) => setState(() {
             _periodDays = value.first;
-            _selected = null;
+            _readHistory();
           }),
         ),
       ),
@@ -592,7 +654,7 @@ class _HistoryCardState extends State<_HistoryCard> {
         ),
       );
     } else {
-      final values = [for (final p in points) p.value];
+      final values = _values;
       final shown = points[selected ?? points.length - 1];
       final change = (points.last.value - points.first.value) /
           points.first.value *
@@ -603,6 +665,8 @@ class _HistoryCardState extends State<_HistoryCard> {
         low = math.min(low, v);
         high = math.max(high, v);
       }
+      final first = points.first;
+      final last = points.last;
 
       children.addAll([
         Row(
@@ -615,6 +679,16 @@ class _HistoryCardState extends State<_HistoryCard> {
                 style: theme.textTheme.bodyMedium,
               ),
             ),
+            Icon(
+              change > 0
+                  ? Icons.trending_up
+                  : change < 0
+                      ? Icons.trending_down
+                      : Icons.trending_flat,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 6),
             Text(
               formatPercent(change, locale),
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -625,13 +699,26 @@ class _HistoryCardState extends State<_HistoryCard> {
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 180,
-          child: RateChart(
-            values: values,
-            minLabel: formatRate(low, locale),
-            maxLabel: formatRate(high, locale),
-            selectedIndex: selected,
-            onSelect: (index) => setState(() => _selected = index),
+          height: widget.chartHeight,
+          // What the drawing shows, for screen readers.
+          child: Semantics(
+            container: true,
+            image: true,
+            label: '${strings.history} ${widget.from}/${widget.to}: '
+                '${formatDate(first.date, locale)}, '
+                '${formatRate(first.value, locale)}; '
+                '${formatDate(last.date, locale)}, '
+                '${formatRate(last.value, locale)}; '
+                '${formatPercent(change, locale)}',
+            child: RateChart(
+              values: values,
+              minLabel: formatRate(low, locale),
+              maxLabel: formatRate(high, locale),
+              selectedIndex: selected,
+              onSelect: (index) {
+                if (index != _selected) setState(() => _selected = index);
+              },
+            ),
           ),
         ),
         const SizedBox(height: 4),

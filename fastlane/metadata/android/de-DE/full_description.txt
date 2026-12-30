@@ -7,7 +7,7 @@ EZB-KURSE
 Die EZB veröffentlicht ihre Referenzkurse an jedem Arbeitstag gegen 16:00 Uhr MEZ. Die App lädt sie direkt von der Quelle, mit einer Ersatzkopie, falls die EZB-Website nicht antwortet.
 
 VERLAUFSDIAGRAMM
-Verfolgen Sie das gewählte Währungspaar über 1 Woche, 1 Monat oder 3 Monate. Tippen Sie auf das Diagramm, um den Wert eines Tages abzulesen.
+Verfolgen Sie das gewählte Währungspaar über 1 Woche, 1 Monat oder 3 Monate. Tippen Sie auf das Diagramm oder fahren Sie mit der Maus darüber, um den Wert eines Tages abzulesen.
 
 WÄHRUNGEN MIT FESTEM EURO-KURS
 Zusätzlich zu den EZB-Währungen: Kap-Verde-Escudo, CFA-Franc (BCEAO und BEAC), Komoren-Franc, CFP-Franc, Konvertible Mark und São-toméischer Dobra, berechnet aus ihrem offiziellen festen Kurs zum Euro.

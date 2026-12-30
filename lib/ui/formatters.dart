@@ -108,6 +108,39 @@ bool _isGrouped(String text, String mark) {
   return RegExp('^[1-9][0-9]{0,2}($escaped[0-9]{3})+\$').hasMatch(text);
 }
 
+const _accents = {
+  'a': 'àáâãäåāăą',
+  'c': 'çćč',
+  'd': 'ďđ',
+  'e': 'èéêëēėęě',
+  'g': 'ğģ',
+  'i': 'ìíîïīį',
+  'k': 'ķ',
+  'l': 'łļľ',
+  'n': 'ñńņň',
+  'o': 'òóôõöøő',
+  'r': 'ŕř',
+  's': 'śşšș',
+  't': 'ţťț',
+  'u': 'ùúûüūůűų',
+  'y': 'ýÿ',
+  'z': 'źżž',
+  'ss': 'ß',
+};
+
+final _plainLetters = {
+  for (final MapEntry(key: plain, value: accented) in _accents.entries)
+    for (final letter in accented.split('')) letter: plain,
+};
+
+/// [text] in lower case without accents, to search in the languages of the
+/// app from any keyboard: `Złoty` and `zloty` give the same.
+String searchable(String text) => text
+    .toLowerCase()
+    .split('')
+    .map((letter) => _plainLetters[letter] ?? letter)
+    .join();
+
 /// Country whose flag stands for a currency: the first two letters of an
 /// ISO 4217 code are the country code, EUR gives the EU flag. Null for the
 /// currencies shared by several countries (CFA and CFP francs).

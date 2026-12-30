@@ -7,7 +7,7 @@ TASSI DELLA BCE
 La BCE pubblica i tassi di riferimento ogni giorno lavorativo verso le 16:00 (CET). L'app li scarica direttamente dalla fonte, con una copia di riserva se il sito della BCE non risponde.
 
 GRAFICO DELL'ANDAMENTO
-Guarda l'andamento della coppia scelta su 1 settimana, 1 mese o 3 mesi. Tocca il grafico per leggere il valore di un giorno preciso.
+Guarda l'andamento della coppia scelta su 1 settimana, 1 mese o 3 mesi. Tocca il grafico, o passaci sopra con il mouse, per leggere il valore di un giorno preciso.
 
 VALUTE A PARITÀ FISSA
 Oltre alle valute della BCE: escudo capoverdiano, franchi CFA (BCEAO e BEAC), franco delle Comore, franco CFP, marco convertibile bosniaco e dobra di São Tomé e Príncipe, calcolati dalla loro parità ufficiale con l'euro.

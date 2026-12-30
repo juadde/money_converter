@@ -1,1 +1,2 @@
 La app se abre al instante con los últimos tipos guardados mientras descarga los nuevos: se acabó la espera con una conexión lenta. También actualiza los tipos cuando vuelve a ella tras dejarla abierta mucho tiempo.
+En el ordenador y la tableta, el conversor y el gráfico aparecen ahora uno al lado del otro, y al pasar el ratón por el gráfico se ve el tipo de cada día. Los importes largos se muestran siempre completos. La búsqueda de divisas ignora los acentos.

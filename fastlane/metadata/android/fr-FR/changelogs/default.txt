@@ -1,1 +1,2 @@
 L'appli s'ouvre aussitôt sur vos derniers taux enregistrés pendant qu'elle télécharge les nouveaux : plus d'attente quand la connexion est lente. Elle met aussi les taux à jour quand vous y revenez après l'avoir laissée ouverte longtemps.
+Sur ordinateur et tablette, le convertisseur et le graphique sont maintenant côte à côte, et passer la souris sur le graphique affiche le taux de chaque jour. Les longs montants s'affichent toujours en entier. La recherche de devise ignore les accents.
