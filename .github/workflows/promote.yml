@@ -101,6 +101,7 @@ jobs:
     # pushes start workflows) do not promote again.
     if: github.event_name != 'push' || !endsWith(github.actor, '[bot]')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -122,8 +123,9 @@ jobs:
       aur: ${{ steps.plan.outputs.aur }}
       choco: ${{ steps.plan.outputs.choco }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
       - id: plan
@@ -240,13 +242,16 @@ jobs:
     needs: plan
     if: needs.plan.outputs.github == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     environment:
       name: github-${{ needs.plan.outputs.level }}
       url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.plan.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # "Money Converter 2.1.0 (build 95) · alpha": the level replaces the
       # one already in the title (edge, from the pipeline, or a lower one). prod also makes it the latest release.
       - name: Level in the title
@@ -278,6 +283,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.play == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       actions: read
@@ -292,18 +298,20 @@ jobs:
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       PACKAGE_NAME: com.juadde.moneyconverter
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
       # The local actions of this workflow's commit, not of the build's:
       # an older build has older ones.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: .promote
           sparse-checkout: .github/actions
       # The listing of that build: release notes for every track, and for
       # production the texts and the screenshots of its run.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: play-store-listing
           path: fastlane/metadata/android
@@ -320,7 +328,7 @@ jobs:
           LISTING: ${{ needs.plan.outputs.level == 'prod' && '--listing' || '' }}
         run: |
           python3 tool/play_release.py --version-code "$VERSION_CODE" --track "$TRACK" \
-            --metadata fastlane/metadata/android ${ROLLOUT:+--rollout "$ROLLOUT"} $LISTING
+            --metadata fastlane/metadata/android ${ROLLOUT:+--rollout "$ROLLOUT"} ${LISTING:+"$LISTING"}
       - if: steps.release.outputs.result == 'not-sent-for-review'
         uses: ./.promote/.github/actions/store-issue
         with:
@@ -355,6 +363,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.msstore == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: write
       actions: read
@@ -366,23 +375,25 @@ jobs:
       name: msstore-${{ needs.plan.outputs.level }}
       url: https://apps.microsoft.com/detail/${{ vars.MSSTORE_PRODUCT_ID }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
       # The local actions of this workflow's commit, not of the build's:
       # an older build has older ones.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: .promote
           sparse-checkout: .github/actions
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows
           path: dist
           run-id: ${{ needs.plan.outputs.run-id }}
           github-token: ${{ github.token }}
       - if: needs.plan.outputs.level != 'alpha'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-store-listing-${{ needs.plan.outputs.build }}
           path: build/msstore
@@ -461,13 +472,15 @@ jobs:
       name: snap-${{ needs.plan.outputs.level }}
       url: https://snapcraft.io/money-converter
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
       # The local actions of this workflow's commit, not of the build's:
       # an older build has older ones.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: .promote
           sparse-checkout: .github/actions
       # The Snap Store sometimes drops downloads from the runners.
@@ -479,7 +492,7 @@ jobs:
             sleep 30
           done
           exit 1
-      - uses: canonical/craft-actions/snapcraft/setup@v1
+      - uses: canonical/craft-actions/snapcraft/setup@88a0380ce7249ee4d7fc8afa3008b1f7d096f369 # v1.1.2
       # The revision uploaded to edge by the pipeline for that build (version
       # <version>+<build>), released to the channel without uploading it again,
       # and to each lower channel holding an older build (snap channels are
@@ -512,6 +525,7 @@ jobs:
       promote-tag: ${{ needs.plan.outputs.tag }}
     permissions:
       contents: read
+      attestations: read
       pages: write
       id-token: write
 
@@ -519,10 +533,13 @@ jobs:
     name: Web app tag
     needs: [plan, web]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/promotion-tag
         with:
           store: web
@@ -541,8 +558,10 @@ jobs:
     needs: plan
     if: needs.plan.outputs.aur == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
+      attestations: read
     concurrency:
       group: aur
       cancel-in-progress: false
@@ -550,13 +569,15 @@ jobs:
       name: aur-prod
       url: https://aur.archlinux.org/packages/money-converter-bin
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
       # The local actions of this workflow's commit, not of the build's:
       # an older build has older ones.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: .promote
           sparse-checkout: .github/actions
       - name: PKGBUILD
@@ -574,10 +595,14 @@ jobs:
             exit 1
           fi
           gh release download "$TAG" --pattern money-converter-linux-x64.tar.gz --dir in
+          # Files of a release can be replaced: only the one the pipeline built from
+          # that commit goes out.
+          gh attestation verify "in/money-converter-linux-x64.tar.gz" -R "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" --source-digest "$SHA"
           python3 tool/aur_pkgbuild.py --bundle in/money-converter-linux-x64.tar.gz \
             --version "$NAME" --build "$BUILD" --tag "$TAG" --commit "$SHA" \
             --maintainer "$AUR_USERNAME <$AUR_EMAIL>" --output aur/out/PKGBUILD
-      - uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
+      - uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         with:
           pkgname: money-converter-bin
           pkgbuild: aur/out/PKGBUILD
@@ -608,8 +633,10 @@ jobs:
     needs: plan
     if: needs.plan.outputs.choco == 'true'
     runs-on: windows-latest
+    timeout-minutes: 20
     permissions:
       contents: write
+      attestations: read
     concurrency:
       group: choco
       cancel-in-progress: false
@@ -620,11 +647,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: .promote
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -641,6 +670,10 @@ jobs:
           OWNER: ${{ vars.CHOCOLATEY_USERNAME || 'juadde' }}
         run: |
           gh release download "$TAG" --pattern money-converter-windows-x64.zip --dir in
+          # Files of a release can be replaced: only the one the pipeline built from
+          # that commit goes out.
+          gh attestation verify "in/money-converter-windows-x64.zip" -R "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" --source-digest "$SHA"
           python .promote/tool/choco_package.py --zip in/money-converter-windows-x64.zip \
             --version "$NAME" --build "$BUILD" --tag "$TAG" --commit "$SHA" --owner "$OWNER" \
             --metadata fastlane/metadata/android --output choco-out
@@ -673,14 +706,16 @@ jobs:
     needs: [plan, github, play, msstore, snap, web-tag, aur, choco]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     concurrency:
       group: release-notes
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.sha }}
       - env:
           GH_TOKEN: ${{ github.token }}

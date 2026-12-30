@@ -1,1 +1,2 @@
+Programa iškart atsidaro su paskutiniais išsaugotais kursais, kol atsisiunčia naujus: nebereikia laukti, kai ryšys lėtas. Ji taip pat atnaujina kursus, kai grįžtate į ją po ilgesnio laiko.
 Kompiuteryje ir planšetėje keitiklis ir grafikas dabar rodomi greta, o užvedus pelę ant grafiko matomas kiekvienos dienos kursas. Ilgos sumos visada rodomos visos. Valiutų paieška nepaiso diakritinių ženklų.

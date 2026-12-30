@@ -1,1 +1,2 @@
+The app opens at once on your last saved rates while it downloads the new ones: no more waiting on a slow connection. It also updates the rates when you come back to it after leaving it open for a long time.
 On a computer or a tablet, the converter and the chart are now side by side, and moving the mouse over the chart shows the rate of each day. Long amounts are always shown in full. The currency search ignores accents.

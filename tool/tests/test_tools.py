@@ -22,6 +22,8 @@ sys.path.insert(0, str(TOOL))
 import aur_pkgbuild  # noqa: E402
 import choco_package  # noqa: E402
 import check_actions  # noqa: E402
+import web_finalize  # noqa: E402
+import web_smoke  # noqa: E402
 import check_outdated  # noqa: E402
 import coverage_summary  # noqa: E402
 import msstore_listing  # noqa: E402
@@ -397,6 +399,66 @@ class PinnedToolTest(unittest.TestCase):
         self.assertFalse(check_actions.has_tag(listing, "v4"))
         self.assertFalse(check_actions.has_tag(listing, "v4.2"))
         self.assertEqual(check_actions.newest_major(listing), 4)
+
+    def test_gems_are_pinned_to_a_version(self):
+        find = check_actions.GEM_INSTALL.findall
+        self.assertEqual(find("run: sudo gem install fastlane -v 2.243.0 --no-document"),
+                         [("fastlane", "2.243.0")])
+        self.assertEqual(find("run: sudo gem install fastlane --no-document"), [("fastlane", "")])
+        listing = "a\trefs/tags/2.242.0\nb\trefs/tags/2.243.0\nc\trefs/tags/fastlane/9.0.0\n"
+        self.assertEqual(check_actions.newest_version(listing), (2, 243, 0))
+
+    def test_actions_are_pinned_to_the_commit_of_their_version(self):
+        old, tag_object, new = "a" * 40, "b" * 40, "c" * 40
+        listing = (f"{old}\trefs/tags/v3.9.0\n"
+                   f"{tag_object}\trefs/tags/v4.2.0\n{new}\trefs/tags/v4.2.0^{{}}\n"
+                   f"{new}\trefs/tags/v4\n")
+        self.assertIsNone(check_actions.problem(listing, new, "v4.2.0"))
+        # A moving tag is not compared with the commit.
+        self.assertIsNone(check_actions.problem(listing, old, "v4"))
+        self.assertIn("not pinned", check_actions.problem(listing, "v4", ""))
+        self.assertIn("no version comment", check_actions.problem(listing, new, ""))
+        self.assertIn("no such tag", check_actions.problem(listing, new, "v4.3.0"))
+        self.assertIn("not the one of v4.2.0", check_actions.problem(listing, old, "v4.2.0"))
+        self.assertIn("v4 is available", check_actions.problem(listing, old, "v3.9.0"))
+
+    def test_uses_with_and_without_a_version_comment(self):
+        text = (f"      - uses: owner/repo/path@{'a' * 40} # v1.2.3\n"
+                "        uses: owner/other@v2\n      - uses: ./.github/actions/setup\n")
+        self.assertEqual(check_actions.USES.findall(text),
+                         [("owner/repo", "a" * 40, "v1.2.3"), ("owner/other", "v2", "")])
+
+
+class WebBuildTest(unittest.TestCase):
+    LOCAL = '_flutter.buildConfig = {"useLocalCanvasKit":true};'
+    FONTS = '[{"family":"Roboto","fonts":[]}]'
+
+    def test_policy_comes_before_everything_it_covers(self):
+        html = '<head><meta charset="UTF-8"><script src="a.js"></script></head>'
+        result = web_finalize.with_policy(html)
+        self.assertLess(result.index("Content-Security-Policy"), result.index("<script"))
+        self.assertEqual(web_finalize.with_policy(result), result)
+        with self.assertRaises(SystemExit):
+            web_finalize.with_policy("<head></head>")
+
+    def test_refuses_a_build_that_needs_google(self):
+        web_finalize.check_local(self.LOCAL, self.FONTS)
+        with self.assertRaises(SystemExit):
+            web_finalize.check_local("_flutter.buildConfig = {};", self.FONTS)
+        with self.assertRaises(SystemExit):
+            web_finalize.check_local(self.LOCAL, '[{"family":"MaterialIcons","fonts":[]}]')
+
+    def test_smoke_problems(self):
+        page = "<head><title>Currency converter</title></head>"
+        hello = '[1:INFO:CONSOLE:1] "hello"'
+        self.assertEqual(web_smoke.problems(page, hello, "Money Converter"), [])
+        # Still the title of index.html, or a page without any: not started.
+        for blank in ("<title>Money Converter</title>", "<body></body>"):
+            self.assertEqual(len(web_smoke.problems(blank, "", "Money Converter")), 1)
+        refused = '[1:INFO:CONSOLE:1] "Refused to connect: Content Security Policy"'
+        self.assertEqual(web_smoke.problems(page, refused, "Money Converter"), [refused])
+        missing = '[1:ERROR:CONSOLE:1] "Failed to load resource: 404", source: http://x/nbkr.json'
+        self.assertEqual(web_smoke.problems(page, missing, "Money Converter"), [])
 
 
 class AurPkgbuildTest(unittest.TestCase):
