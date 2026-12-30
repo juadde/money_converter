@@ -31,7 +31,8 @@
   Dependabot (`.github/dependabot.yml`) and the security scan cover the dependencies.
 - CI/CD: one pipeline, `.github/workflows/ci.yml` (keep this file name: its run number is the build
   number of every platform and must keep increasing for the stores), plus `security.yml` (also
-  weekly), `scheduled.yml` (daily rates) and the reusable `reusable-pages.yml` (the GitHub Pages
+  weekly), `scheduled.yml` (daily rates), `retry.yml` (runs again the jobs that GitHub gave no
+  machine) and the reusable `reusable-pages.yml` (the GitHub Pages
   site, put together from the `money-converter-web.zip` of the releases: prod web app at the root,
   `/preprod/`, `/alpha/` and `/edge/`, each with the rates of the day); shared steps live in `.github/actions/`.
   Build each platform once in its job; publishing jobs only download artifacts.

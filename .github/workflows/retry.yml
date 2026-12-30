@@ -1,0 +1,66 @@
+name: Retry
+
+# GitHub sometimes has no macOS machine left: the job waits 15 minutes, then
+# fails without having started. The GitHub pre-release and the edge web app,
+# which need every build, are then not published. This runs such jobs again,
+# with the ones that were waiting for them, up to 8 attempts in all.
+#
+# Left alone:
+# - a run where a job really failed;
+# - a run that is no longer the newest one of its branch: it would cancel the
+#   newer one (pull request) or publish an older build after it (main).
+
+on:
+  # Only runs jobs again by the ID of their run: nothing of it is read or executed.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Pipeline]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Jobs that got no machine
+    # Of the pull requests, only the open ones.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 8 &&
+      (github.event.workflow_run.event != 'pull_request' || github.event.workflow_run.pull_requests[0] != null)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # run the jobs again
+    steps:
+      - name: Run them again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          # The jobs that did not pass, one per line: "unstarted <name>"
+          # (cancelled without any step) or "failed <name>".
+          jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[]
+            | select(.conclusion != "success" and .conclusion != "skipped")
+            | (if .conclusion == "cancelled" and (.steps | length) == 0 then "unstarted" else "failed" end)
+              + " " + .name')
+          names() { sed -n "s/^$1 //p" <<< "$jobs" | paste -sd, -; }
+          say() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          if [ -n "$(names failed)" ] || [ -z "$(names unstarted)" ]; then
+            say "Nothing run again. Really failed: $(names failed)"
+            exit 0
+          fi
+          # Forks can have a branch of the same name.
+          newest=$(gh api -X GET "repos/$GH_REPO/actions/workflows/ci.yml/runs" \
+            -f branch="$BRANCH" -f per_page=50 \
+            --jq '[.workflow_runs[] | select(.head_repository.full_name == env.GH_REPO)][0].id')
+          if [ "$newest" != "$RUN_ID" ]; then
+            say "Nothing run again: $newest is a newer run of the same branch."
+            exit 0
+          fi
+          gh run rerun "$RUN_ID" --failed
+          say "Run again, for lack of a machine: $(names unstarted)"
