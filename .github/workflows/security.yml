@@ -1,6 +1,6 @@
 name: Security
 
-# Two scans, in parallel.
+# Four scans, in parallel.
 #
 # Vulnerability scan of the app's dependencies:
 # - an SBOM of the project (Dart and Flutter packages, from pubspec.lock)
@@ -17,6 +17,14 @@ name: Security
 # The job fails on any failed check; a justified exception is written next to
 # the code as `# checkov:skip=<check>: <reason>`. Outside pull requests, the
 # results go to the Security tab too.
+#
+# Workflow scan: actionlint (syntax, expressions, shell scripts) and zizmor
+# (script injection, unpinned actions, credentials left on disk, excessive
+# permissions; settings in .github/zizmor.yml). Their versions are in
+# tool/requirements-ci.txt, followed by Dependabot.
+#
+# Code scan with CodeQL: the Python scripts of tool/ and the workflows. CodeQL
+# does not read Dart: `flutter analyze` (ci.yml) covers the app.
 #
 # Runs every Monday (new vulnerabilities appear without any code change)
 # and by hand, and is called by the pipeline (ci.yml) on every pull request
@@ -35,20 +43,23 @@ jobs:
   scan:
     name: Vulnerability scan
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write        # dependency graph snapshot (outside PRs)
       security-events: write # code scanning results (outside PRs)
     env:
       ON_MAIN: ${{ github.event_name != 'pull_request' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Flutter and the dependencies (pubspec.lock)
         uses: ./.github/actions/setup
         with:
           platforms: 'false'
 
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           path: .
           format: spdx-json
@@ -58,7 +69,7 @@ jobs:
 
       - name: Scan (all findings, for the Security tab)
         id: sarif
-        uses: anchore/scan-action@v7
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
           sbom: sbom.spdx.json
           fail-build: false
@@ -67,13 +78,13 @@ jobs:
 
       - name: Send the results to code scanning
         if: env.ON_MAIN == 'true'
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ steps.sarif.outputs.sarif }}
           category: grype
 
       - name: Scan (fails on high or critical vulnerabilities with a fix)
-        uses: anchore/scan-action@v7
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
           sbom: sbom.spdx.json
           fail-build: true
@@ -98,17 +109,20 @@ jobs:
   checkov:
     name: Configuration scan (Checkov)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write # code scanning results (outside PRs)
     env:
       ON_MAIN: ${{ github.event_name != 'pull_request' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Checkov
         id: checkov
-        uses: bridgecrewio/checkov-action@v12
+        uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
         with:
           directory: .
           quiet: true
@@ -117,7 +131,7 @@ jobs:
 
       - name: Send the results to code scanning
         if: always() && env.ON_MAIN == 'true' && hashFiles('checkov.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: checkov.sarif
           category: checkov
@@ -147,3 +161,70 @@ jobs:
               print(f"- `{r['ruleId']}` {loc['artifactLocation']['uri']}:{line}: {r['message']['text']}")
           PY
           } >> "$GITHUB_STEP_SUMMARY"
+
+  workflows:
+    name: Workflow scan (actionlint, zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # code scanning results (outside PRs)
+    env:
+      ON_MAIN: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tool/requirements-ci.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: actionlint
+        run: actionlint
+
+      - name: zizmor (all findings, for the Security tab)
+        if: always() && env.ON_MAIN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --no-exit-codes --format sarif .github > zizmor.sarif
+
+      - name: Send the results to code scanning
+        if: always() && env.ON_MAIN == 'true' && hashFiles('zizmor.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: zizmor.sarif
+          category: zizmor
+
+      - name: zizmor (fails on any finding)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --format plain .github
+
+  codeql:
+    name: Code scan (CodeQL, ${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # code scanning results
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: codeql-${{ matrix.language }}
