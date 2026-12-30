@@ -22,7 +22,7 @@ SEMPLICE E RISPETTOSA
 • Niente pubblicità, niente account, niente tracciamento
 • Nessun dato personale raccolto
 • 8 lingue: italiano, inglese, francese, tedesco, spagnolo, polacco, rumeno, lituano
-• Tema chiaro e scuro
+• Tema chiaro o scuro: quello del dispositivo o quello che scegliete
 • Codice open source su GitHub
 
 I tassi della BCE sono tassi di riferimento, solo indicativi. Possono differire da quelli applicati dalla tua banca o da un cambiavalute.

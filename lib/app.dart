@@ -21,6 +21,7 @@ class MoneyConverterApp extends ConsumerWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
+      themeMode: ref.watch(themeModeProvider),
       // Null follows the device language.
       locale: ref.watch(languageProvider),
       localeListResolutionCallback: (locales, _) => AppStrings.resolve(locales),

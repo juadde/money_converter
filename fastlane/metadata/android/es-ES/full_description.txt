@@ -22,7 +22,7 @@ SENCILLA Y RESPETUOSA
 • Sin anuncios, sin cuenta, sin rastreadores
 • No recopila datos personales
 • 8 idiomas: español, inglés, francés, alemán, italiano, polaco, rumano, lituano
-• Tema claro y oscuro
+• Tema claro u oscuro: el del dispositivo o el que elija
 • Código abierto en GitHub
 
 Los tipos del BCE son tipos de referencia, solo orientativos. Pueden diferir de los que aplica tu banco o una casa de cambio.

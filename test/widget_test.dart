@@ -364,11 +364,24 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   }
 
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeSettings(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byKey(const Key('theme')))).pop();
+    await tester.pumpAndSettle();
+  }
+
   Future<void> pickLanguage(WidgetTester tester, String value) async {
-    await tester.tap(find.byKey(const Key('language-menu')));
+    await openSettings(tester);
+    final tile = find.byKey(Key('language-$value'));
+    await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(Key('language-$value')));
+    await tester.tap(tile);
     await tester.pumpAndSettle();
+    await closeSettings(tester);
   }
 
   testWidgets('follows the device language when it is translated',
@@ -437,6 +450,59 @@ void main() {
     );
 
     expect(find.text('Montant'), findsOneWidget);
+  });
+
+  void setDeviceBrightness(WidgetTester tester, Brightness brightness) {
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  }
+
+  Brightness shownBrightness(WidgetTester tester) =>
+      Theme.of(tester.element(find.byKey(const Key('result')))).brightness;
+
+  testWidgets('follows the theme of the device', (tester) async {
+    setDeviceBrightness(tester, Brightness.dark);
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+    expect(shownBrightness(tester), Brightness.dark);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(shownBrightness(tester), Brightness.light);
+  });
+
+  testWidgets('switches theme at once and remembers the choice',
+      (tester) async {
+    setDeviceLocales(tester, const [Locale('en', 'US')]);
+    setDeviceBrightness(tester, Brightness.dark);
+    await pumpApp(tester, [FakeSource('ecb', sampleDays())]);
+    final prefs = await SharedPreferences.getInstance();
+    await openSettings(tester);
+
+    // The panel stays open: the choices can be compared.
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(shownBrightness(tester), Brightness.light);
+    expect(prefs.getString('theme'), 'light');
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(shownBrightness(tester), Brightness.dark);
+    expect(prefs.getString('theme'), 'dark');
+
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    expect(shownBrightness(tester), Brightness.dark);
+    expect(prefs.getString('theme'), isNull);
+  });
+
+  testWidgets('starts in the saved theme', (tester) async {
+    setDeviceBrightness(tester, Brightness.light);
+    await pumpApp(
+      tester,
+      [FakeSource('ecb', sampleDays())],
+      savedPrefs: {'theme': 'dark'},
+    );
+    expect(shownBrightness(tester), Brightness.dark);
   });
 
   testWidgets('shows old saved rates at once, then the new ones',

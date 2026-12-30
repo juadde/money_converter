@@ -22,7 +22,7 @@ SIMPLĂ ȘI RESPECTUOASĂ
 • Fără reclame, fără cont, fără urmărire
 • Nu colectează date personale
 • 8 limbi: română, engleză, franceză, germană, spaniolă, italiană, poloneză, lituaniană
-• Temă deschisă și întunecată
+• Temă deschisă sau întunecată: cea a dispozitivului sau cea aleasă de dvs.
 • Cod sursă deschis pe GitHub
 
 Cursurile BCE sunt cursuri de referință, cu titlu informativ. Pot diferi de cursurile aplicate de banca ta sau de o casă de schimb.

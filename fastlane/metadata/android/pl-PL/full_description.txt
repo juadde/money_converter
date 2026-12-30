@@ -22,7 +22,7 @@ PROSTA I PRZYJAZNA
 • Bez reklam, bez konta, bez śledzenia
 • Żadne dane osobowe nie są zbierane
 • 8 języków: polski, angielski, francuski, niemiecki, hiszpański, włoski, rumuński, litewski
-• Jasny i ciemny motyw
+• Jasny lub ciemny motyw: taki jak w urządzeniu albo wybrany przez Ciebie
 • Otwarty kod źródłowy na GitHubie
 
 Kursy EBC są kursami referencyjnymi i mają charakter informacyjny. Mogą różnić się od kursów stosowanych przez bank lub kantor.

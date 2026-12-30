@@ -1,2 +1,3 @@
-Die App öffnet sich sofort mit den zuletzt gespeicherten Kursen, während sie die neuen lädt: kein Warten mehr bei langsamer Verbindung. Sie aktualisiert die Kurse auch, wenn Sie nach längerer Zeit zur geöffneten App zurückkehren.
-Auf Computer und Tablet stehen Umrechner und Diagramm jetzt nebeneinander, und beim Bewegen der Maus über das Diagramm erscheint der Kurs jedes Tages. Lange Beträge werden immer vollständig angezeigt. Die Währungssuche ignoriert Akzente und Umlaute.
+Die App öffnet sich sofort mit den zuletzt gespeicherten Kursen, während sie die neuen lädt, und aktualisiert sie, wenn Sie nach längerer Zeit zurückkehren.
+Neue Einstellungen: helles oder dunkles Design und Sprache.
+Auf Computer und Tablet stehen Umrechner und Diagramm nebeneinander, und die Maus über dem Diagramm zeigt den Kurs jedes Tages. Lange Beträge werden vollständig angezeigt. Die Währungssuche ignoriert Akzente und Umlaute.

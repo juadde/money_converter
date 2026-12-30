@@ -22,7 +22,7 @@ PAPRASTA IR PAGARBI
 • Jokios reklamos, paskyros ar sekimo
 • Asmens duomenys nerenkami
 • 8 kalbos: lietuvių, anglų, prancūzų, vokiečių, ispanų, italų, lenkų, rumunų
-• Šviesi ir tamsi tema
+• Šviesi arba tamsi tema: kaip įrenginyje arba jūsų pasirinkta
 • Atvirasis kodas „GitHub“
 
 ECB kursai yra orientaciniai ir pateikiami tik informacijai. Jie gali skirtis nuo jūsų banko ar valiutos keityklos taikomų kursų.
