@@ -50,7 +50,7 @@ dart run flutter_launcher_icons
 - **Promote** (`.github/workflows/promote.yml`): moves one of these builds to the closed tests, the open tests or production, store by store, and tags it (see "Release channels").
 - **Scheduled** (`.github/workflows/scheduled.yml`): every working day after the ECB publication, the site is deployed again with an up-to-date `rates.json`, without building anything: the web apps come from the GitHub releases.
 - **Security** (`.github/workflows/security.yml`): vulnerability, configuration, workflow and code scans, every Monday and by hand; the pipeline also runs them on every PR and push.
-- Shared pieces: `.github/actions/` (Flutter setup, Android upload key, store issues) and the reusable workflow `reusable-pages.yml` (the GitHub Pages site).
+- Shared pieces: [`juadde/automation`](https://github.com/juadde/automation) (Flutter setup, Android upload key: actions shared with the other projects), `.github/actions/` (store issues, promotion tags) and the reusable workflow `reusable-pages.yml` (the GitHub Pages site).
 - A store upload that needs you (Microsoft Store submission still pending, Google Play changes to send for review) does not fail the run: it opens a GitHub issue labelled `store:<store>`, so you get an email, and the next publication on that store closes it.
 
 ### One-time GitHub settings

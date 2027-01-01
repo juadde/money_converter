@@ -9,6 +9,7 @@
 #   ANDROID_KEY_PASSWORD       key password
 #   BUILD_NUMBER               Android versionCode, must increase on each upload
 #   ANDROID_ARTIFACT           appbundle (default, for Google Play) or apk
+#   DRY_RUN                    true: the key is a throwaway one (said in the summary)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

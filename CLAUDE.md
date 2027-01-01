@@ -36,7 +36,8 @@
   weekly), `scheduled.yml` (daily rates), `retry.yml` (runs again the jobs that GitHub gave no
   machine) and the reusable `reusable-pages.yml` (the GitHub Pages
   site, put together from the `money-converter-web.zip` of the releases: prod web app at the root,
-  `/preprod/`, `/alpha/` and `/edge/`, each with the rates of the day); shared steps live in `.github/actions/`.
+  `/preprod/`, `/alpha/` and `/edge/`, each with the rates of the day); shared steps live in `.github/actions/`,
+  except the Flutter setup and the Android upload key, in `juadde/automation` (shared with the other projects; change them there).
   Build each platform once in its job; publishing jobs only download artifacts.
 - Release levels: `ci.yml` publishes every push on `main` to **edge** only (GitHub pre-release,
   Play internal testing, Snap `edge`, web app at `/edge/`; no Microsoft Store). `.github/workflows/promote.yml` (manual

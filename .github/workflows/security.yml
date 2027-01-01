@@ -54,9 +54,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Flutter and the dependencies (pubspec.lock)
-        uses: ./.github/actions/setup
-        with:
-          platforms: 'false'
+        uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
 
       - name: SBOM
         uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
