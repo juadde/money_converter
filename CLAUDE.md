@@ -27,6 +27,8 @@
   Microsoft). The SignPath steps of the `windows` job in `ci.yml` (with
   `store/signpath/artifact-configuration.xml`) are kept, dormant, as the way to sign it if the project
   applies to the SignPath Foundation again (how: `docs/MAINTAINING.md`); no SignPath mention for users until then.
+- Flatpak: `linux/packaging/flatpak.yaml`, a `.flatpak` file on the GitHub releases only. Never submit it to
+  Flathub or write a manifest for it: Flathub refuses AI-written or AI-assisted manifests and pull requests.
 - Every build job publishes an SBOM (`anchore/sbom-action`); a new build or platform gets one too.
   Dependabot (`.github/dependabot.yml`) and the security scan cover the dependencies.
 - CI/CD: one pipeline, `.github/workflows/ci.yml` (keep this file name: its run number is the build

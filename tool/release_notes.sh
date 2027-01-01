@@ -32,6 +32,7 @@ echo "| \`money-converter-linux-amd64.snap\` | Linux (snapd) | \`sudo snap insta
 echo "| \`money-converter-linux-amd64.deb\` | Debian, Ubuntu, Linux Mint… (x64) | \`sudo apt install ./money-converter-linux-amd64.deb\` |"
 echo "| \`money-converter-linux-x86_64.rpm\` | Fedora, openSUSE, RHEL… (x64) | \`sudo dnf install ./money-converter-linux-x86_64.rpm\` (openSUSE: \`sudo zypper install\`) |"
 echo "| \`money-converter-linux-x86_64.pkg.tar.zst\` | Arch Linux, Manjaro… (x64) | \`sudo pacman -U money-converter-linux-x86_64.pkg.tar.zst\` |"
+echo "| \`money-converter-linux-x86_64.flatpak\` | Linux with Flatpak, Steam Deck (x64) | \`flatpak install --user ./money-converter-linux-x86_64.flatpak\` (gets the runtime from Flathub). No automatic updates: install the file of a newer release over it. |"
 echo "| \`money-converter-macos.zip\` | macOS 10.15+ (Apple silicon and Intel) | Unzip and move \`Money Converter.app\` to Applications. Not notarized by Apple: the first time, macOS blocks it; open System Settings → Privacy & Security and select \"Open Anyway\". |"
 echo "| \`money-converter-ios-unsigned.ipa\` | iOS 13+ | Not signed: only for sideloading tools that sign the app with your own Apple account. |"
 echo "| \`money-converter-web.zip\` | Web | The web app files, served by GitHub Pages; to host them elsewhere, unzip and set \`<base href>\` in \`index.html\` to their address. |"

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What software centers show for the Flatpak (flatpak.yaml). The pipeline
+     fills in @VERSION@ and @DATE@. -->
+<component type="desktop-application">
+  <id>com.juadde.moneyconverter</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Money Converter</name>
+  <name xml:lang="fr">Convertisseur de devises</name>
+  <name xml:lang="de">Währungsrechner</name>
+  <name xml:lang="es">Conversor de divisas</name>
+  <name xml:lang="it">Convertitore di valute</name>
+  <name xml:lang="pl">Przelicznik walut</name>
+  <name xml:lang="ro">Convertor valutar</name>
+  <name xml:lang="lt">Valiutų keitiklis</name>
+  <summary>Currency converter based on the ECB reference rates</summary>
+  <summary xml:lang="fr">Convertisseur de devises basé sur les taux de la BCE</summary>
+  <summary xml:lang="de">Währungsrechner mit den Referenzkursen der EZB</summary>
+  <summary xml:lang="es">Conversor de divisas con los tipos de referencia del BCE</summary>
+  <summary xml:lang="it">Convertitore di valute con i tassi di riferimento della BCE</summary>
+  <summary xml:lang="pl">Przelicznik walut według kursów referencyjnych EBC</summary>
+  <summary xml:lang="ro">Convertor valutar cu cursurile de referință ale BCE</summary>
+  <summary xml:lang="lt">Valiutų keitiklis pagal ECB orientacinius kursus</summary>
+  <description>
+    <p>Convert any amount with the official reference rates of the European Central Bank, even offline: live conversion, history chart and currencies pegged to the euro.</p>
+    <p>No ads, no account, no trackers. The rates are for information only: your bank or an exchange office may apply others.</p>
+  </description>
+  <developer id="com.juadde">
+    <name>juadde</name>
+  </developer>
+  <launchable type="desktop-id">com.juadde.moneyconverter.desktop</launchable>
+  <url type="homepage">https://juadde.github.io/money_converter/</url>
+  <url type="bugtracker">https://github.com/juadde/money_converter/issues</url>
+  <url type="vcs-browser">https://github.com/juadde/money_converter</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
