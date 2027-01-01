@@ -693,6 +693,10 @@ jobs:
           sudo flatpak install -y --noninteractive --bundle dist/money-converter-linux-x86_64.flatpak
           flatpak info "$APP_ID"
           test -f "/var/lib/flatpak/exports/share/applications/$APP_ID.desktop"
+          # Flatpak keeps track of running apps there; the runner's own folder
+          # is not usable.
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          export XDG_RUNTIME_DIR
           libraries=$(flatpak run --command=ldd "$APP_ID" /app/lib/money-converter/moneyconverter)
           if grep "not found" <<< "$libraries"; then echo "::error::Missing libraries"; exit 1; fi
           status=0
