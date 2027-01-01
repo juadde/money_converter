@@ -441,7 +441,7 @@ jobs:
   linux:
     name: Linux
     needs: version
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -478,7 +478,7 @@ jobs:
   linux-snap:
     name: Linux snap
     needs: [version, linux]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -533,7 +533,7 @@ jobs:
   linux-packages:
     name: Linux packages
     needs: [version, linux]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -573,11 +573,15 @@ jobs:
           [ -z "$missing" ] || { echo "::error::Missing libraries: $missing"; exit 1; }
           tar --zstd -tf dist/money-converter-linux-x86_64.pkg.tar.zst | grep '^usr/bin/money-converter$' > /dev/null
       # Each package installed on its own distribution (Docker images): the
-      # dependencies resolve and the app finds every library it needs.
-      - name: Install on Debian, Fedora, openSUSE and Arch Linux
+      # dependencies resolve and the app finds every library it needs, in a
+      # version new enough (ldd reports a too old one on stderr). Ubuntu 24.04
+      # is the oldest: its libraries are also those of the snap (core24). If a
+      # newer runner image breaks it, pin the Linux job to an older one.
+      # libjvm.so: for Java code called from Dart, which the app does not use.
+      - name: Install on Ubuntu 24.04, Debian, Fedora, openSUSE and Arch Linux
         run: |
           check='test -x /usr/bin/money-converter && test -f /usr/share/applications/money-converter.desktop'
-          check="$check"' && ! ldd /usr/lib/money-converter/moneyconverter | grep "not found"'
+          check="$check"' && ! ldd /usr/lib/money-converter/moneyconverter /usr/lib/money-converter/lib/*.so 2>&1 | grep -v "libjvm\.so" | grep "not found"'
           run() {
             echo "::group::$1"
             docker run --rm -v "$PWD/dist:/dist:ro" "$1" sh -c "$2 && $check" \
@@ -585,6 +589,7 @@ jobs:
             echo "::endgroup::"
           }
           status=0
+          run ubuntu:24.04 'apt-get update -qq && apt-get install -y -qq /dist/money-converter-linux-amd64.deb' || status=1
           run debian:stable-slim 'apt-get update -qq && apt-get install -y -qq /dist/money-converter-linux-amd64.deb' || status=1
           run fedora:latest 'dnf install -y -q /dist/money-converter-linux-x86_64.rpm' || status=1
           run opensuse/tumbleweed 'zypper --non-interactive install --allow-unsigned-rpm /dist/money-converter-linux-x86_64.rpm' || status=1
@@ -639,7 +644,7 @@ jobs:
   linux-flatpak:
     name: Linux Flatpak
     needs: [version, linux]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       APP_ID: com.juadde.moneyconverter
@@ -680,10 +685,10 @@ jobs:
       - name: Flatpak
         run: |
           mkdir -p dist
-          sudo flatpak-builder --disable-rofiles-fuse --default-branch=stable \
+          flatpak-builder --disable-rofiles-fuse --default-branch=stable \
             --repo=build/flatpak/repo --state-dir=build/flatpak/state \
             build/flatpak/app linux/packaging/flatpak.yaml
-          sudo flatpak build-bundle --runtime-repo="$FLATHUB" build/flatpak/repo \
+          flatpak build-bundle --runtime-repo="$FLATHUB" build/flatpak/repo \
             dist/money-converter-linux-x86_64.flatpak "$APP_ID" stable
           ls -l dist
       # Installed from the file, as users do: the app finds every library it
