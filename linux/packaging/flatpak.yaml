@@ -1,0 +1,57 @@
+# Flatpak of the Linux bundle (flutter build linux), made by the pipeline
+# (ci.yml, linux-flatpak job) and attached to the GitHub releases as a single
+# .flatpak file. Like the snap, it packages the bundle as it is.
+#
+# Not for Flathub: it only accepts apps built from source, with a manifest
+# written without AI.
+#
+# The ID is the GTK application ID set by `flutter create`
+# (tool/bootstrap_platforms.sh): desktops use it to match the window with the
+# menu entry and its icon.
+id: com.juadde.moneyconverter
+# Supported for two years (until September 2028); brings GTK 3.
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: money-converter
+
+finish-args:
+  # The rates
+  - --share=network
+  # Window, with X11 only where there is no Wayland
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+
+build-options:
+  # Keep the files of the bundle as Flutter built them.
+  strip: false
+  no-debuginfo: true
+
+modules:
+  - name: money-converter
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib /app/bin
+      - cp -r bundle /app/lib/money-converter
+      - ln -s /app/lib/money-converter/moneyconverter /app/bin/money-converter
+      # Flatpak only exports files named after the app ID.
+      - sed -i "s/^Icon=.*/Icon=$FLATPAK_ID/" money-converter.desktop
+      - install -Dm644 money-converter.desktop "/app/share/applications/$FLATPAK_ID.desktop"
+      - install -Dm644 icon.png "/app/share/icons/hicolor/512x512/apps/$FLATPAK_ID.png"
+      - install -Dm644 metainfo.xml "/app/share/metainfo/$FLATPAK_ID.metainfo.xml"
+      - install -Dm644 LICENSE "/app/share/licenses/$FLATPAK_ID/LICENSE"
+    sources:
+      - type: dir
+        path: ../../build/linux/x64/release/bundle
+        dest: bundle
+      - type: file
+        path: money-converter.desktop
+      - type: file
+        path: ../../snap/gui/icon.png
+      # Made from metainfo.xml.in by the pipeline (version and date).
+      - type: file
+        path: ../../build/flatpak/metainfo.xml
+      - type: file
+        path: ../../LICENSE
