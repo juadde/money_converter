@@ -157,7 +157,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
+        with:
+          platforms: all
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --coverage
       # Covered lines per file, least covered first, in the job summary.
@@ -208,12 +210,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
         with:
-          java: 'true'
-      - uses: ./.github/actions/android-signing
+          java-version: '25'
+          platforms: all
+      - uses: juadde/automation/actions/android-signing-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
         with:
-          dry-run: ${{ needs.version.outputs.dry-run }}
+          # Pull requests: a throwaway key. Everything else needs the real one.
+          mode: ${{ needs.version.outputs.dry-run == 'true' && 'throwaway' || 'required' }}
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           # A variable, not a secret: GitHub would mask the alias ("upload")
@@ -223,6 +227,7 @@ jobs:
       - name: Build the signed APK and App Bundle
         env:
           BUILD_NUMBER: ${{ needs.version.outputs.build }}
+          DRY_RUN: ${{ needs.version.outputs.dry-run }}
         run: |
           ANDROID_ARTIFACT=appbundle bash tool/build_android_release.sh
           ANDROID_ARTIFACT=apk bash tool/build_android_release.sh
@@ -269,7 +274,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
+        with:
+          platforms: all
       - name: Build
         env:
           BUILD: ${{ needs.version.outputs.build }}
@@ -447,9 +454,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
         with:
-          linux: 'true'
+          linux-build-tools: 'true'
+          platforms: all
       - name: Build
         env:
           BUILD: ${{ needs.version.outputs.build }}
@@ -727,7 +735,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
+        with:
+          platforms: all
       - name: Build
         env:
           BUILD: ${{ needs.version.outputs.build }}
@@ -762,7 +772,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
+        with:
+          platforms: all
       - name: Build
         env:
           BUILD: ${{ needs.version.outputs.build }}
@@ -798,7 +810,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
+        with:
+          platforms: all
       - name: Build
         env:
           REPOSITORY: ${{ github.event.repository.name }}
@@ -847,7 +861,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: juadde/automation/actions/flutter-setup@9237ecc621c097722101af93f43d2988a30341d5 # v1.0.0
+        with:
+          platforms: all
       - name: Screenshots
         run: |
           python3 tool/ecb_to_json.py --output screenshots/rates.json
